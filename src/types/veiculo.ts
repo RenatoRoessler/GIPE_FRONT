@@ -148,6 +148,33 @@ export type ProximaFaixa = {
   valor: number;
 };
 
+// 1 = Pendente, 2 = Pago (definido pelo back).
+export type PagamentoDigitalStatus = 1 | 2;
+
+// Bloco `pagamentoDigital` do comprovante: diz se o cliente pode pagar por Pix e, havendo pedido, em que pé ele está.
+// [A CONFIRMAR com o back] Nomes e presença dos campos; valores em reais. `undefined` = não informado; `null` = informado vazio.
+export type PagamentoDigital = {
+  disponivel: boolean;
+  status?: PagamentoDigitalStatus | null;
+  valor?: number | null;
+  // Até quando o valor cobre a permanência (ISO sem fuso); `null` se o valor não sobe mais.
+  cobreAte?: string | null;
+  pagoEm?: string | null;
+  idPix?: string | null;
+};
+
+// POST /Patio/comprovante/cliente/pagamento { token }: o mesmo Pix é devolvido enquanto ele estiver válido.
+// [A CONFIRMAR com o back] Nomes do código copia e cola (BR Code) e da validade.
+export type PagamentoPixPedido = {
+  status: PagamentoDigitalStatus;
+  valor: number;
+  cobreAte: string | null;
+  copiaECola: string;
+  // Quando o código deixa de valer (ISO sem fuso).
+  expiraEm: string;
+  idPix: string | null;
+};
+
 export type ComprovanteCliente = {
   cnpj: string;
   razaoSocial: string;
@@ -173,6 +200,8 @@ export type ComprovanteCliente = {
   servicos?: ServicoDoComprovante[];
   // Em reais; soma dos serviços não cancelados.
   valorServicos?: number;
+  // Ausente quando a empresa não tem recebimento digital.
+  pagamentoDigital?: PagamentoDigital;
 };
 
 // GET /Patio/comprovante/cliente/placa?empresa=...&placa=...: o mesmo comprovante, localizado pela placa; devolve também o prisma.

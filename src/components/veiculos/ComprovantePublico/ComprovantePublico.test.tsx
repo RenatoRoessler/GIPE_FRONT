@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api/errors";
 import { renderWithProviders } from "@/test/render";
 import type { ComprovanteCliente } from "@/types/veiculo";
 
-vi.mock("@/lib/api/services/patio", () => ({ consultarComprovante: vi.fn() }));
+vi.mock("@/lib/api/services/patio", () => ({ consultarComprovante: vi.fn(), solicitarPagamentoPix: vi.fn() }));
 vi.mock("./reciboPdf", () => ({ baixarReciboPdf: vi.fn() }));
 
 import { consultarComprovante } from "@/lib/api/services/patio";

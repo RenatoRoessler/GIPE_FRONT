@@ -1,11 +1,19 @@
 import { normalizePlaca } from "@/lib/placa";
 import { PRISMA_MAX, PRISMA_MIN } from "@/lib/prisma";
 import type { ChaveRef, PatioVeiculo } from "@/types/patio";
-import type { ComprovanteCliente, ComprovantePorPlaca, EntradaPayload, EntradaRegistrada, ReciboCliente } from "@/types/veiculo";
+import type {
+  ComprovanteCliente,
+  ComprovantePorPlaca,
+  EntradaPayload,
+  EntradaRegistrada,
+  PagamentoPixPedido,
+  ReciboCliente,
+} from "@/types/veiculo";
 import type { SaidaBusca, SaidaBuscaTipo, SaidaConsulta, SaidaPayload, SaidaRegistrada } from "@/types/saida";
 import { api } from "../client";
 import { ApiError } from "../errors";
 import { toNumber, toText } from "./mapperUtils";
+import { fromPagamentoDigital, fromPagamentoPixPedido } from "./pagamentoPix.mapper";
 import { fromServicosDoComprovante } from "./servico.mapper";
 
 // Responde 200 ou 201; os erros (sem caixa aberto, veículo já no pátio, ticket em uso) sobem como ApiError.
@@ -14,10 +22,17 @@ export async function registrarEntrada(payload: EntradaPayload): Promise<Entrada
   return data;
 }
 
-// Os serviços do veículo só existem no comprovante quando o back os devolve; sem o campo, a resposta passa como veio.
+// Os serviços do veículo e o pagamento digital só existem no comprovante quando o back os devolve; sem o campo, a resposta passa como veio.
 function comServicos<T extends ComprovanteCliente>(data: T): T {
-  const bruto: unknown = (data as { servicos?: unknown }).servicos;
-  return bruto === undefined || bruto === null ? data : { ...data, servicos: fromServicosDoComprovante(bruto) };
+  const brutos = data as { servicos?: unknown; pagamentoDigital?: unknown };
+  let resultado = data;
+  if (brutos.servicos !== undefined && brutos.servicos !== null) {
+    resultado = { ...resultado, servicos: fromServicosDoComprovante(brutos.servicos) };
+  }
+  if (brutos.pagamentoDigital !== undefined && brutos.pagamentoDigital !== null) {
+    resultado = { ...resultado, pagamentoDigital: fromPagamentoDigital(brutos.pagamentoDigital) };
+  }
+  return resultado;
 }
 
 // Público (sem login). [A CONFIRMAR] código devolvido para token inexistente: 404 e 400 são tratados como "não encontrado".
@@ -27,6 +42,21 @@ export async function consultarComprovante(token: string): Promise<ComprovanteCl
     return comServicos(data);
   } catch (error) {
     if (error instanceof ApiError && (error.kind === "not_found" || error.kind === "validation")) {
+      throw new ApiError("not_found", "Comprovante não encontrado.", 404);
+    }
+    throw error;
+  }
+}
+
+// Público (sem login): gera o Pix do ticket; o cliente não informa valor. Chamar de novo com o Pix válido devolve o mesmo Pix.
+// [A CONFIRMAR] Pix indisponível (recebimento desligado, conta desconectada) chega como 400 (`validation`) e sobe como está,
+// para quem chama distinguir de falha de rede/servidor; ticket inexistente (404) vira "não encontrado".
+export async function solicitarPagamentoPix(token: string): Promise<PagamentoPixPedido> {
+  try {
+    const { data } = await api.post<unknown>("/Patio/comprovante/cliente/pagamento", { token });
+    return fromPagamentoPixPedido(data);
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === "not_found") {
       throw new ApiError("not_found", "Comprovante não encontrado.", 404);
     }
     throw error;

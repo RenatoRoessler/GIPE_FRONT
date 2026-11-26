@@ -5,7 +5,14 @@ vi.mock("../client", () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn() }
 
 import { api } from "../client";
 import { ApiError } from "../errors";
-import { atualizarPrisma, consultarComprovante, consultarComprovantePorPlaca, consultarRecibo, resolverBuscaPorToken } from "./patio";
+import {
+  atualizarPrisma,
+  consultarComprovante,
+  consultarComprovantePorPlaca,
+  consultarRecibo,
+  resolverBuscaPorToken,
+  solicitarPagamentoPix,
+} from "./patio";
 
 const comprovante = { token: "227SUSYV", placa: "LWJ2686" } as ComprovanteCliente;
 
@@ -49,6 +56,49 @@ describe("consultarComprovante", () => {
   it("propaga os demais erros", async () => {
     vi.mocked(api.get).mockRejectedValue(new ApiError("server", undefined, 500));
     await expect(consultarComprovante("XXXX")).rejects.toMatchObject({ kind: "server" });
+  });
+
+  it("converte o bloco de pagamento digital quando a resposta o traz", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { ...comprovante, pagamentoDigital: { disponivel: true, status: 1 } } });
+    await expect(consultarComprovante("227SUSYV")).resolves.toMatchObject({ pagamentoDigital: { disponivel: true, status: 1 } });
+  });
+
+  it("sem o bloco de pagamento digital, devolve o comprovante sem o campo", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: comprovante });
+    expect(await consultarComprovante("227SUSYV")).not.toHaveProperty("pagamentoDigital");
+  });
+});
+
+describe("solicitarPagamentoPix", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const resposta = {
+    status: 1,
+    valor: 5,
+    cobreAte: "2026-11-24T13:26:00",
+    pixCopiaCola: "00020126580014BR.GOV.BCB.PIX",
+    pixExpiracao: "2026-11-24T12:29:00",
+  };
+
+  it("pede o Pix só com o token, sem valor", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: resposta });
+    await expect(solicitarPagamentoPix("AB12CD34")).resolves.toMatchObject({ valor: 5, copiaECola: resposta.pixCopiaCola, status: 1 });
+    expect(api.post).toHaveBeenCalledWith("/Patio/comprovante/cliente/pagamento", { token: "AB12CD34" });
+  });
+
+  it("converte 404 em comprovante não encontrado", async () => {
+    vi.mocked(api.post).mockRejectedValue(new ApiError("not_found", undefined, 404));
+    await expect(solicitarPagamentoPix("XXXX")).rejects.toMatchObject({ kind: "not_found", status: 404 });
+  });
+
+  it.each(["rate_limited", "server", "network", "validation"] as const)("propaga o erro %s", async (kind) => {
+    vi.mocked(api.post).mockRejectedValue(new ApiError(kind));
+    await expect(solicitarPagamentoPix("AB12CD34")).rejects.toMatchObject({ kind });
+  });
+
+  it("rejeita resposta sem o código do Pix", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { status: 1, valor: 5 } });
+    await expect(solicitarPagamentoPix("AB12CD34")).rejects.toMatchObject({ kind: "server" });
   });
 });
 

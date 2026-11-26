@@ -117,6 +117,10 @@ type ThemeColors = {
   navActive: string;
   text: string;
   textMuted: string;
+  // Cartão escuro (asfalto) nos dois temas, para destaques como o pagamento antecipado, e o texto sobre ele.
+  surfaceInverse: string;
+  onSurfaceInverse: string;
+  onSurfaceInverseMuted: string;
   // Divisórias e bordas decorativas.
   border: string;
   // Borda de controles (campos, botões secundários): contraste de 3:1 contra o fundo.
@@ -193,6 +197,9 @@ export const lightTheme: AppTheme = {
     navActive: "#DCD6C5",
     text: "#0E1729",
     textMuted: "#5A6478",
+    surfaceInverse: "#0E1729",
+    onSurfaceInverse: "#F4F1E8",
+    onSurfaceInverseMuted: "#C9CFDB",
     border: "#D9D4C5",
     borderStrong: "#737D91",
     cliente,
@@ -238,6 +245,9 @@ export const darkTheme: AppTheme = {
     navActive: "#2C3B58",
     text: "#F4F1E8",
     textMuted: "#9AA3B5",
+    surfaceInverse: "#0E1729",
+    onSurfaceInverse: "#F4F1E8",
+    onSurfaceInverseMuted: "#C9CFDB",
     border: "#3A4C6B",
     borderStrong: "#6B80A4",
     cliente,

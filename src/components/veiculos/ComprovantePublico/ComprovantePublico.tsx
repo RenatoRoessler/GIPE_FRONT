@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatDateTime, formatTime } from "@/components/caixa/format";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
@@ -16,8 +16,23 @@ import { formatBRL } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import type { ComprovanteCliente } from "@/types/veiculo";
 import { formatPermanencia } from "./format";
+import { PagamentoConfirmado } from "./PagamentoConfirmado";
+import { PagamentoPixCard } from "./PagamentoPixCard";
+import { PagamentoPixTela } from "./PagamentoPixTela";
+import { SeloPago } from "./PagamentoPix.styles";
+import {
+  diferencaRelogio,
+  estaPago,
+  intervaloDeConsultaMs,
+  pixPendente,
+  telaEfetiva,
+  type TelaPagamento,
+} from "./pagamentoPix";
 import { baixarReciboPdf } from "./reciboPdf";
+import { baixarReciboPixPdf } from "./reciboPixPdf";
 import { ServicosDoComprovante } from "./ServicosDoComprovante";
+import { useAgoraServidor } from "./useAgoraServidor";
+import { usePagamentoPix, type PagamentoPix } from "./usePagamentoPix";
 import {
   ActionButton,
   ActionError,
@@ -103,7 +118,82 @@ function mapsUrl(endereco: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco)}`;
 }
 
-function Comprovante({ comprovante }: { comprovante: ComprovanteCliente }) {
+interface ComprovanteProps {
+  comprovante: ComprovanteCliente;
+  pagamento: PagamentoPix;
+  // Quanto o relógio do servidor está à frente do aparelho, medido quando o comprovante chegou.
+  diferencaRelogioMs: number;
+  // A atualização automática do status está falhando (o comprovante já exibido continua valendo).
+  consultaFalhando: boolean;
+}
+
+// Troca de tela do pagamento: volta ao topo (a tela nova começa do início).
+function useRolarAoTrocarDeTela(tela: TelaPagamento) {
+  const anterior = useRef(tela);
+  useEffect(() => {
+    if (anterior.current !== tela) {
+      anterior.current = tela;
+      window.scrollTo(0, 0);
+    }
+  }, [tela]);
+}
+
+function Comprovante({ comprovante, pagamento, diferencaRelogioMs, consultaFalhando }: ComprovanteProps) {
+  const pago = estaPago(comprovante);
+  const tela = telaEfetiva(pago, pagamento.escolhida);
+  const agoraServidorMs = useAgoraServidor(diferencaRelogioMs, tela === "pix" ? 1_000 : 30_000);
+  useRolarAoTrocarDeTela(tela);
+
+  const digital = comprovante.pagamentoDigital;
+  const { pedido } = pagamento;
+
+  if (tela === "pix" && pedido) {
+    return (
+      <Page>
+        <PagamentoPixTela
+          empresa={comprovante.razaoSocial}
+          placa={comprovante.placa}
+          pedido={pedido}
+          agoraServidorMs={agoraServidorMs}
+          gerando={pagamento.gerando}
+          erroAoGerar={pagamento.erro}
+          consultaFalhando={consultaFalhando}
+          onVoltar={pagamento.voltar}
+          onGerarNovo={pagamento.gerarPix}
+        />
+      </Page>
+    );
+  }
+
+  if (tela === "pago") {
+    const valorPago = digital?.valor ?? pedido?.valor ?? comprovante.valorAtual;
+    const cobreAte = digital?.cobreAte ?? pedido?.cobreAte ?? null;
+    const pagoEm = digital?.pagoEm ?? null;
+    const idPix = digital?.idPix ?? pedido?.idPix ?? null;
+    return (
+      <Page>
+        <PagamentoConfirmado
+          token={comprovante.token}
+          placa={comprovante.placa}
+          valor={valorPago}
+          cobreAte={cobreAte}
+          pagoEm={pagoEm}
+          idPix={idPix}
+          agoraServidorMs={agoraServidorMs}
+          onVerTicket={pagamento.verTicket}
+          onBaixarRecibo={() => baixarReciboPixPdf(comprovante, { valor: valorPago, cobreAte, pagoEm, idPix })}
+        />
+      </Page>
+    );
+  }
+
+  return (
+    <Ticket comprovante={comprovante} pagamento={pagamento} pago={pago} />
+  );
+}
+
+function Ticket({ comprovante, pagamento, pago }: { comprovante: ComprovanteCliente; pagamento: PagamentoPix; pago: boolean }) {
+  const digital = comprovante.pagamentoDigital;
   const veiculo = [comprovante.modelo, comprovante.cor].filter(Boolean).join(" · ");
   const telefoneDigits = comprovante.telefone?.replace(/\D/g, "") ?? "";
   // Só com serviços o valor se divide em estadia e serviços; sem eles (ou sem o campo na resposta) nada muda.
@@ -185,6 +275,27 @@ function Comprovante({ comprovante }: { comprovante: ComprovanteCliente }) {
           </div>
         </Facts>
       </Card>
+      {pago ? (
+        <SeloPago role="status">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+          <span>
+            <strong>Pago por Pix.</strong>
+            {digital?.cobreAte ? ` Saída liberada até ${formatTime(digital.cobreAte)}.` : " Saída liberada."}
+          </span>
+        </SeloPago>
+      ) : (
+        digital?.disponivel && (
+          <PagamentoPixCard
+            valor={pagamento.pedido?.valor ?? digital.valor ?? comprovante.valorAtual}
+            cobreAte={pagamento.pedido ? pagamento.pedido.cobreAte : digital.cobreAte}
+            gerando={pagamento.gerando}
+            erro={pagamento.erro}
+            onPagar={pagamento.gerarPix}
+          />
+        )
+      )}
       <ServicosDoComprovante servicos={comprovante.servicos} />
       <Actions>
         <ActionButton type="button" onClick={() => void baixarPdf()} disabled={baixando}>
@@ -224,10 +335,25 @@ function Comprovante({ comprovante }: { comprovante: ComprovanteCliente }) {
 }
 
 export function ComprovantePublico({ token }: ComprovantePublicoProps) {
-  const { data, error, isPending, refetch, isFetching } = useQuery({
+  const pagamento = usePagamentoPix(token);
+  const { pedido, escolhida } = pagamento;
+
+  // Sem Pix aguardando pagamento a página não se atualiza sozinha, como antes. Com ele, consulta o status em intervalos
+  // curtos (mais espaçados se o servidor limitar as consultas) e de novo ao voltar para a aba.
+  const pendenteEm = (query: { state: { data: ComprovanteCliente | undefined; dataUpdatedAt: number } }) =>
+    pixPendente({ comprovante: query.state.data, pedido, recebidoEmMs: query.state.dataUpdatedAt, agoraLocalMs: Date.now() });
+
+  const { data, error, isPending, refetch, isFetching, dataUpdatedAt } = useQuery({
     queryKey: ["comprovante", token],
     queryFn: () => consultarComprovante(token),
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: pendenteEm,
+    refetchInterval: (query) =>
+      intervaloDeConsultaMs({
+        tela: telaEfetiva(query.state.data ? estaPago(query.state.data) : false, escolhida),
+        pendente: pendenteEm(query),
+        limitado: query.state.error instanceof ApiError && query.state.error.kind === "rate_limited",
+      }),
+    refetchIntervalInBackground: false,
     staleTime: 0,
   });
 
@@ -235,10 +361,13 @@ export function ComprovantePublico({ token }: ComprovantePublicoProps) {
     return <Carregando />;
   }
 
-  if (error) {
-    if (error instanceof ApiError && error.kind === "not_found") {
-      return <ComprovanteNaoEncontrado />;
-    }
+  // Uma falha na atualização automática não derruba o comprovante já mostrado; só o "não encontrado" (ticket
+  // encerrado) o substitui.
+  if (error instanceof ApiError && error.kind === "not_found") {
+    return <ComprovanteNaoEncontrado />;
+  }
+
+  if (data === undefined) {
     return (
       <Page>
         <Message role="alert">
@@ -252,5 +381,12 @@ export function ComprovantePublico({ token }: ComprovantePublicoProps) {
     );
   }
 
-  return <Comprovante comprovante={data} />;
+  return (
+    <Comprovante
+      comprovante={data}
+      pagamento={pagamento}
+      diferencaRelogioMs={diferencaRelogio(data.dataHoraConsulta, dataUpdatedAt)}
+      consultaFalhando={error !== null}
+    />
+  );
 }
