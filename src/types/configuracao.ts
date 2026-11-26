@@ -5,11 +5,13 @@ export interface ConfiguracaoValues {
   prisma: boolean;
 }
 
-// Opções da empresa que a tela de entrada não edita, mas que o PUT precisa devolver como estão: o back trata campo
-// ausente como o padrão (serviços desligados, câmera direta ligada) e apagaria o que a empresa escolheu.
+// Demais opções da empresa. O PUT leva a configuração inteira: o back trata campo ausente como o padrão (serviços e
+// recebimento digital desligados, câmera direta ligada) e apagaria o que a empresa escolheu.
 export interface ConfiguracaoOpcoes {
   // Serviços (lava-rápido) no pátio: com true o veículo pode receber serviços.
   servicos: boolean;
+  // Recebimento digital: com true o cliente pode pagar por Pix pelo comprovante (exige a conta de recebimento conectada).
+  recebimentoDigital: boolean;
   // A entrada do pátio abre direto a câmera.
   entradaDiretoCamera: boolean;
 }
@@ -25,4 +27,4 @@ export interface Configuracao extends ConfiguracaoCompleta {
 // Empresa sem configuração gravada: modelo e cor obrigatórios, prisma opcional.
 export const CONFIGURACAO_PADRAO: ConfiguracaoValues = { modelo: true, cor: true, prisma: false };
 
-export const OPCOES_PADRAO: ConfiguracaoOpcoes = { servicos: false, entradaDiretoCamera: true };
+export const OPCOES_PADRAO: ConfiguracaoOpcoes = { servicos: false, recebimentoDigital: false, entradaDiretoCamera: true };

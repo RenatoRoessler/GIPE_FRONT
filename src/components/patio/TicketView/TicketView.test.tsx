@@ -131,7 +131,7 @@ beforeEach(() => {
   vi.mocked(listPatio).mockReset();
   vi.mocked(consultarComprovante).mockReset().mockResolvedValue(comprovante);
   // Padrão da empresa: prisma desligado.
-  vi.mocked(getConfiguracao).mockReset().mockResolvedValue({ modelo: true, cor: true, prisma: false, servicos: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null });
+  vi.mocked(getConfiguracao).mockReset().mockResolvedValue({ modelo: true, cor: true, prisma: false, servicos: false, recebimentoDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null });
   vi.mocked(listQuadros)
     .mockReset()
     .mockResolvedValue([QUADRO] as never);
@@ -378,7 +378,7 @@ describe("TicketView: layout", () => {
 
 describe("TicketView: prisma", () => {
   const empresaComPrisma = () =>
-    vi.mocked(getConfiguracao).mockResolvedValue({ modelo: true, cor: true, prisma: true, servicos: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null });
+    vi.mocked(getConfiguracao).mockResolvedValue({ modelo: true, cor: true, prisma: true, servicos: false, recebimentoDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null });
 
   it("com a empresa sem prisma e o veículo sem prisma, o item não aparece", async () => {
     abrir();
@@ -445,7 +445,7 @@ describe("TicketView: serviços", () => {
   });
 
   function comServicos(servicos: ServicoDoVeiculo[], valorServicosCentavos = 5000) {
-    vi.mocked(getConfiguracao).mockResolvedValue({ modelo: true, cor: true, prisma: false, servicos: true, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null });
+    vi.mocked(getConfiguracao).mockResolvedValue({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null });
     vi.mocked(listServicosDoVeiculo).mockResolvedValue({ valorServicosCentavos, tempoPermitidoMinutos: null, livreAte: null, servicos });
     // O valor até agora que o back devolve já inclui os serviços.
     vi.mocked(consultarComprovante).mockResolvedValue({ ...comprovante, valorAtual: 90 });

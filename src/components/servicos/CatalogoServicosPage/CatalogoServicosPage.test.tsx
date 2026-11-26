@@ -25,7 +25,7 @@ vi.mock("@/hooks/useMediaQuery", async (importOriginal) => ({
 
 import { CatalogoServicosEsqueleto, CatalogoServicosPage } from "./CatalogoServicosPage";
 
-const CONFIG = { modelo: true, cor: true, prisma: false, servicos: true, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
+const CONFIG = { modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
 
 const LAVAGEM: Servico = {
   id: 1,

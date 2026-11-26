@@ -28,7 +28,7 @@ vi.mock("@/hooks/useMediaQuery", async (importOriginal) => ({
 
 import { ServicosDoVeiculo } from "./ServicosDoVeiculo";
 
-const CONFIG = { modelo: true, cor: true, prisma: false, servicos: true, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
+const CONFIG = { modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
 
 const doVeiculo = (id: number, nome: string, status: ServicoDoVeiculo["status"], extra: Partial<ServicoDoVeiculo> = {}): ServicoDoVeiculo => ({
   id,

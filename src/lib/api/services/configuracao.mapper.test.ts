@@ -9,6 +9,7 @@ describe("fromConfiguracaoResponse", () => {
         cor: false,
         prisma: true,
         servicos: true,
+        recebimentoDigital: true,
         entradaDiretoCamera: false,
         usuarioIdAlteracao: 48,
         dataAlteracao: "2026-11-08T16:36:03.122308",
@@ -18,6 +19,7 @@ describe("fromConfiguracaoResponse", () => {
       cor: false,
       prisma: true,
       servicos: true,
+      recebimentoDigital: true,
       entradaDiretoCamera: false,
       alteradoPorId: 48,
       alteradoEm: "2026-11-08T16:36:03.122308",
@@ -35,6 +37,7 @@ describe("fromConfiguracaoResponse", () => {
       cor: true,
       prisma: false,
       servicos: false,
+      recebimentoDigital: false,
       entradaDiretoCamera: true,
       alteradoPorId: null,
       alteradoEm: null,
@@ -46,14 +49,20 @@ describe("fromConfiguracaoResponse", () => {
     expect(fromConfiguracaoResponse({ usuarioIdAlteracao: 3, dataAlteracao: "ontem" })).toMatchObject({ alteradoPorId: null, alteradoEm: null });
   });
 
+  it("Recebimento Digital: lê o valor do back e, ausente, fica desligado", () => {
+    expect(fromConfiguracaoResponse({ recebimentoDigital: true })).toMatchObject({ recebimentoDigital: true });
+    expect(fromConfiguracaoResponse({})).toMatchObject({ recebimentoDigital: false });
+    expect(fromConfiguracaoResponse({ recebimentoDigital: "sim" as unknown as boolean })).toMatchObject({ recebimentoDigital: false });
+  });
+
   it("valor que não é booleano usa o padrão", () => {
     expect(fromConfiguracaoResponse({ modelo: "sim" as unknown as boolean })).toMatchObject({ modelo: true });
   });
 });
 
 describe("toConfiguracaoPayload", () => {
-  it("envia os cinco campos, sem a auditoria", () => {
-    const valores = { modelo: true, cor: false, prisma: true, servicos: true, entradaDiretoCamera: false, alteradoPorId: 1 } as never;
-    expect(toConfiguracaoPayload(valores)).toEqual({ modelo: true, cor: false, prisma: true, servicos: true, entradaDiretoCamera: false });
+  it("envia os seis campos, sem a auditoria", () => {
+    const valores = { modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: true, entradaDiretoCamera: false, alteradoPorId: 1 } as never;
+    expect(toConfiguracaoPayload(valores)).toEqual({ modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: true, entradaDiretoCamera: false });
   });
 });

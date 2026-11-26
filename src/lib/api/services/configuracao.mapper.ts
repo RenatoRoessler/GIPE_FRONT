@@ -7,6 +7,7 @@ export interface ConfiguracaoDto {
   prisma: boolean;
   entradaDiretoCamera: boolean;
   servicos: boolean;
+  recebimentoDigital: boolean;
   usuarioId: number | null;
   dataCriacao: string | null;
   usuarioIdAlteracao: number | null;
@@ -30,13 +31,14 @@ export function fromConfiguracaoResponse(dto: Partial<ConfiguracaoDto> | null | 
     cor: booleano(dto?.cor, CONFIGURACAO_PADRAO.cor),
     prisma: booleano(dto?.prisma, CONFIGURACAO_PADRAO.prisma),
     servicos: booleano(dto?.servicos, OPCOES_PADRAO.servicos),
+    recebimentoDigital: booleano(dto?.recebimentoDigital, OPCOES_PADRAO.recebimentoDigital),
     entradaDiretoCamera: booleano(dto?.entradaDiretoCamera, OPCOES_PADRAO.entradaDiretoCamera),
     alteradoPorId: alteradoEm ? alteradoPorId : null,
     alteradoEm,
   };
 }
 
-// Sempre os cinco campos: o PUT substitui a configuração inteira.
-export function toConfiguracaoPayload({ modelo, cor, prisma, servicos, entradaDiretoCamera }: ConfiguracaoCompleta): ConfiguracaoCompleta {
-  return { modelo, cor, prisma, servicos, entradaDiretoCamera };
+// Sempre os seis campos: o PUT substitui a configuração inteira.
+export function toConfiguracaoPayload({ modelo, cor, prisma, servicos, recebimentoDigital, entradaDiretoCamera }: ConfiguracaoCompleta): ConfiguracaoCompleta {
+  return { modelo, cor, prisma, servicos, recebimentoDigital, entradaDiretoCamera };
 }

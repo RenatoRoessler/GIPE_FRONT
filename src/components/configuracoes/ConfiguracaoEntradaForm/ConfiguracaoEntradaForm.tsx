@@ -14,8 +14,8 @@ import type { Configuracao, ConfiguracaoValues } from "@/types/configuracao";
 import { useSalvarConfiguracao } from "../useConfiguracao";
 import { Auditoria, Cartao, Efeito, Fieldset, Legenda, Linha, Linhas, Rodape } from "./ConfiguracaoEntradaForm.styles";
 
-// O que a tela edita: os dados da entrada e o interruptor de serviços. A câmera direta só é preservada.
-type Valores = ConfiguracaoValues & { servicos: boolean };
+// O que a tela edita: os dados da entrada e os interruptores de serviços e de recebimento digital. A câmera direta só é preservada.
+type Valores = ConfiguracaoValues & { servicos: boolean; recebimentoDigital: boolean };
 
 const OPCOES: { campo: keyof ConfiguracaoValues; rotulo: string; efeito: string }[] = [
   { campo: "modelo", rotulo: "Modelo obrigatório", efeito: "Pede o modelo do carro (ex.: Corolla)." },
@@ -29,6 +29,13 @@ const OPCAO_SERVICOS = {
   efeito: "Permite acrescentar serviços, como lavagem, aos veículos no pátio. Desligado, o módulo Serviços não aceita novos serviços nos veículos.",
 } as const;
 
+const OPCAO_RECEBIMENTO_DIGITAL = {
+  campo: "recebimentoDigital",
+  rotulo: "Recebimento Digital",
+  efeito:
+    "Permite ao cliente pagar por Pix pelo comprovante, antes de chegar à saída. Só funciona com a conta de recebimento conectada; desligado, o comprovante não mostra o pagamento por Pix.",
+} as const;
+
 export interface ConfiguracaoEntradaFormProps {
   initial: Configuracao;
   // Sem permissão de edição a tela só mostra os valores.
@@ -38,7 +45,13 @@ export interface ConfiguracaoEntradaFormProps {
 export function ConfiguracaoEntradaForm({ initial, podeEditar }: ConfiguracaoEntradaFormProps) {
   const { toast, showToast, dismissToast } = useToast();
   const salvar = useSalvarConfiguracao();
-  const [gravada, setGravada] = useState<Valores>({ modelo: initial.modelo, cor: initial.cor, prisma: initial.prisma, servicos: initial.servicos });
+  const [gravada, setGravada] = useState<Valores>({
+    modelo: initial.modelo,
+    cor: initial.cor,
+    prisma: initial.prisma,
+    servicos: initial.servicos,
+    recebimentoDigital: initial.recebimentoDigital,
+  });
 
   const form = useAppForm({
     defaultValues: gravada,
@@ -58,7 +71,7 @@ export function ConfiguracaoEntradaForm({ initial, podeEditar }: ConfiguracaoEnt
   });
 
   const valores = useStore(form.store, (state) => state.values);
-  const alterado = [...OPCOES, OPCAO_SERVICOS].some(({ campo }) => valores[campo] !== gravada[campo]);
+  const alterado = [...OPCOES, OPCAO_SERVICOS, OPCAO_RECEBIMENTO_DIGITAL].some(({ campo }) => valores[campo] !== gravada[campo]);
   const salvando = salvar.isPending;
 
   return (
@@ -100,6 +113,24 @@ export function ConfiguracaoEntradaForm({ initial, podeEditar }: ConfiguracaoEnt
               )}
             </form.AppField>
             <Efeito id={`configuracao-${OPCAO_SERVICOS.campo}`}>{OPCAO_SERVICOS.efeito}</Efeito>
+          </Linha>
+        </Linhas>
+      </Fieldset>
+
+      <Fieldset>
+        <Legenda>Recebimento</Legenda>
+        <Linhas>
+          <Linha $checked={valores.recebimentoDigital}>
+            <form.AppField name={OPCAO_RECEBIMENTO_DIGITAL.campo}>
+              {(field) => (
+                <field.SwitchField
+                  label={OPCAO_RECEBIMENTO_DIGITAL.rotulo}
+                  disabled={!podeEditar || salvando}
+                  aria-describedby={`configuracao-${OPCAO_RECEBIMENTO_DIGITAL.campo}`}
+                />
+              )}
+            </form.AppField>
+            <Efeito id={`configuracao-${OPCAO_RECEBIMENTO_DIGITAL.campo}`}>{OPCAO_RECEBIMENTO_DIGITAL.efeito}</Efeito>
           </Linha>
         </Linhas>
       </Fieldset>

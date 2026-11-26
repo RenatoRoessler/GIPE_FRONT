@@ -13,7 +13,7 @@ vi.mock("../FilaServicos", () => ({ FilaServicos: () => <p>conteúdo da fila</p>
 
 import { FilaServicosEsqueleto, FilaServicosPage } from "./FilaServicosPage";
 
-const CONFIG = { modelo: true, cor: true, prisma: false, servicos: true, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
+const CONFIG = { modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
 
 beforeEach(() => {
   vi.clearAllMocks();

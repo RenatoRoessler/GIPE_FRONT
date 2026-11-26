@@ -10,7 +10,7 @@ vi.mock("@/lib/api/services/configuracao", () => servico);
 
 import { ConfiguracaoEntradaForm } from "./ConfiguracaoEntradaForm";
 
-const PADRAO: Configuracao = { modelo: true, cor: true, prisma: false, servicos: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
+const PADRAO: Configuracao = { modelo: true, cor: true, prisma: false, servicos: false, recebimentoDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
 
 function renderizar(initial: Configuracao = PADRAO, podeEditar = true) {
   return renderWithProviders(<ConfiguracaoEntradaForm initial={initial} podeEditar={podeEditar} />);
@@ -58,13 +58,46 @@ describe("ConfiguracaoEntradaForm", () => {
 
   it("salva preservando as opções que a tela não edita (serviços e câmera direta)", async () => {
     servico.updateConfiguracao.mockResolvedValue(undefined);
-    renderizar({ ...PADRAO, servicos: true, entradaDiretoCamera: false });
+    renderizar({ ...PADRAO, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false });
     await userEvent.click(chave("Cor obrigatória"));
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() =>
-      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: false, prisma: false, servicos: true, entradaDiretoCamera: false }),
+      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: false, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false }),
     );
+  });
+
+  it("mostra Recebimento Digital desligado por padrão, com a frase do efeito", () => {
+    renderizar();
+    expect(chave("Recebimento Digital")).toHaveAttribute("aria-checked", "false");
+    expect(chave("Recebimento Digital")).toHaveAccessibleDescription(/pagar por Pix pelo comprovante/);
+  });
+
+  it("ligar Recebimento Digital habilita Salvar e envia recebimentoDigital: true, preservando o resto", async () => {
+    servico.updateConfiguracao.mockResolvedValue(undefined);
+    renderizar({ ...PADRAO, servicos: true, entradaDiretoCamera: false });
+    await userEvent.click(chave("Recebimento Digital"));
+    expect(screen.getByText("Alterações não salvas")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() =>
+      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: true, entradaDiretoCamera: false }),
+    );
+  });
+
+  it("mostra Recebimento Digital ligado quando a empresa já o tem e desligar volta a enviar false", async () => {
+    servico.updateConfiguracao.mockResolvedValue(undefined);
+    renderizar({ ...PADRAO, recebimentoDigital: true });
+    expect(chave("Recebimento Digital")).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(chave("Recebimento Digital"));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(servico.updateConfiguracao).toHaveBeenCalledWith(expect.objectContaining({ recebimentoDigital: false })));
+  });
+
+  it("sem permissão de edição, Recebimento Digital fica só para leitura", () => {
+    renderizar({ ...PADRAO, recebimentoDigital: true }, false);
+    expect(chave("Recebimento Digital")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
   });
 
   it("ligar Serviços habilita Salvar e envia servicos: true", async () => {
@@ -75,7 +108,7 @@ describe("ConfiguracaoEntradaForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() =>
-      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: false, servicos: true, entradaDiretoCamera: false }),
+      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false }),
     );
   });
 
@@ -95,7 +128,7 @@ describe("ConfiguracaoEntradaForm", () => {
     await userEvent.click(chave("Prisma obrigatório"));
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-    await waitFor(() => expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: true, servicos: false, entradaDiretoCamera: true }));
+    await waitFor(() => expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: true, servicos: false, recebimentoDigital: false, entradaDiretoCamera: true }));
     expect(await screen.findByText("Configuração salva.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
     expect(chave("Prisma obrigatório")).toHaveAttribute("aria-checked", "true");
