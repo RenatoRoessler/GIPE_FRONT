@@ -2,6 +2,30 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.491",
+      "type": "feat",
+      "scope": "configuracoes",
+      "title": "adiciona a opção Recebimento Digital",
+      "description": "Na tela de Configurações passa a existir o interruptor \"Recebimento\nDigital\", que libera o pagamento por Pix pelo comprovante do cliente.\nFica desligado por padrão e é salvo junto com as demais opções da\nempresa, que o back recebe sempre completas.",
+      "date": "2026-11-26T20:23:53-03:00"
+    },
+    {
+      "version": "1.0.490",
+      "type": "feat",
+      "scope": "saida",
+      "title": "mostra o valor pago antecipadamente na saída",
+      "description": "Quando o cliente já pagou parte da permanência antes de chegar à saída\n(por exemplo, por Pix), a tela de confirmação mostra quanto foi pago, a\nforma e a data, explica a conta e destaca o valor que falta cobrar.\n\n- Bloco \"Pago antecipadamente\" e conta do valor no resumo da saída\n- Com tudo pago, a tela avisa que não há nada a cobrar\n- O recibo, na tela e na impressão, traz o que foi pago antes e o que\n  foi pago na saída\n- Sem pagamento antecipado a tela e o recibo continuam como antes",
+      "date": "2026-11-26T20:23:53-03:00"
+    },
+    {
+      "version": "1.0.489",
+      "type": "feat",
+      "scope": "comprovante",
+      "title": "permite pagar a permanência por Pix pelo comprovante",
+      "description": "O cliente agora vê no comprovante um bloco de pagamento antecipado\nquando a empresa tem recebimento digital. Ao tocar em pagar, a página\ngera o Pix, mostra o código copia e cola, o QR e a contagem de validade,\ne acompanha o pagamento sozinha até confirmar.\n\n- Tela de pagamento com copiar código, QR do Pix e novo código ao expirar\n- Tela de pago com saída liberada, tempo restante, QR de saída e recibo\n- Botão para baixar o recibo do pagamento em PDF\n- Consulta automática com intervalo maior quando o servidor limita\n- Contagem de validade pelo relógio do servidor, sem depender do aparelho\n- Cartão escuro e tokens de tema para o bloco de pagamento\n- Falha na atualização automática não derruba o comprovante já mostrado",
+      "date": "2026-11-26T20:23:53-03:00"
+    },
+    {
       "version": "1.0.486",
       "type": "fix",
       "scope": "mensalistas",
