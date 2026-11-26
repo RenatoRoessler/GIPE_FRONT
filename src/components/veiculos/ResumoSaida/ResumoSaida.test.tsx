@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { formatDateTime } from "@/components/caixa/format";
 import { formatMinutos } from "@/components/precos/format";
@@ -99,5 +99,90 @@ describe("ResumoSaida", () => {
   it("sem mudança de valor não mostra o aviso", () => {
     renderWithTheme(<ResumoSaida consulta={consulta} valorAnterior={null} />);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("ResumoSaida: pagamento antecipado", () => {
+  const comPix: SaidaConsulta = {
+    ...consulta,
+    valor: 5,
+    valorCalculado: 10,
+    valorPermanencia: 10,
+    valorServicos: 0,
+    valorAntecipado: 5,
+    formaPagamentoAntecipado: 2,
+    dataHoraAntecipado: "2026-10-17T11:22:04.671161",
+  };
+
+  it("mostra o bloco do que já foi pago, a conta e o valor a cobrar agora", () => {
+    renderWithTheme(<ResumoSaida consulta={comPix} />);
+
+    const bloco = screen.getByRole("group", { name: "Pagamento antecipado" });
+    expect(bloco).toHaveTextContent("Pago antecipadamente");
+    expect(bloco).toHaveTextContent(/R\$\s*5,00 · Pix/);
+
+    const conta = screen.getByLabelText("Como o valor foi calculado");
+    expect(within(conta).getByText("Permanência").nextElementSibling).toHaveTextContent(/R\$\s*10,00/);
+    expect(within(conta).getByText("Pago antecipado").nextElementSibling).toHaveTextContent(/R\$\s*5,00/);
+
+    expect(screen.getByText("Valor a cobrar agora")).toBeInTheDocument();
+    expect(screen.queryByText("Valor a cobrar")).not.toBeInTheDocument();
+  });
+
+  it("o bloco vem antes do painel de valor, e o valor a cobrar é o último item", () => {
+    renderWithTheme(<ResumoSaida consulta={comPix} />);
+    const bloco = screen.getByRole("group", { name: "Pagamento antecipado" });
+    const rotulo = screen.getByText("Valor a cobrar agora");
+    expect(bloco.compareDocumentPosition(rotulo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rotulo.parentElement).toHaveTextContent(/R\$\s*5,00$/);
+  });
+
+  it("totalmente pago: diz que não há nada a cobrar", () => {
+    renderWithTheme(<ResumoSaida consulta={{ ...comPix, valor: 0, valorAntecipado: 10 }} />);
+    expect(screen.getByRole("group", { name: "Pagamento antecipado" })).toHaveTextContent(/R\$\s*10,00/);
+    expect(screen.getByText("Nada a cobrar")).toBeInTheDocument();
+  });
+
+  it("com serviços, a conta separa permanência e serviços", () => {
+    renderWithTheme(<ResumoSaida consulta={{ ...comPix, valor: 25, valorCalculado: 30, valorPermanencia: 10, valorServicos: 20 }} />);
+    const conta = screen.getByLabelText("Como o valor foi calculado");
+    expect(within(conta).getByText("Permanência")).toBeInTheDocument();
+    expect(within(conta).getByText("Serviços")).toBeInTheDocument();
+  });
+
+  it("se a conta não fecha com o valor a cobrar, mostra só o bloco e o valor que o sistema mandou", () => {
+    renderWithTheme(<ResumoSaida consulta={{ ...comPix, valor: 4 }} />);
+    expect(screen.getByRole("group", { name: "Pagamento antecipado" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Como o valor foi calculado")).not.toBeInTheDocument();
+    expect(screen.getByText(/R\$\s*4,00/)).toBeInTheDocument();
+  });
+
+  it("sem data nem forma, o bloco continua legível, sem null", () => {
+    const { container } = renderWithTheme(<ResumoSaida consulta={{ ...comPix, dataHoraAntecipado: null, formaPagamentoAntecipado: null }} />);
+    expect(screen.getByRole("group", { name: "Pagamento antecipado" })).toHaveTextContent(/Outra forma/);
+    expect(container).not.toHaveTextContent("null");
+    expect(container).not.toHaveTextContent("undefined");
+  });
+
+  it("com valor alterado, mantém o aviso e o valor antigo riscado", () => {
+    renderWithTheme(<ResumoSaida consulta={comPix} valorAnterior={3} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/O valor mudou de R\$\s*3,00 para R\$\s*5,00/);
+    expect(screen.getByRole("group", { name: "Pagamento antecipado" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["zero", { valorAntecipado: 0 }],
+    ["nulo", { valorAntecipado: null }],
+    ["ausente", {}],
+  ])("sem pagamento antecipado (%s) a tela é a de sempre", (_nome, alteracao) => {
+    renderWithTheme(<ResumoSaida consulta={{ ...consulta, ...alteracao }} />);
+    expect(screen.queryByRole("group", { name: "Pagamento antecipado" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Como o valor foi calculado")).not.toBeInTheDocument();
+    expect(screen.getByText("Valor a cobrar")).toBeInTheDocument();
+  });
+
+  it("de mensalista não mostra o bloco", () => {
+    renderWithTheme(<ResumoSaida consulta={{ ...comPix, mensalista: true }} />);
+    expect(screen.queryByRole("group", { name: "Pagamento antecipado" })).not.toBeInTheDocument();
   });
 });

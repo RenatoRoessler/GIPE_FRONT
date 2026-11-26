@@ -99,3 +99,44 @@ describe("ReciboConteudo: forma de pagamento", () => {
     expect(screen.queryByText("Troco")).not.toBeInTheDocument();
   });
 });
+
+describe("ReciboConteudo: pagamento antecipado", () => {
+  const antecipado = { valor: 5, forma: 2, dataHora: "2026-10-17T11:22:04" };
+  const comAntecipado: ReciboData = { ...data, valor: 5, recebido: 5, troco: 0, antecipado, totalPermanencia: 10 };
+
+  it("mostra o total, o que foi pago antes e o que foi pago na saída", () => {
+    renderWithTheme(<ReciboConteudo data={comAntecipado} />);
+
+    expect(screen.getByText("Total da permanência").nextElementSibling).toHaveTextContent(/R\$\s*10,00/);
+    expect(screen.getByText("Pago antecipadamente").nextElementSibling).toHaveTextContent(/R\$\s*5,00/);
+    expect(screen.getByText("Forma antecipada").nextElementSibling).toHaveTextContent(/Pix · .*11:22/);
+    expect(screen.getByText("Pagamento na saída").nextElementSibling).toHaveTextContent("Dinheiro");
+    expect(screen.getByText("Pago na saída").parentElement).toHaveTextContent(/R\$\s*5,00/);
+    expect(screen.queryByText("Total pago")).not.toBeInTheDocument();
+  });
+
+  it("totalmente pago: sem cobrança na saída e R$ 0,00 pago na saída", () => {
+    renderWithTheme(<ReciboConteudo data={{ ...comAntecipado, formaPagamento: null, valor: 0, recebido: null, troco: null, antecipado: { ...antecipado, valor: 10 } }} />);
+    expect(screen.getByText("Pagamento na saída").nextElementSibling).toHaveTextContent("Sem cobrança");
+    expect(screen.getByText("Pago na saída").parentElement).toHaveTextContent(/R\$\s*0,00/);
+  });
+
+  it("sem o total da permanência, omite essa linha e sem data omite a data", () => {
+    renderWithTheme(<ReciboConteudo data={{ ...comAntecipado, totalPermanencia: null, antecipado: { ...antecipado, dataHora: null, forma: null } }} />);
+    expect(screen.queryByText("Total da permanência")).not.toBeInTheDocument();
+    expect(screen.getByText("Forma antecipada").nextElementSibling).toHaveTextContent(/^Outra forma$/);
+  });
+
+  it("sem pagamento antecipado o recibo é o de sempre", () => {
+    renderWithTheme(<ReciboConteudo data={data} />);
+    expect(screen.getByText("Pagamento")).toBeInTheDocument();
+    expect(screen.getByText("Total pago")).toBeInTheDocument();
+    expect(screen.queryByText("Pago antecipadamente")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pagamento na saída")).not.toBeInTheDocument();
+  });
+
+  it("recibo de mensalista não mostra o antecipado", () => {
+    renderWithTheme(<ReciboConteudo data={{ ...data, mensalista: true, valor: 0, recebido: null, troco: null }} />);
+    expect(screen.queryByText("Pago antecipadamente")).not.toBeInTheDocument();
+  });
+});

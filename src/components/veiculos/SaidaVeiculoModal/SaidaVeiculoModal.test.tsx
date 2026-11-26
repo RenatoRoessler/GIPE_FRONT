@@ -681,3 +681,80 @@ describe("SaidaVeiculoModal: meios de pagamento da empresa", () => {
   });
 });
 
+
+describe("SaidaVeiculoModal: pagamento antecipado", () => {
+  const comPix = (valor: number, antecipado: number): SaidaConsulta => ({
+    ...consulta(valor),
+    valorCalculado: valor + antecipado,
+    valorPermanencia: valor + antecipado,
+    valorServicos: 0,
+    valorAntecipado: antecipado,
+    formaPagamentoAntecipado: 2,
+    dataHoraAntecipado: "2026-10-17T11:22:04.671161",
+  });
+
+  it("parcial: mostra o que já foi pago, anuncia na fase e cobra só a diferença", async () => {
+    api.consultarSaida.mockResolvedValue(comPix(5, 5));
+    renderModal();
+    await lerTicket();
+
+    expect(screen.getByRole("group", { name: "Pagamento antecipado" })).toHaveTextContent(/R\$\s*5,00 · Pix/);
+    expect(screen.getByText("Valor a cobrar agora")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Veículo encontrado. Confirme os dados e o pagamento. Parte do valor já foi paga antecipadamente." }),
+    ).toBeInTheDocument();
+    expect(confirmar("5,00")).toBeDisabled();
+  });
+
+  it("parcial: registra a saída com o valor a cobrar e a forma escolhida", async () => {
+    api.consultarSaida.mockResolvedValue(comPix(5, 5));
+    const user = userEvent.setup();
+    renderModal();
+    await lerTicket();
+
+    await user.click(screen.getByRole("radio", { name: "Pix" }));
+    await user.click(confirmar("5,00"));
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Saída registrada" })).toBeInTheDocument();
+    expect(api.registrarSaida).toHaveBeenCalledWith(7, { valor: 5, formaPagamento: 2 });
+  });
+
+  it("parcial em dinheiro: o valor recebido é comparado com o valor a cobrar, não com o total", async () => {
+    api.consultarSaida.mockResolvedValue(comPix(5, 5));
+    const user = userEvent.setup();
+    renderModal();
+    await lerTicket();
+
+    await user.click(screen.getByRole("radio", { name: "Outro" }));
+    await user.type(screen.getByLabelText("Valor recebido"), "4");
+    expect(await screen.findByText(/^Faltam R\$\s1,00 para o valor cobrado\.$/)).toBeInTheDocument();
+    expect(confirmar("5,00")).toBeDisabled();
+    await user.clear(screen.getByLabelText("Valor recebido"));
+    await user.type(screen.getByLabelText("Valor recebido"), "5");
+    expect(confirmar("5,00")).toBeEnabled();
+  });
+
+  it("totalmente pago: não há pagamento a escolher e a saída é registrada com valor 0", async () => {
+    api.consultarSaida.mockResolvedValue(comPix(0, 10));
+    const user = userEvent.setup();
+    renderModal();
+    await lerTicket();
+
+    expect(screen.getByText("Nada a cobrar")).toBeInTheDocument();
+    expect(screen.getByText("Pago antecipadamente por Pix. Nada a cobrar nesta saída.")).toBeInTheDocument();
+    expect(screen.queryByText("Sem pagamento nesta saída.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Forma de pagamento" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Veículo encontrado. Confirme os dados. O valor já foi pago antecipadamente." })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Confirmar Saída · Sem cobrança" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "Saída registrada" })).toBeInTheDocument();
+    expect(api.registrarSaida).toHaveBeenCalledWith(7, { valor: 0, formaPagamento: 1 });
+  });
+
+  it("sem pagamento antecipado nada muda no anúncio nem no bloco", async () => {
+    renderModal();
+    await lerTicket();
+    expect(screen.queryByRole("group", { name: "Pagamento antecipado" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Veículo encontrado. Confirme os dados e o pagamento." })).toBeInTheDocument();
+  });
+});

@@ -12,7 +12,7 @@ import { LeitorQrSaida } from "../LeitorQrSaida";
 import { PagamentoSaida } from "../PagamentoSaida";
 import { ReciboSaidaStep } from "../ReciboSaidaStep";
 import { ResumoSaida } from "../ResumoSaida";
-import { valorACobrar } from "../saida";
+import { getFormaAntecipadaLabel, pagoAntecipado, valorACobrar } from "../saida";
 import { Hint } from "../Saida.styles";
 import { Column, FaseConteudo, FaseTitulo, Layout, NotaRodape } from "./SaidaVeiculoModal.styles";
 import { useSaidaFlow, type SaidaFase } from "./useSaidaFlow";
@@ -31,12 +31,16 @@ const TITULOS: Record<SaidaFase, string> = {
 };
 
 // Lido pelo leitor de tela quando o foco chega ao título da fase. Sem cobrança não há pagamento a confirmar.
-function anuncioDaFase(fase: SaidaFase, semCobranca: boolean): string {
+function anuncioDaFase(fase: SaidaFase, semCobranca: boolean, antecipado: boolean): string {
   if (fase === "pesquisa") {
     return "Pesquisa de veículo.";
   }
   if (fase === "pagamento") {
-    return semCobranca ? "Veículo encontrado. Confirme os dados." : "Veículo encontrado. Confirme os dados e o pagamento.";
+    const base = semCobranca ? "Veículo encontrado. Confirme os dados." : "Veículo encontrado. Confirme os dados e o pagamento.";
+    if (!antecipado) {
+      return base;
+    }
+    return `${base} ${semCobranca ? "O valor já foi pago antecipadamente." : "Parte do valor já foi paga antecipadamente."}`;
   }
   return "";
 }
@@ -48,6 +52,7 @@ export function SaidaVeiculoModal({ onClose, onSuccess, buscaInicial }: SaidaVei
   const faseAnterior = useRef(flow.fase);
 
   const { consulta, fase, pagamento, semCobranca, valorAnterior } = flow;
+  const antecipado = consulta ? pagoAntecipado(consulta) : null;
   const podeConfirmar = consulta !== null && pagamento?.canConfirm === true && !flow.enviando;
 
   // Na troca de fase o foco vai ao título da nova fase; na abertura vale o foco padrão do diálogo.
@@ -114,7 +119,7 @@ export function SaidaVeiculoModal({ onClose, onSuccess, buscaInicial }: SaidaVei
     <Modal open title={TITULOS[fase]} size="lg" closeOnBackdrop={false} onClose={handleClose} footer={footer}>
       <FaseConteudo key={fase}>
         <FaseTitulo ref={tituloRef} tabIndex={-1}>
-          {fase === "pagamento" && !consulta ? "Procurando o veículo no pátio." : anuncioDaFase(fase, semCobranca)}
+          {fase === "pagamento" && !consulta ? "Procurando o veículo no pátio." : anuncioDaFase(fase, semCobranca, antecipado !== null)}
         </FaseTitulo>
         {fase === "pesquisa" ? (
           <Layout>
@@ -144,7 +149,11 @@ export function SaidaVeiculoModal({ onClose, onSuccess, buscaInicial }: SaidaVei
             <Column>
               {flow.erroRegistro && <ErrorBanner role="alert">{flow.erroRegistro}</ErrorBanner>}
               {semCobranca ? (
-                <Hint>Sem pagamento nesta saída.</Hint>
+                <Hint>
+                  {antecipado
+                    ? `Pago antecipadamente por ${getFormaAntecipadaLabel(antecipado.forma)}. Nada a cobrar nesta saída.`
+                    : "Sem pagamento nesta saída."}
+                </Hint>
               ) : (
                 <PagamentoSaida
                   consulta={consulta}

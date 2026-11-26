@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { getEmpresa } from "@/lib/api/services/empresa";
 import { formatCNPJ } from "@/lib/cnpj";
 import type { SaidaConsulta, SaidaRegistrada } from "@/types/saida";
+import { contaDoValor, pagoAntecipado } from "../saida";
 import { ReciboConteudo, type ReciboData } from "./ReciboConteudo";
 import { Actions, NotaSolicitada, PrintStyles, Success } from "../Recibo.styles";
 
@@ -42,6 +43,11 @@ export function ReciboSaidaStep({ consulta, resultado, onConcluir }: ReciboSaida
 
   const { saida } = resultado;
   // A nota só vale para saída com cobrança e com o código do recibo (é ele que liga a nota à empresa e ao valor).
+  const antecipado = pagoAntecipado(consulta);
+  const conta = contaDoValor(consulta);
+  const totalPermanencia = conta
+    ? Math.round(conta.filter((linha) => !linha.desconto).reduce((soma, linha) => soma + linha.valor * 100, 0)) / 100
+    : null;
   const podeGerarNota = Boolean(saida.tokenRecibo) && !consulta.mensalista && saida.valor > 0;
   const data: ReciboData = {
     empresaNome: empresa ? empresa.company.nomeFantasia || empresa.company.razaoSocial || undefined : undefined,
@@ -61,6 +67,8 @@ export function ReciboSaidaStep({ consulta, resultado, onConcluir }: ReciboSaida
     recebido: resultado.recebido,
     troco: resultado.troco,
     mensalista: consulta.mensalista,
+    antecipado,
+    totalPermanencia,
     link: saida.tokenRecibo ? `${window.location.origin}/recibo/${encodeURIComponent(saida.tokenRecibo)}` : null,
   };
 

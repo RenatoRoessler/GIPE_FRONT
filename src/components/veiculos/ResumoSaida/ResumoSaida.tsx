@@ -7,8 +7,10 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { formatBRL } from "@/lib/money";
 import type { SaidaConsulta } from "@/types/saida";
 import { CardMensalista } from "../CardMensalista";
-import { getCategoriaVeiculoLabel, valorACobrar } from "../saida";
+import { contaDoValor, getCategoriaVeiculoLabel, pagoAntecipado, valorACobrar } from "../saida";
 import { Notice, OldValue, ValueAmount, ValueLabel, ValuePanel, VisuallyHidden } from "../Saida.styles";
+import { ContaDoValor } from "./ContaDoValor";
+import { PagoAntecipado } from "./PagoAntecipado";
 import { Card, Rows, VehicleLine, VehicleMeta, VehicleName, VehicleText } from "./ResumoSaida.styles";
 
 export interface ResumoSaidaProps {
@@ -34,6 +36,9 @@ export function ResumoSaida({ consulta, carregando = false, valorAnterior = null
   }
 
   const veiculo = consulta ? [consulta.modelo, consulta.cor].filter(Boolean).join(" · ") : "";
+  // Parte já paga antes da saída (ex.: Pix pelo comprovante): sem ela a tela é a de sempre.
+  const antecipado = consulta ? pagoAntecipado(consulta) : null;
+  const conta = consulta ? contaDoValor(consulta) : null;
 
   return (
     <Card aria-label="Resumo da saída">
@@ -65,8 +70,11 @@ export function ResumoSaida({ consulta, carregando = false, valorAnterior = null
         </Notice>
       )}
 
+      {antecipado && <PagoAntecipado valor={antecipado.valor} forma={antecipado.forma} dataHora={antecipado.dataHora} />}
+
       <ValuePanel>
-        <ValueLabel>Valor a cobrar</ValueLabel>
+        {conta && <ContaDoValor linhas={conta} />}
+        <ValueLabel>{antecipado ? "Valor a cobrar agora" : "Valor a cobrar"}</ValueLabel>
         <ValueAmount>
           {consulta && valorAnterior !== null && (
             <>

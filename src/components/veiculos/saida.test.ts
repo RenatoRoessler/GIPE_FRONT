@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularTroco,
+  contaDoValor,
+  getFormaAntecipadaLabel,
+  pagoAntecipado,
   CHAVE_DA_FORMA,
   filtrarFormasAceitas,
   FORMA_DINHEIRO,
@@ -12,6 +15,7 @@ import {
   valoresIguais,
   valorACobrar,
 } from "./saida";
+import type { SaidaConsulta } from "@/types/saida";
 
 describe("FORMAS_SAIDA", () => {
   it("oferece Dinheiro, Crédito, Débito e Pix, com Dinheiro como padrão", () => {
@@ -121,5 +125,119 @@ describe("semCobranca", () => {
   it("não vale para avulso com valor maior que zero", () => {
     expect(semCobranca({ mensalista: false, valor: 0.01 })).toBe(false);
     expect(semCobranca({ mensalista: false, valor: 12.5 })).toBe(false);
+  });
+});
+
+const base: SaidaConsulta = {
+  patioId: 139,
+  placa: "OPB7P20",
+  categoria: 2,
+  modelo: "TERA",
+  cor: "VERMELHO",
+  codigoTicket: 1,
+  sequencial: 9158,
+  mensalista: false,
+  dataHoraEntrada: "2026-11-26T17:55:10.122655",
+  dataHoraSaida: "2026-11-26T19:26:39.7908733",
+  minutosPermanencia: 91,
+  rotatividadeId: 24,
+  rotatividadeDescricao: "teste preço 1",
+  regra: 3,
+  faixaMinutosLimite: 120,
+  horasAdicionais: 0,
+  valor: 5,
+  valorCalculado: 10,
+  valorPermanencia: 10,
+  valorServicos: 0,
+  valorAntecipado: 5,
+  formaPagamentoAntecipado: 2,
+  dataHoraAntecipado: "2026-11-26T18:22:04.671161",
+};
+
+describe("pagoAntecipado", () => {
+  it("devolve valor, forma e data quando houve pagamento antecipado", () => {
+    expect(pagoAntecipado(base)).toEqual({ valor: 5, forma: 2, dataHora: "2026-11-26T18:22:04.671161" });
+  });
+
+  it.each([
+    ["zero", { valorAntecipado: 0 }],
+    ["nulo", { valorAntecipado: null }],
+    ["ausente", { valorAntecipado: undefined }],
+    ["negativo", { valorAntecipado: -1 }],
+    ["NaN", { valorAntecipado: Number.NaN }],
+    ["de mensalista", { mensalista: true }],
+  ])("devolve null com valor antecipado %s", (_nome, alteracao) => {
+    expect(pagoAntecipado({ ...base, ...alteracao })).toBeNull();
+  });
+
+  it("aceita forma e data ausentes", () => {
+    expect(pagoAntecipado({ ...base, formaPagamentoAntecipado: null, dataHoraAntecipado: null })).toEqual({ valor: 5, forma: null, dataHora: null });
+  });
+});
+
+describe("getFormaAntecipadaLabel", () => {
+  it("usa o nome das formas conhecidas", () => {
+    expect(getFormaAntecipadaLabel(2)).toBe("Pix");
+    expect(getFormaAntecipadaLabel(1)).toBe("Dinheiro");
+  });
+
+  it.each([null, undefined, 99])("trata %s como outra forma", (forma) => {
+    expect(getFormaAntecipadaLabel(forma)).toBe("Outra forma");
+  });
+});
+
+describe("contaDoValor", () => {
+  it("explica o valor: permanência menos o pago antecipado", () => {
+    expect(contaDoValor(base)).toEqual([
+      { rotulo: "Permanência", valor: 10 },
+      { rotulo: "Pago antecipado", valor: 5, desconto: true },
+    ]);
+  });
+
+  it("com serviços, separa permanência e serviços", () => {
+    const conta = contaDoValor({ ...base, valor: 25, valorCalculado: 30, valorPermanencia: 10, valorServicos: 20 });
+    expect(conta).toEqual([
+      { rotulo: "Permanência", valor: 10 },
+      { rotulo: "Serviços", valor: 20 },
+      { rotulo: "Pago antecipado", valor: 5, desconto: true },
+    ]);
+  });
+
+  it("com serviços que não somam ao total, mostra uma linha de total", () => {
+    const conta = contaDoValor({ ...base, valor: 25, valorCalculado: 30, valorPermanencia: 5, valorServicos: 20 });
+    expect(conta?.[0]).toEqual({ rotulo: "Total", valor: 30 });
+  });
+
+  it("sem valorCalculado, o devido é o valor a cobrar mais o pago antecipado", () => {
+    const conta = contaDoValor({ ...base, valorCalculado: null });
+    expect(conta?.[0]).toEqual({ rotulo: "Permanência", valor: 10 });
+  });
+
+  it("totalmente pago: a conta fecha em zero", () => {
+    const conta = contaDoValor({ ...base, valor: 0, valorAntecipado: 10 });
+    expect(conta).toEqual([
+      { rotulo: "Permanência", valor: 10 },
+      { rotulo: "Pago antecipado", valor: 10, desconto: true },
+    ]);
+  });
+
+  it("devolve null quando a conta não fecha com o valor a cobrar", () => {
+    expect(contaDoValor({ ...base, valor: 4 })).toBeNull();
+  });
+
+  it("devolve null sem pagamento antecipado", () => {
+    expect(contaDoValor({ ...base, valorAntecipado: null })).toBeNull();
+  });
+
+  it("compara em centavos, sem erro de ponto flutuante", () => {
+    expect(contaDoValor({ ...base, valor: 0.3, valorCalculado: 0.6, valorAntecipado: 0.3, valorPermanencia: 0.6 })).not.toBeNull();
+  });
+});
+
+describe("valorACobrar com pagamento antecipado", () => {
+  it("continua sendo o valor que o sistema manda cobrar", () => {
+    expect(valorACobrar(base)).toBe(5);
+    expect(semCobranca(base)).toBe(false);
+    expect(semCobranca({ ...base, valor: 0 })).toBe(true);
   });
 });

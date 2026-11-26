@@ -28,7 +28,18 @@ export type SaidaConsulta = {
   regra: number | null;
   faixaMinutosLimite: number | null;
   horasAdicionais: number | null;
+  // O que se cobra agora. Com pagamento antecipado, já sem o que foi pago antes. Em reais.
   valor: number;
+  // [A CONFIRMAR com o back] Pagamento antecipado (ex.: Pix pelo comprovante do cliente); ausentes ou nulos quando não houve.
+  // Em reais; `valorCalculado` é o devido agora, antes de descontar o antecipado.
+  valorCalculado?: number | null;
+  valorPermanencia?: number | null;
+  valorServicos?: number | null;
+  valorAntecipado?: number | null;
+  // Mesmo código de `FORMA_PAGAMENTO` (2 = Pix).
+  formaPagamentoAntecipado?: number | null;
+  // ISO sem fuso.
+  dataHoraAntecipado?: string | null;
 };
 
 export type SaidaPayload = {

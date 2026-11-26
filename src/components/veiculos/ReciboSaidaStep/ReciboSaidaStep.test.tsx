@@ -177,3 +177,38 @@ describe("ReciboSaidaStep: nota fiscal", () => {
     expect(impressao).not.toHaveTextContent("Nota fiscal solicitada");
   });
 });
+
+describe("ReciboSaidaStep: pagamento antecipado", () => {
+  const comPix = {
+    ...consulta,
+    mensalista: false,
+    valor: 5,
+    valorCalculado: 10,
+    valorPermanencia: 10,
+    valorServicos: 0,
+    valorAntecipado: 5,
+    formaPagamentoAntecipado: 2,
+    dataHoraAntecipado: "2026-10-17T11:22:04",
+  } as SaidaConsulta;
+  const pagoNaSaida: SaidaResultado = { ...resultado, saida: { ...resultado.saida, valor: 5, formaPagamento: 2 } };
+
+  it("mostra o que foi pago antes, na tela e na cópia de impressão", () => {
+    renderWithProviders(<ReciboSaidaStep consulta={comPix} resultado={pagoNaSaida} onConcluir={() => {}} />);
+
+    expect(screen.getAllByText("Pago antecipadamente")).toHaveLength(2);
+    expect(screen.getAllByText("Total da permanência")).toHaveLength(2);
+    expect(screen.getAllByText("Pago na saída")).toHaveLength(2);
+  });
+
+  it("sem pagamento antecipado, o recibo não ganha as linhas novas", () => {
+    renderWithProviders(<ReciboSaidaStep consulta={{ ...comPix, valorAntecipado: null }} resultado={pagoNaSaida} onConcluir={() => {}} />);
+    expect(screen.queryByText("Pago antecipadamente")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Total pago").length).toBeGreaterThan(0);
+  });
+
+  it("sem fechar a conta, mostra o que foi pago antes e omite o total da permanência", () => {
+    renderWithProviders(<ReciboSaidaStep consulta={{ ...comPix, valor: 4 }} resultado={pagoNaSaida} onConcluir={() => {}} />);
+    expect(screen.getAllByText("Pago antecipadamente").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Total da permanência")).not.toBeInTheDocument();
+  });
+});

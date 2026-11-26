@@ -3,7 +3,7 @@
 import { formatDateTime } from "@/components/caixa/format";
 import { formatMinutos } from "@/components/precos/format";
 import { formatBRL } from "@/lib/money";
-import { getCategoriaVeiculoLabel, getFormaPagamentoLabel } from "../saida";
+import { getCategoriaVeiculoLabel, getFormaAntecipadaLabel, getFormaPagamentoLabel, type PagoAntecipado } from "../saida";
 import { QrRecibo } from "../QrRecibo";
 import { Divider, Receipt, ReceiptHeader, ReceiptPlaca, Rows } from "../Recibo.styles";
 import { Total } from "./ReciboSaidaStep.styles";
@@ -31,6 +31,10 @@ export type ReciboData = {
   mensalista?: boolean;
   // Página pública do recibo; sem o código do recibo vem vazio e o QR não aparece.
   link?: string | null;
+  // Parte paga antes da saída (ex.: Pix pelo comprovante). Sem ela o recibo é o de sempre. Com ela, `valor` é o pago na saída.
+  antecipado?: PagoAntecipado | null;
+  // Devido na saída antes de descontar o antecipado; só quando a conta fecha com o valor cobrado.
+  totalPermanencia?: number | null;
 };
 
 export function ReciboConteudo({ data }: { data: ReciboData }) {
@@ -80,7 +84,24 @@ export function ReciboConteudo({ data }: { data: ReciboData }) {
       {!data.mensalista && (
         <>
           <Rows>
-            <dt>Pagamento</dt>
+            {data.antecipado && (
+              <>
+                {data.totalPermanencia != null && (
+                  <>
+                    <dt>Total da permanência</dt>
+                    <dd>{formatBRL(data.totalPermanencia)}</dd>
+                  </>
+                )}
+                <dt>Pago antecipadamente</dt>
+                <dd>{formatBRL(data.antecipado.valor)}</dd>
+                <dt>Forma antecipada</dt>
+                <dd>
+                  {getFormaAntecipadaLabel(data.antecipado.forma)}
+                  {data.antecipado.dataHora && ` · ${formatDateTime(data.antecipado.dataHora)}`}
+                </dd>
+              </>
+            )}
+            <dt>{data.antecipado ? "Pagamento na saída" : "Pagamento"}</dt>
             <dd>{data.formaPagamento == null ? "Sem cobrança" : getFormaPagamentoLabel(data.formaPagamento)}</dd>
             {data.recebido !== null && data.formaPagamento != null && (
               <>
@@ -95,7 +116,7 @@ export function ReciboConteudo({ data }: { data: ReciboData }) {
         </>
       )}
       <Total>
-        {data.mensalista ? "Valor" : "Total pago"}
+        {data.mensalista ? "Valor" : data.antecipado ? "Pago na saída" : "Total pago"}
         <strong>{data.mensalista ? "Sem cobrança" : formatBRL(data.valor)}</strong>
       </Total>
       <QrRecibo link={data.link} />
