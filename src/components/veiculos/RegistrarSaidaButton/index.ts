@@ -1,1 +1,0 @@
-export { RegistrarSaidaButton } from "./RegistrarSaidaButton";
