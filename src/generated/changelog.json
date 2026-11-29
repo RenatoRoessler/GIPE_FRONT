@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.494",
+      "type": "feat",
+      "scope": "comprovante",
+      "title": "abre o recibo sozinho quando o operador dá baixa na saída",
+      "description": "O comprovante aberto no celular do cliente passa a perceber que o veículo\nsaiu e leva direto ao recibo, sem ler outro QR Code. Se a saída não teve\nvalor (tolerância, mensalista ou convênio), mostra \"Saída registrada às\n{horário}\". Quem reabre o link depois da saída também cai no recibo.\n\nA verificação roda em segundo plano, sem nada visível enquanto o veículo\nestá no pátio, e economiza consultas:\n- a cada 5 s nos primeiros 2 minutos, 15 s até 5 minutos e 30 s depois;\n- para com a aba oculta e depois de 10 minutos sem toque ou rolagem, e\n  retoma na hora ao voltar;\n- volta ao ritmo de 5 s quando o Pix antecipado é confirmado;\n- ignora o limite de consultas e para se o ticket não existir.\n\nO recibo abre substituindo a página, então o \"voltar\" do celular não retorna\nao comprovante, inclusive quando a tela do Pix estava aberta.",
+      "date": "2026-11-29T20:09:00-03:00"
+    },
+    {
       "version": "1.0.491",
       "type": "feat",
       "scope": "configuracoes",
