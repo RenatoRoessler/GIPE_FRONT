@@ -103,6 +103,54 @@ describe("usePagamentoPix", () => {
     expect(result.current.escolhida).toBe("ticket");
   });
 
+  it("liberar o histórico sem entrada do Pix resolve na hora, sem voltar", async () => {
+    const voltarNoHistorico = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const { result } = montar();
+    await expect(result.current.liberarHistorico()).resolves.toBeUndefined();
+    expect(voltarNoHistorico).not.toHaveBeenCalled();
+  });
+
+  it("liberar o histórico com a tela do Pix volta uma entrada e resolve no popstate", async () => {
+    vi.mocked(solicitarPagamentoPix).mockResolvedValue(pedido);
+    const voltarNoHistorico = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const { result } = montar();
+    act(() => result.current.gerarPix());
+    await waitFor(() => expect(result.current.escolhida).toBe("pix"));
+
+    let liberado = false;
+    const promessa = result.current.liberarHistorico().then(() => (liberado = true));
+    expect(voltarNoHistorico).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    expect(liberado).toBe(false);
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await promessa;
+    expect(liberado).toBe(true);
+  });
+
+  it("liberar o histórico não espera para sempre se o navegador não avisar", async () => {
+    vi.mocked(solicitarPagamentoPix).mockResolvedValue(pedido);
+    vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const { result } = montar();
+    act(() => result.current.gerarPix());
+    await waitFor(() => expect(result.current.escolhida).toBe("pix"));
+
+    vi.useFakeTimers();
+    try {
+      let liberado = false;
+      const promessa = result.current.liberarHistorico().then(() => (liberado = true));
+      await vi.advanceTimersByTimeAsync(499);
+      expect(liberado).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await promessa;
+      expect(liberado).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     ["validation", "indisponivel"],
     ["forbidden", "indisponivel"],

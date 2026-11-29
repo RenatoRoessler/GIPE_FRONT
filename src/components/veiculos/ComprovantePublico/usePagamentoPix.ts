@@ -20,7 +20,12 @@ export interface PagamentoPix {
   gerarPix: () => void;
   voltar: () => void;
   verTicket: () => void;
+  // Desfaz a entrada de histórico da tela do Pix (se existir), para quem sai da página por `replace` não deixar o
+  // comprovante um passo atrás. Resolve quando o navegador voltou ou, no máximo, após `ESPERA_HISTORICO_MS`.
+  liberarHistorico: () => Promise<void>;
 }
+
+const ESPERA_HISTORICO_MS = 500;
 
 function classificar(error: unknown): ErroPix {
   return error instanceof ApiError && (error.kind === "validation" || error.kind === "forbidden") ? "indisponivel" : "falha";
@@ -80,5 +85,30 @@ export function usePagamentoPix(token: string): PagamentoPix {
 
   const verTicket = useCallback(() => setEscolhida("ticket"), []);
 
-  return { escolhida, pedido, gerando: isPending, erro, gerarPix, voltar, verTicket };
+  const liberarHistorico = useCallback(
+    () =>
+      new Promise<void>((resolver) => {
+        if (!entradaNoHistorico.current) {
+          resolver();
+          return;
+        }
+        let resolvido = false;
+        const concluir = () => {
+          if (resolvido) {
+            return;
+          }
+          resolvido = true;
+          window.removeEventListener("popstate", concluir);
+          clearTimeout(limite);
+          resolver();
+        };
+        // O `popstate` do `useEffect` acima já limpa `entradaNoHistorico` e volta à tela do ticket.
+        window.addEventListener("popstate", concluir);
+        const limite = setTimeout(concluir, ESPERA_HISTORICO_MS);
+        window.history.back();
+      }),
+    [],
+  );
+
+  return { escolhida, pedido, gerando: isPending, erro, gerarPix, voltar, verTicket, liberarHistorico };
 }

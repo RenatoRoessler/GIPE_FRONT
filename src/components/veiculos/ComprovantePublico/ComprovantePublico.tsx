@@ -11,7 +11,7 @@ import { PlateDisplay } from "@/components/ui/PlateDisplay";
 import { QrCode } from "@/components/ui/QrCode";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ApiError } from "@/lib/api/errors";
-import { consultarComprovante } from "@/lib/api/services/patio";
+import { consultarComprovante, consultarSituacaoComprovante } from "@/lib/api/services/patio";
 import { formatBRL } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import type { ComprovanteCliente } from "@/types/veiculo";
@@ -30,8 +30,12 @@ import {
 } from "./pagamentoPix";
 import { baixarReciboPdf } from "./reciboPdf";
 import { baixarReciboPixPdf } from "./reciboPixPdf";
+import { SaidaRegistrada } from "./SaidaRegistrada";
 import { ServicosDoComprovante } from "./ServicosDoComprovante";
+import { desfechoDaSituacao } from "./situacaoSaida";
+import { useAbrirRecibo } from "./useAbrirRecibo";
 import { useAgoraServidor } from "./useAgoraServidor";
+import { useSituacaoSaida } from "./useSituacaoSaida";
 import { usePagamentoPix, type PagamentoPix } from "./usePagamentoPix";
 import {
   ActionButton,
@@ -357,14 +361,48 @@ export function ComprovantePublico({ token }: ComprovantePublicoProps) {
     staleTime: 0,
   });
 
+  const naoEncontrado = error instanceof ApiError && error.kind === "not_found";
+
+  // Descobre sozinha que o veículo saiu (a tela só muda quando isso acontece).
+  const { desfecho: desfechoDaVerificacao } = useSituacaoSaida(token, {
+    ativo: data !== undefined && !naoEncontrado,
+    pixConfirmado: data ? estaPago(data) : false,
+  });
+
+  // O comprovante sumiu: o veículo pode já ter saído (recibo ou saída sem valor). Consulta a situação uma vez.
+  const conferencia = useQuery({
+    queryKey: ["situacao-comprovante", token],
+    queryFn: () => consultarSituacaoComprovante(token),
+    enabled: naoEncontrado,
+    retry: false,
+    staleTime: 0,
+  });
+  const conferindoSaida = naoEncontrado && conferencia.isPending;
+  const desfecho = desfechoDaVerificacao ?? (naoEncontrado && conferencia.data ? desfechoDaSituacao(conferencia.data) : null);
+
+  useAbrirRecibo(desfecho?.tipo === "recibo" ? desfecho.tokenRecibo : null, pagamento.liberarHistorico);
+
+  // O veículo já saiu: o ticket deixa de existir no comprovante e a situação diz o que mostrar.
+  if (desfecho?.tipo === "recibo") {
+    return <Carregando />;
+  }
+
+  if (desfecho?.tipo === "sem-valor") {
+    return (
+      <Page>
+        <SaidaRegistrada dataHoraSaida={desfecho.dataHoraSaida} empresa={data?.razaoSocial} placa={data?.placa} />
+      </Page>
+    );
+  }
+
   if (isPending) {
     return <Carregando />;
   }
 
   // Uma falha na atualização automática não derruba o comprovante já mostrado; só o "não encontrado" (ticket
-  // encerrado) o substitui.
-  if (error instanceof ApiError && error.kind === "not_found") {
-    return <ComprovanteNaoEncontrado />;
+  // encerrado) o substitui, e antes disso confere se o motivo é a saída já ter sido registrada.
+  if (naoEncontrado) {
+    return conferindoSaida ? <Carregando /> : <ComprovanteNaoEncontrado />;
   }
 
   if (data === undefined) {

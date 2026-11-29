@@ -10,6 +10,7 @@ import {
   consultarComprovante,
   consultarComprovantePorPlaca,
   consultarRecibo,
+  consultarSituacaoComprovante,
   resolverBuscaPorToken,
   solicitarPagamentoPix,
 } from "./patio";
@@ -167,6 +168,56 @@ describe("consultarRecibo", () => {
 
     vi.mocked(api.get).mockRejectedValue(new ApiError("network"));
     await expect(consultarRecibo("XXXX")).rejects.toMatchObject({ kind: "network" });
+  });
+});
+
+describe("consultarSituacaoComprovante", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("consulta a situação pelo token, sem login", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { situacao: 1, tokenRecibo: null, dataHoraSaida: null } });
+    await expect(consultarSituacaoComprovante("227SUSYV")).resolves.toEqual({ situacao: 1, tokenRecibo: null, dataHoraSaida: null });
+    expect(api.get).toHaveBeenCalledWith("/Patio/comprovante/cliente/situacao", { params: { token: "227SUSYV" } });
+  });
+
+  it("devolve o código do recibo e o horário da saída com valor", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { situacao: 2, tokenRecibo: "ABCD1234", dataHoraSaida: "2026-11-29T13:26:00" } });
+    await expect(consultarSituacaoComprovante("227SUSYV")).resolves.toEqual({
+      situacao: 2,
+      tokenRecibo: "ABCD1234",
+      dataHoraSaida: "2026-11-29T13:26:00",
+    });
+  });
+
+  it("mantém o recibo nulo na saída sem valor", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { situacao: 2, tokenRecibo: null, dataHoraSaida: "2026-11-29T13:26:00" } });
+    await expect(consultarSituacaoComprovante("227SUSYV")).resolves.toMatchObject({ situacao: 2, tokenRecibo: null });
+  });
+
+  it.each([[0], [3], ["x"], [null]])("trata a situação %s como veículo no pátio", async (situacao) => {
+    vi.mocked(api.get).mockResolvedValue({ data: { situacao, tokenRecibo: "ABCD1234", dataHoraSaida: null } });
+    await expect(consultarSituacaoComprovante("227SUSYV")).resolves.toMatchObject({ situacao: 1 });
+  });
+
+  it("aceita corpo vazio como veículo no pátio", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: undefined });
+    await expect(consultarSituacaoComprovante("227SUSYV")).resolves.toEqual({ situacao: 1, tokenRecibo: null, dataHoraSaida: null });
+  });
+
+  it.each([
+    ["not_found", 404],
+    ["validation", 400],
+  ] as const)("converte %s em comprovante não encontrado", async (kind, status) => {
+    vi.mocked(api.get).mockRejectedValue(new ApiError(kind, undefined, status));
+    await expect(consultarSituacaoComprovante("XXXX")).rejects.toMatchObject({ kind: "not_found", status: 404 });
+  });
+
+  it("propaga o limite de consultas e as demais falhas", async () => {
+    vi.mocked(api.get).mockRejectedValue(new ApiError("rate_limited", undefined, 429));
+    await expect(consultarSituacaoComprovante("XXXX")).rejects.toMatchObject({ kind: "rate_limited" });
+
+    vi.mocked(api.get).mockRejectedValue(new ApiError("network"));
+    await expect(consultarSituacaoComprovante("XXXX")).rejects.toMatchObject({ kind: "network" });
   });
 });
 

@@ -8,6 +8,7 @@ import type {
   EntradaRegistrada,
   PagamentoPixPedido,
   ReciboCliente,
+  SituacaoComprovante,
 } from "@/types/veiculo";
 import type { SaidaBusca, SaidaBuscaTipo, SaidaConsulta, SaidaPayload, SaidaRegistrada } from "@/types/saida";
 import { api } from "../client";
@@ -74,6 +75,26 @@ export async function consultarComprovantePorPlaca(empresaGuid: string, placa: s
   } catch (error) {
     if (error instanceof ApiError && (error.kind === "not_found" || error.kind === "validation")) {
       throw new ApiError("not_found", "Ticket não encontrado.", 404);
+    }
+    throw error;
+  }
+}
+
+// Público (sem login): diz se o veículo do ticket já saiu e, havendo valor, qual o código do recibo.
+// Situação diferente de 2 (inclusive desconhecida) vale como "no pátio". 404 e 400 viram "não encontrado" (quem consulta
+// periodicamente para de consultar); 429 e demais falhas sobem como estão.
+export async function consultarSituacaoComprovante(token: string): Promise<SituacaoComprovante> {
+  try {
+    const { data } = await api.get<unknown>("/Patio/comprovante/cliente/situacao", { params: { token } });
+    const bruto = (data ?? {}) as { situacao?: unknown; tokenRecibo?: unknown; dataHoraSaida?: unknown };
+    return {
+      situacao: toNumber(bruto.situacao) === 2 ? 2 : 1,
+      tokenRecibo: toText(bruto.tokenRecibo),
+      dataHoraSaida: toText(bruto.dataHoraSaida),
+    };
+  } catch (error) {
+    if (error instanceof ApiError && (error.kind === "not_found" || error.kind === "validation")) {
+      throw new ApiError("not_found", "Comprovante não encontrado.", 404);
     }
     throw error;
   }

@@ -5,11 +5,12 @@ import { ApiError } from "@/lib/api/errors";
 import { renderWithProviders } from "@/test/render";
 import type { ComprovanteCliente, PagamentoPixPedido } from "@/types/veiculo";
 
-vi.mock("@/lib/api/services/patio", () => ({ consultarComprovante: vi.fn(), solicitarPagamentoPix: vi.fn() }));
+vi.mock("@/lib/api/services/patio", () => ({ consultarComprovante: vi.fn(), consultarSituacaoComprovante: vi.fn(), solicitarPagamentoPix: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("./reciboPdf", () => ({ baixarReciboPdf: vi.fn() }));
 vi.mock("./reciboPixPdf", () => ({ baixarReciboPixPdf: vi.fn() }));
 
-import { consultarComprovante, solicitarPagamentoPix } from "@/lib/api/services/patio";
+import { consultarComprovante, consultarSituacaoComprovante, solicitarPagamentoPix } from "@/lib/api/services/patio";
 import { ComprovantePublico } from "./ComprovantePublico";
 import { baixarReciboPixPdf } from "./reciboPixPdf";
 
@@ -80,6 +81,8 @@ async function avancar(ms: number) {
 describe("ComprovantePublico: pagamento por Pix", () => {
   beforeEach(() => {
     vi.mocked(consultarComprovante).mockReset();
+    vi.mocked(consultarSituacaoComprovante).mockReset();
+    vi.mocked(consultarSituacaoComprovante).mockResolvedValue({ situacao: 1, tokenRecibo: null, dataHoraSaida: null });
     vi.mocked(solicitarPagamentoPix).mockReset();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date("2026-10-17T11:11:21"));

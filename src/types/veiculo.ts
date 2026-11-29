@@ -175,6 +175,17 @@ export type PagamentoPixPedido = {
   idPix: string | null;
 };
 
+// GET /Patio/comprovante/cliente/situacao?token=...: diz se o veículo do ticket já saiu.
+// [A CONFIRMAR com o back] Nomes dos campos (vêm da descrição do endpoint, sem exemplo de resposta).
+export type SituacaoComprovante = {
+  // 1 = veículo no pátio; 2 = saída registrada.
+  situacao: 1 | 2;
+  // Código do recibo; nulo quando a saída não teve valor (tolerância, mensalista ou convênio).
+  tokenRecibo: string | null;
+  // ISO sem fuso.
+  dataHoraSaida: string | null;
+};
+
 export type ComprovanteCliente = {
   cnpj: string;
   razaoSocial: string;

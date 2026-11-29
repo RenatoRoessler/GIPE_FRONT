@@ -5,10 +5,11 @@ import { ApiError } from "@/lib/api/errors";
 import { renderWithProviders } from "@/test/render";
 import type { ComprovanteCliente } from "@/types/veiculo";
 
-vi.mock("@/lib/api/services/patio", () => ({ consultarComprovante: vi.fn(), solicitarPagamentoPix: vi.fn() }));
+vi.mock("@/lib/api/services/patio", () => ({ consultarComprovante: vi.fn(), consultarSituacaoComprovante: vi.fn(), solicitarPagamentoPix: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("./reciboPdf", () => ({ baixarReciboPdf: vi.fn() }));
 
-import { consultarComprovante } from "@/lib/api/services/patio";
+import { consultarComprovante, consultarSituacaoComprovante } from "@/lib/api/services/patio";
 import { ComprovantePublico } from "./ComprovantePublico";
 import { baixarReciboPdf } from "./reciboPdf";
 
@@ -34,6 +35,8 @@ const comprovante: ComprovanteCliente = {
 describe("ComprovantePublico", () => {
   beforeEach(() => {
     vi.mocked(consultarComprovante).mockReset();
+    vi.mocked(consultarSituacaoComprovante).mockReset();
+    vi.mocked(consultarSituacaoComprovante).mockResolvedValue({ situacao: 1, tokenRecibo: null, dataHoraSaida: null });
   });
 
   it("mostra o carregamento e depois os dados do comprovante", async () => {
