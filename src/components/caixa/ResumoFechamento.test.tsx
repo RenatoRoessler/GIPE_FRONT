@@ -68,12 +68,6 @@ describe("ResumoFechamento", () => {
     expect(screen.getByText("Observação: Faltou troco")).toBeInTheDocument();
   });
 
-  it("avisa que PIX e cartões são conferidos em conjunto e a diferença por forma é aproximada", () => {
-    renderWithProviders(<ResumoFechamento tipo="fechamento" turno={encerrado} onConcluir={vi.fn()} />);
-
-    expect(screen.getByText(/PIX e cartões são conferidos em conjunto/)).toHaveTextContent("diferença por forma é aproximada");
-  });
-
   it("passagem: título próprio e quem assume o turno", () => {
     renderWithProviders(<ResumoFechamento tipo="passagem" turno={encerrado} novoResponsavel="Beto" onConcluir={vi.fn()} />);
 

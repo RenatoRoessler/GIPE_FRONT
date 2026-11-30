@@ -43,7 +43,6 @@ export function PassarTurnoModal({ turno, onClose, onSuccess }: CaixaModalProps 
 
   return (
     <ConferenciaTurno
-      tipo="passagem"
       titulo="Assumir turno"
       contextoPrefixo="Recebendo de"
       turno={turno}

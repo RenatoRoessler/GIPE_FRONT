@@ -9,14 +9,13 @@ import { Textarea } from "@/components/ui/Textarea";
 import type { Turno } from "@/types/caixa";
 import { Blocos, Contexto, Faixa, FaixaValor, LinhaTotal, Rodape, TotalEmCaixa, TotalTurno, Totais } from "./ConferenciaTurno.styles";
 import { Diferenca } from "./Diferenca";
-import { diferencaDoCampo, esperadosConferencia, totaisConferencia, valorOuZero, type TipoConferencia } from "./conferenciaAgrupada";
+import { diferencaDoCampo, esperadosConferencia, totaisConferencia, valorOuZero } from "./conferenciaAgrupada";
 import { formatMoeda, formatTime } from "./format";
 import { useConferencia, type ConferenciaPayload } from "./useConferencia";
 
 const LIMITE_OBSERVACAO = 200;
 
 export interface ConferenciaTurnoProps {
-  tipo: TipoConferencia;
   titulo: string;
   // Texto que antecede o nome de quem opera o turno na linha de contexto (ex.: "Recebendo de").
   contextoPrefixo: string;
@@ -46,7 +45,6 @@ function Esperado({ valor, digitado }: { valor: number; digitado: string }) {
 
 // Conferência de turno (assumir turno e fechar caixa): fundo, dinheiro e maquininha, cada um com o esperado pelo sistema, e os totais.
 export function ConferenciaTurno({
-  tipo,
   titulo,
   contextoPrefixo,
   turno,
@@ -59,7 +57,7 @@ export function ConferenciaTurno({
   onClose,
 }: ConferenciaTurnoProps) {
   const formId = useId();
-  const { values, errors, setField, validate } = useConferencia(turno, tipo);
+  const { values, errors, setField, validate } = useConferencia();
   const esperados = esperadosConferencia(turno);
   // Hora em que a conferência foi aberta; é só informativa.
   const [agora] = useState(() => new Date().toTimeString().slice(0, 5));

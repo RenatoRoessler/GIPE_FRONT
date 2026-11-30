@@ -75,14 +75,19 @@ export type Turno = {
   formasPagamento: TurnoFormaPagamento[];
 };
 
+// Grupos de conferência da API: o dinheiro (sem o fundo) e a maquininha (Pix + cartões somados).
+export const GRUPO_CONFERENCIA = { Dinheiro: 1, Maquininha: 2 } as const;
+
+export type GrupoConferencia = (typeof GRUPO_CONFERENCIA)[keyof typeof GRUPO_CONFERENCIA];
+
 export type Conferencia = {
-  formaPagamento: FormaPagamentoId;
+  grupo: GrupoConferencia;
   valorInformado: number;
 };
 
 export type PassagemTurnoInput = {
   conferencias: Conferencia[];
-  // Dinheiro que fica na gaveta para o novo turno; null faz a API assumir o fundo do turno encerrado mais o dinheiro conferido.
+  // Fundo de caixa informado; null faz a API assumir o valor padrão.
   valorFundoCaixa: number | null;
   observacao?: string;
 };

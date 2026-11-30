@@ -51,7 +51,6 @@ function renderizar(extra: Partial<Parameters<typeof ConferenciaTurno>[0]> = {})
   renderWithTheme(
     <TecladoProvider>
       <ConferenciaTurno
-        tipo="passagem"
         titulo="Assumir turno"
         contextoPrefixo="Recebendo de"
         turno={turno()}
@@ -102,7 +101,7 @@ describe("ConferenciaTurno", () => {
     expect(screen.getByText("Falta")).toBeInTheDocument();
   });
 
-  it("envia a conferência por forma, somando a maquininha, e o fundo que fica na gaveta", async () => {
+  it("envia a conferência por grupo e o fundo de caixa digitado", async () => {
     const user = userEvent.setup();
     const { onConfirmar } = renderizar();
 
@@ -113,11 +112,10 @@ describe("ConferenciaTurno", () => {
 
     expect(onConfirmar).toHaveBeenCalledTimes(1);
     const payload = onConfirmar.mock.calls[0][0];
-    expect(payload.valorFundoCaixa).toBe(420);
+    expect(payload.valorFundoCaixa).toBe(100);
     expect(payload.conferencias).toEqual([
-      { formaPagamento: 1, valorInformado: 320 },
-      { formaPagamento: 2, valorInformado: 800 },
-      { formaPagamento: 4, valorInformado: 270.5 },
+      { grupo: 1, valorInformado: 320 },
+      { grupo: 2, valorInformado: 1070.5 },
     ]);
   });
 
@@ -128,18 +126,6 @@ describe("ConferenciaTurno", () => {
     await user.click(screen.getByRole("button", { name: "Confirmar" }));
 
     expect(onConfirmar.mock.calls[0][0]).toMatchObject({ valorFundoCaixa: null });
-  });
-
-  it("recusa valor na maquininha quando o turno não teve forma eletrônica", async () => {
-    const user = userEvent.setup();
-    const semMaquininha = turno({ formasPagamento: [turno().formasPagamento[0]] });
-    const { onConfirmar } = renderizar({ turno: semMaquininha });
-
-    await user.type(screen.getByLabelText("Recebido maquininha (PIX + Cartão)"), "10");
-    await user.click(screen.getByRole("button", { name: "Confirmar" }));
-
-    expect(await screen.findByText("Este turno não teve movimento em maquininha")).toBeInTheDocument();
-    expect(onConfirmar).not.toHaveBeenCalled();
   });
 
   it("mostra erro da API e desabilita o envio enquanto pendente", () => {

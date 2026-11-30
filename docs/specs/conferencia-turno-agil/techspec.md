@@ -81,3 +81,9 @@ Tudo Client Component (`"use client"`), pois depende de estado de formulário, m
 - Conferência às cegas, multi-caixa, retirada (sangria) e demais telas do caixa.
 - Novos tokens de tema.
 - Promover `FaixaEsperado`/`TotaisTurno` ao design system (aguardar segundo uso).
+
+## Atualização: contrato por grupo (retorno do back, 2026-11-30)
+O backend passou a receber a conferência agrupada: `conferencias: [{ grupo: 1, valorInformado }, { grupo: 2, valorInformado }]`, em que `grupo 1` é o "Dinheiro recebido" (sem o fundo) e `grupo 2` é o "Recebido maquininha (PIX + Cartão)"; `valorFundoCaixa` é o campo "Fundo de caixa".
+- Deixam de valer a distribuição proporcional da maquininha entre as formas, a regra "fundo + dinheiro" na passagem de turno e a validação "turno sem forma eletrônica". Resolvem-se assim as duas questões em aberto do PRD.
+- `conferenciaAgrupada.ts` agora só monta os dois grupos (`conferenciaPorGrupo`) e envia o fundo digitado (`valorFundoEnvio`); a nota de "diferença aproximada" no `ResumoFechamento` foi removida.
+- A passagem de turno usa o mesmo formato (confirmar com o back). O formato da resposta (resumo por forma ou por grupo) ainda não foi informado.

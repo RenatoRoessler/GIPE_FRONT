@@ -31,7 +31,6 @@ export function FecharCaixaModal({ turno, onClose, onSuccess }: CaixaModalProps 
 
   return (
     <ConferenciaTurno
-      tipo="fechamento"
       titulo="Fechar caixa"
       contextoPrefixo="Turno de"
       turno={turno}

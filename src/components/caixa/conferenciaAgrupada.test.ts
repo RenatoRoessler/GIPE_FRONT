@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { TurnoFormaPagamento } from "@/types/caixa";
 import {
-  conferenciaPorForma,
+  conferenciaPorGrupo,
   diferencaDoCampo,
-  distribuirMaquininha,
   esperadosConferencia,
   totaisConferencia,
   valorFundoEnvio,
@@ -31,58 +30,24 @@ describe("esperadosConferencia", () => {
   });
 });
 
-describe("distribuirMaquininha", () => {
-  it("reparte proporcional ao esperado e a soma bate com o informado", () => {
-    const partes = distribuirMaquininha([pix, debito, credito], 1000);
-    expect(partes.reduce((soma, parte) => Math.round((soma + parte) * 100) / 100, 0)).toBe(1000);
-    expect(partes[0]).toBeGreaterThan(partes[2]);
-  });
-
-  it("não perde centavos em divisões que não fecham", () => {
-    const partes = distribuirMaquininha([forma(2, 1), forma(3, 1), forma(4, 1)], 0.1);
-    expect(partes.reduce((soma, parte) => Math.round((soma + parte) * 100) / 100, 0)).toBe(0.1);
-  });
-
-  it("sem esperado, o valor inteiro vai para a primeira forma", () => {
-    expect(distribuirMaquininha([forma(2, 0), forma(3, 0)], 50)).toEqual([50, 0]);
-  });
-
-  it("informado zero zera todas; sem formas devolve lista vazia", () => {
-    expect(distribuirMaquininha([pix, debito], 0)).toEqual([0, 0]);
-    expect(distribuirMaquininha([], 10)).toEqual([]);
-  });
-
-  it("informado igual ao esperado devolve o esperado de cada forma", () => {
-    expect(distribuirMaquininha([pix, debito, credito], 1070.5)).toEqual([600, 270.5, 200]);
-  });
-});
-
-describe("conferenciaPorForma", () => {
-  it("monta uma conferência por forma do turno, mantendo a ordem", () => {
-    const resultado = conferenciaPorForma([dinheiro, pix, debito], { dinheiro: 300, maquininha: 870.5 });
-    expect(resultado.map((item) => item.formaPagamento)).toEqual([1, 2, 3]);
-    expect(resultado[0].valorInformado).toBe(300);
-    expect(Math.round((resultado[1].valorInformado + resultado[2].valorInformado) * 100) / 100).toBe(870.5);
-  });
-
-  it("turno só com maquininha não inventa dinheiro", () => {
-    expect(conferenciaPorForma([pix], { dinheiro: 0, maquininha: 10 })).toEqual([{ formaPagamento: 2, valorInformado: 10 }]);
+describe("conferenciaPorGrupo", () => {
+  it("monta o grupo 1 (dinheiro) e o grupo 2 (maquininha) como a API espera", () => {
+    expect(conferenciaPorGrupo({ dinheiro: 300, maquininha: 870.5 })).toEqual([
+      { grupo: 1, valorInformado: 300 },
+      { grupo: 2, valorInformado: 870.5 },
+    ]);
   });
 });
 
 describe("valorFundoEnvio", () => {
-  it("fundo vazio vira null nos dois casos", () => {
-    expect(valorFundoEnvio("fechamento", "", "50")).toBeNull();
-    expect(valorFundoEnvio("passagem", "  ", "50")).toBeNull();
+  it("fundo vazio vira null", () => {
+    expect(valorFundoEnvio("")).toBeNull();
+    expect(valorFundoEnvio("  ")).toBeNull();
   });
 
-  it("fechamento envia só o fundo contado", () => {
-    expect(valorFundoEnvio("fechamento", "R$ 100,00", "R$ 320,00")).toBe(100);
-  });
-
-  it("passagem envia fundo + dinheiro, que é o que fica na gaveta", () => {
-    expect(valorFundoEnvio("passagem", "R$ 100,00", "R$ 320,50")).toBe(420.5);
-    expect(valorFundoEnvio("passagem", "100", "")).toBe(100);
+  it("envia o fundo de caixa digitado, sem somar o dinheiro", () => {
+    expect(valorFundoEnvio("R$ 100,00")).toBe(100);
+    expect(valorFundoEnvio("0")).toBe(0);
   });
 });
 

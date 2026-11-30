@@ -40,9 +40,9 @@ describe("caixa service: escrita", () => {
 
   it("passa o turno enviando o fundo de caixa do novo turno", async () => {
     post.mockResolvedValue({ data: {} });
-    await passarTurno({ conferencias: [{ formaPagamento: 1, valorInformado: 40 }], valorFundoCaixa: 100, observacao: "ok" });
+    await passarTurno({ conferencias: [{ grupo: 1, valorInformado: 40 }], valorFundoCaixa: 100, observacao: "ok" });
     expect(post).toHaveBeenCalledWith("/Caixa/turno/passagem", {
-      conferencias: [{ formaPagamento: 1, valorInformado: 40 }],
+      conferencias: [{ grupo: 1, valorInformado: 40 }],
       valorFundoCaixa: 100,
       observacao: "ok",
     });
@@ -58,12 +58,12 @@ describe("caixa service: escrita", () => {
   it("fecha o caixa com PUT, conferência, fundo contado e observação", async () => {
     put.mockResolvedValue({ data: { turnoId: 3, formasPagamento: [] } });
     const resumo = await fecharCaixa({
-      conferencias: [{ formaPagamento: 1, valorInformado: 55 }],
+      conferencias: [{ grupo: 1, valorInformado: 55 }],
       valorFundoCaixa: 100,
       observacao: "fim do dia",
     });
     expect(put).toHaveBeenCalledWith("/Caixa/fechar", {
-      conferencias: [{ formaPagamento: 1, valorInformado: 55 }],
+      conferencias: [{ grupo: 1, valorInformado: 55 }],
       valorFundoCaixa: 100,
       observacao: "fim do dia",
     });

@@ -123,7 +123,7 @@ describe("PassarTurnoModal", () => {
     expect(screen.getByLabelText("Recebido maquininha (PIX + Cartão)")).toHaveAccessibleDescription(/R\$\s100,00/);
   });
 
-  it("envia o fundo que fica na gaveta (fundo + dinheiro) e a conferência por forma", async () => {
+  it("envia o fundo de caixa e a conferência por grupo (dinheiro e maquininha)", async () => {
     vi.mocked(passarTurno).mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderWithProviders(<PassarTurnoModal turno={turnoBase()} {...props()} />);
@@ -135,11 +135,11 @@ describe("PassarTurnoModal", () => {
 
     await waitFor(() => expect(passarTurno).toHaveBeenCalled());
     const corpo = vi.mocked(passarTurno).mock.calls[0][0];
-    expect(corpo.valorFundoCaixa).toBe(140);
+    expect(corpo.valorFundoCaixa).toBe(100);
     expect(corpo).not.toHaveProperty("valorInicial");
     expect(corpo.conferencias).toEqual([
-      { formaPagamento: 1, valorInformado: 40 },
-      { formaPagamento: 2, valorInformado: 100 },
+      { grupo: 1, valorInformado: 40 },
+      { grupo: 2, valorInformado: 100 },
     ]);
   });
 
@@ -236,8 +236,8 @@ describe("FecharCaixaModal", () => {
     await waitFor(() => expect(fecharCaixa).toHaveBeenCalled());
     expect(vi.mocked(fecharCaixa).mock.calls[0][0]).toEqual({
       conferencias: [
-        { formaPagamento: 1, valorInformado: 290 },
-        { formaPagamento: 2, valorInformado: 100 },
+        { grupo: 1, valorInformado: 290 },
+        { grupo: 2, valorInformado: 100 },
       ],
       valorFundoCaixa: 100,
       observacao: "fim do dia",
