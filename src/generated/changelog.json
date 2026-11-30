@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.502",
+      "type": "fix",
+      "scope": "caixa",
+      "title": "corrige o fechamento do caixa com a conferência por grupo",
+      "description": "O fechamento do caixa deu erro porque a API passou a receber a conferência\nagrupada: um valor para o dinheiro recebido (sem o fundo) e outro para a\nmaquininha (PIX + cartão), além do fundo de caixa digitado. A tela enviava\num valor por forma de pagamento.\n\n- Envia a conferência nos dois grupos da API e o fundo de caixa digitado.\n- Passagem de turno usa o mesmo formato.\n- Remove a divisão da maquininha entre as formas e a nota de diferença\n  aproximada no resumo, que deixaram de ser necessárias.",
+      "date": "2026-11-30T17:20:09-03:00"
+    },
+    {
       "version": "1.0.499",
       "type": "feat",
       "scope": "caixa",
