@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conferenciaSchema, createSangriaSchema, fundoCaixaSchema, periodoSchema, toConferencias } from "./caixa";
+import { conferenciaSchema, createSangriaSchema, fundoCaixaSchema, periodoSchema } from "./caixa";
 
 describe("fundoCaixaSchema", () => {
   it("exige o fundo e recusa valor inválido", () => {
@@ -38,27 +38,21 @@ describe("createSangriaSchema", () => {
 });
 
 describe("conferenciaSchema", () => {
-  it("aceita campos vazios (contam como zero) e fundo opcional", () => {
-    expect(conferenciaSchema.safeParse({ conferencias: ["", "10,00"], fundoCaixa: "", observacao: "" }).success).toBe(true);
-    expect(conferenciaSchema.safeParse({ conferencias: [""], fundoCaixa: "100", observacao: "" }).success).toBe(true);
+  const vazio = { fundoCaixa: "", dinheiro: "", maquininha: "", observacao: "" };
+
+  it("aceita campos vazios (contam como zero)", () => {
+    expect(conferenciaSchema.safeParse(vazio).success).toBe(true);
+    expect(conferenciaSchema.safeParse({ ...vazio, fundoCaixa: "R$ 100,00", dinheiro: "R$ 1.250", maquininha: "10,5" }).success).toBe(true);
   });
 
-  it("recusa valor inválido na conferência e no fundo, inclusive negativo", () => {
-    expect(conferenciaSchema.safeParse({ conferencias: ["x"], fundoCaixa: "", observacao: "" }).success).toBe(false);
-    expect(conferenciaSchema.safeParse({ conferencias: [""], fundoCaixa: "-5", observacao: "" }).success).toBe(false);
-  });
-});
-
-describe("toConferencias", () => {
-  it("monta uma conferência por forma, com vazio e inválido valendo zero", () => {
-    const formas = [
-      { formaPagamento: 1, entradas: 0, saidas: 0, valorEsperado: 0, valorInformado: null, diferenca: null },
-      { formaPagamento: 2, entradas: 0, saidas: 0, valorEsperado: 0, valorInformado: null, diferenca: null },
-    ];
-    expect(toConferencias(formas, ["12,50", ""])).toEqual([
-      { formaPagamento: 1, valorInformado: 12.5 },
-      { formaPagamento: 2, valorInformado: 0 },
-    ]);
+  it("recusa valor inválido ou negativo em cada campo, com a mensagem de valor inválido", () => {
+    for (const campo of ["fundoCaixa", "dinheiro", "maquininha"] as const) {
+      expect(conferenciaSchema.safeParse({ ...vazio, [campo]: "x" }).success).toBe(false);
+      const negativo = conferenciaSchema.safeParse({ ...vazio, [campo]: "-5" });
+      expect(negativo.success).toBe(false);
+      expect(negativo.error?.issues[0].message).toBe("Informe um valor válido, ex.: 15,00");
+      expect(negativo.error?.issues[0].path).toEqual([campo]);
+    }
   });
 });
 

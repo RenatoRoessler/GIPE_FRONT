@@ -125,6 +125,7 @@ export function ResumoFechamento({ tipo, turno, novoResponsavel = null, onConclu
           </TableBody>
         </Table>
         <Text variant="muted">No dinheiro, os valores não incluem o fundo de caixa.</Text>
+        <Text variant="muted">PIX e cartões são conferidos em conjunto: o valor informado é repartido entre as formas na proporção do esperado, então a diferença por forma é aproximada. O total está correto.</Text>
         {turno.observacao && <Text>Observação: {turno.observacao}</Text>}
       </FieldStack>
     </Modal>

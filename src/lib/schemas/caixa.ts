@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { formatMoeda } from "@/components/caixa/format";
-import { parseMoney } from "@/lib/money";
-import type { Conferencia, TurnoFormaPagamento } from "@/types/caixa";
+import { parseMaskedMoney, parseMoney } from "@/lib/money";
 
 const INVALID_MONEY = "Informe um valor válido, ex.: 15,00";
 
@@ -13,14 +12,11 @@ function moneyField(requiredMessage: string) {
     .refine((value) => !Number.isNaN(parseMoney(value)), INVALID_MONEY);
 }
 
-// Campo vazio é aceito (conta como zero na conferência).
-const optionalMoneyField = z
+// Valor de um campo com máscara de moeda (a conferência): "R$ 1.250" é 1250. Vazio vale zero; negativo ou texto é recusado.
+const maskedMoneyField = z
   .string()
   .trim()
-  .refine((value) => value === "" || !Number.isNaN(parseMoney(value)), INVALID_MONEY);
-
-// Fundo na gaveta: vazio vale "não informado"; preenchido, não pode ser negativo (o parser já recusa o sinal).
-const optionalFundoField = optionalMoneyField;
+  .refine((value) => value === "" || !Number.isNaN(parseMaskedMoney(value)), INVALID_MONEY);
 
 export const fundoCaixaSchema = z.object({
   fundoCaixa: moneyField("Informe o fundo de caixa"),
@@ -40,10 +36,11 @@ export function createSangriaSchema(disponivel: number | null) {
   });
 }
 
+// Conferência do turno: fundo na gaveta, dinheiro e maquininha (Pix + cartões somados). Todos opcionais.
 export const conferenciaSchema = z.object({
-  conferencias: z.array(optionalMoneyField),
-  // Passagem: fundo do novo turno. Fechamento: fundo contado na gaveta.
-  fundoCaixa: optionalFundoField,
+  fundoCaixa: maskedMoneyField,
+  dinheiro: maskedMoneyField,
+  maquininha: maskedMoneyField,
   observacao: z.string().trim(),
 });
 
@@ -56,10 +53,3 @@ export const periodoSchema = z
   });
 
 export type ConferenciaFormValues = z.infer<typeof conferenciaSchema>;
-
-export function toConferencias(formas: TurnoFormaPagamento[], valores: string[]): Conferencia[] {
-  return formas.map((forma, index) => {
-    const parsed = parseMoney(valores[index] ?? "");
-    return { formaPagamento: forma.formaPagamento, valorInformado: Number.isNaN(parsed) ? 0 : parsed };
-  });
-}

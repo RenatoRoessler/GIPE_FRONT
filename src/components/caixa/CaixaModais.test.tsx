@@ -114,34 +114,32 @@ describe("SangriaModal", () => {
 });
 
 describe("PassarTurnoModal", () => {
-  it("chama o campo de fundo do novo turno e explica o valor assumido quando em branco", async () => {
-    const user = userEvent.setup();
+  it("mostra fundo, dinheiro e maquininha com o esperado pelo sistema", () => {
     renderWithProviders(<PassarTurnoModal turno={turnoBase()} {...props()} />);
 
-    expect(screen.getByLabelText("Fundo de caixa do novo turno (opcional)")).toBeInTheDocument();
-    // Fundo do turno (R$ 100,00) + dinheiro conferido (ainda zero).
-    expect(screen.getByText(/Se vazio, fica o fundo do turno atual mais o dinheiro conferido: R\$\s100,00\./)).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText("Dinheiro"), "40");
-    expect(screen.getByText(/dinheiro conferido: R\$\s140,00\./)).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Assumir turno" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Fundo de caixa")).toHaveAccessibleDescription(/R\$\s100,00/);
+    expect(screen.getByLabelText("Dinheiro recebido")).toHaveAccessibleDescription(/R\$\s300,00/);
+    expect(screen.getByLabelText("Recebido maquininha (PIX + Cartão)")).toHaveAccessibleDescription(/R\$\s100,00/);
   });
 
-  it("envia o fundo informado com o nome da API", async () => {
+  it("envia o fundo que fica na gaveta (fundo + dinheiro) e a conferência por forma", async () => {
     vi.mocked(passarTurno).mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderWithProviders(<PassarTurnoModal turno={turnoBase()} {...props()} />);
 
-    await user.type(screen.getByLabelText("Dinheiro"), "40");
-    await user.type(screen.getByLabelText("Fundo de caixa do novo turno (opcional)"), "120");
-    await user.click(screen.getByRole("button", { name: "Assumir turno" }));
+    await user.type(screen.getByLabelText("Fundo de caixa"), "100");
+    await user.type(screen.getByLabelText("Dinheiro recebido"), "40");
+    await user.type(screen.getByLabelText("Recebido maquininha (PIX + Cartão)"), "100");
+    await user.click(screen.getByRole("button", { name: "Confirmar" }));
 
     await waitFor(() => expect(passarTurno).toHaveBeenCalled());
     const corpo = vi.mocked(passarTurno).mock.calls[0][0];
-    expect(corpo.valorFundoCaixa).toBe(120);
+    expect(corpo.valorFundoCaixa).toBe(140);
     expect(corpo).not.toHaveProperty("valorInicial");
     expect(corpo.conferencias).toEqual([
       { formaPagamento: 1, valorInformado: 40 },
-      { formaPagamento: 2, valorInformado: 0 },
+      { formaPagamento: 2, valorInformado: 100 },
     ]);
   });
 
@@ -150,7 +148,7 @@ describe("PassarTurnoModal", () => {
     const user = userEvent.setup();
     renderWithProviders(<PassarTurnoModal turno={turnoBase()} {...props()} />);
 
-    await user.click(screen.getByRole("button", { name: "Assumir turno" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar" }));
 
     await waitFor(() => expect(passarTurno).toHaveBeenCalled());
     expect(vi.mocked(passarTurno).mock.calls[0][0].valorFundoCaixa).toBeNull();
@@ -166,7 +164,7 @@ describe("PassarTurnoModal", () => {
     const { onClose, onSuccess } = props();
     renderWithProviders(<PassarTurnoModal turno={turnoBase()} onClose={onClose} onSuccess={onSuccess} />);
 
-    await user.click(screen.getByRole("button", { name: "Assumir turno" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar" }));
 
     expect(await screen.findByRole("dialog", { name: "Turno passado" })).toBeInTheDocument();
     expect(screen.getByText(/assume Maria/)).toBeInTheDocument();
@@ -184,7 +182,7 @@ describe("PassarTurnoModal", () => {
     const { onClose, onSuccess } = props();
     renderWithProviders(<PassarTurnoModal turno={turnoBase()} onClose={onClose} onSuccess={onSuccess} />);
 
-    await user.click(screen.getByRole("button", { name: "Assumir turno" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(onSuccess).toHaveBeenCalledWith("Turno passado.");
@@ -197,7 +195,7 @@ describe("PassarTurnoModal", () => {
     const { onClose } = props();
     renderWithProviders(<PassarTurnoModal turno={turnoBase()} onClose={onClose} onSuccess={vi.fn()} />);
 
-    await user.click(screen.getByRole("button", { name: "Assumir turno" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -208,18 +206,20 @@ describe("PassarTurnoModal", () => {
     const user = userEvent.setup();
     renderWithProviders(<PassarTurnoModal turno={turnoBase()} {...props()} />);
 
-    await user.click(screen.getByRole("button", { name: "Assumir turno" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("O turno já é do usuário logado.");
   });
 });
 
 describe("FecharCaixaModal", () => {
-  it("tem o campo opcional de fundo contado e avisa que o dinheiro é sem o fundo", () => {
+  it("mostra os mesmos campos da passagem, com o esperado pelo sistema", () => {
     renderWithProviders(<FecharCaixaModal turno={turnoBase()} {...props()} />);
 
-    expect(screen.getByLabelText("Fundo de caixa contado na gaveta (opcional)")).toBeInTheDocument();
-    expect(screen.getByText("Sem o fundo de caixa.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Fechar caixa" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Fundo de caixa")).toHaveAccessibleDescription(/R\$\s100,00/);
+    expect(screen.getByLabelText("Dinheiro recebido")).toHaveAccessibleDescription(/R\$\s300,00/);
+    expect(screen.getByLabelText("Recebido maquininha (PIX + Cartão)")).toHaveAccessibleDescription(/R\$\s100,00/);
   });
 
   it("fecha com conferências, fundo contado e observação", async () => {
@@ -227,9 +227,9 @@ describe("FecharCaixaModal", () => {
     const user = userEvent.setup();
     renderWithProviders(<FecharCaixaModal turno={turnoBase()} {...props()} />);
 
-    await user.type(screen.getByLabelText("Dinheiro"), "290");
-    await user.type(screen.getByLabelText("Pix"), "100");
-    await user.type(screen.getByLabelText("Fundo de caixa contado na gaveta (opcional)"), "100");
+    await user.type(screen.getByLabelText("Dinheiro recebido"), "290");
+    await user.type(screen.getByLabelText("Recebido maquininha (PIX + Cartão)"), "100");
+    await user.type(screen.getByLabelText("Fundo de caixa"), "100");
     await user.type(screen.getByLabelText("Observação (opcional)"), "fim do dia");
     await user.click(screen.getByRole("button", { name: "Fechar caixa" }));
 
@@ -256,16 +256,12 @@ describe("FecharCaixaModal", () => {
     expect(vi.mocked(fecharCaixa).mock.calls[0][0]).toMatchObject({ valorFundoCaixa: null });
   });
 
-  it("recusa fundo contado negativo sem chamar a API", async () => {
-    const user = userEvent.setup();
+  it("o campo não aceita sinal negativo: o valor digitado vira positivo", () => {
     renderWithProviders(<FecharCaixaModal turno={turnoBase()} {...props()} />);
 
-    // O teclado do campo não deixa digitar "-"; a validação segue valendo para um valor que chegue por outro caminho.
-    fireEvent.change(screen.getByLabelText("Fundo de caixa contado na gaveta (opcional)"), { target: { value: "-5" } });
-    await user.click(screen.getByRole("button", { name: "Fechar caixa" }));
+    fireEvent.change(screen.getByLabelText("Fundo de caixa"), { target: { value: "-5" } });
 
-    expect(await screen.findByText(/valor válido/i)).toBeInTheDocument();
-    expect(fecharCaixa).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Fundo de caixa")).toHaveValue("5");
   });
 
   it("mostra a mensagem da API quando não há caixa aberto", async () => {
