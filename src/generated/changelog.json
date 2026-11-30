@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.499",
+      "type": "feat",
+      "scope": "caixa",
+      "title": "agiliza a conferência ao assumir turno e fechar o caixa",
+      "description": "Assumir turno e Fechar caixa passam a ter o mesmo formulário, com três\nvalores (Fundo de caixa, Dinheiro recebido e Recebido maquininha) e o\n\"Esperado pelo sistema\" sempre visível ao lado de cada campo. O rodapé\nmostra o Total do turno e o Total em caixa (com fundo) atualizando enquanto\nse digita, e uma diferença em texto (falta/sobra) aparece quando o valor\ndigitado difere do esperado.\n\nPIX e cartões são conferidos em um único valor, repartido entre as formas\nproporcionalmente ao esperado, para que o total e a diferença total\ncontinuem corretos. O contrato com a API não muda.\n\n- Novo campo de valor em reais (CampoValor) no design system.\n- Regras de agrupamento e totais isoladas em funções com testes.\n- Resumo do fechamento avisa que a diferença por forma é aproximada.\n- Remove o formulário antigo, com um campo por forma de pagamento.",
+      "date": "2026-11-30T17:12:06-03:00"
+    },
+    {
       "version": "1.0.494",
       "type": "feat",
       "scope": "comprovante",
