@@ -2,6 +2,30 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.510",
+      "type": "feat",
+      "scope": "layout",
+      "title": "mostra tela de erro e de carregamento com saída para o usuário",
+      "description": "Um erro inesperado ao desenhar uma tela não derruba mais o sistema inteiro: o menu continua visível e a pessoa pode tentar de novo ou voltar ao início. Também há um carregamento padrão entre telas e um último recurso para falhas no layout raiz.",
+      "date": "2026-12-01T20:06:07-03:00"
+    },
+    {
+      "version": "1.0.509",
+      "type": "fix",
+      "scope": "seguranca",
+      "title": "reforça a proteção contra scripts injetados nas páginas",
+      "description": "A política de segurança passa a ser gerada a cada acesso e só deixa rodar scripts autorizados, o que dificulta o roubo da sessão por código malicioso. Os scripts inline deixam de ser aceitos em produção.\n\n- As páginas passam a ser montadas a cada requisição, pois o código de autorização é único por acesso.\n- Arquivos estáticos fora do proxy (service worker, página offline, OCR e documentos legais) deixam de receber a política.",
+      "date": "2026-12-01T20:06:06-03:00"
+    },
+    {
+      "version": "1.0.508",
+      "type": "feat",
+      "scope": "auth",
+      "title": "leva ao login com aviso quando a sessão expira",
+      "description": "Quando a sessão vence, o sistema agora encerra o acesso e abre o login com a mensagem \"Sua sessão expirou. Faça login novamente.\", em vez de deixar as telas com erro genérico.\n\n- Um 401 numa chamada feita com o token da sessão limpa o token e redireciona uma vez só, mesmo com várias chamadas simultâneas.\n- Não age em senha errada no login, em token avulso (primeiro acesso) nem em outros erros.",
+      "date": "2026-12-01T20:06:06-03:00"
+    },
+    {
       "version": "1.0.506",
       "type": "feat",
       "scope": "financeiro",
