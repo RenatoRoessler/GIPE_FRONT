@@ -188,6 +188,12 @@ describe("fluxo completo do primeiro acesso (serviços mockados)", () => {
     renderWithProviders(<LoginForm />);
     expect(await screen.findByText("Senha alterada! Faça login com a nova senha.")).toBeInTheDocument();
   });
+
+  it("o login avisa que a sessão expirou ao chegar com ?sessao=expirada", async () => {
+    searchParams = new URLSearchParams("sessao=expirada");
+    renderWithProviders(<LoginForm />);
+    expect(await screen.findByText("Sua sessão expirou. Faça login novamente.")).toBeInTheDocument();
+  });
 });
 
 describe("LoginForm: usuário com mais de uma empresa", () => {

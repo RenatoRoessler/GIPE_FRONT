@@ -1,7 +1,8 @@
-import axios from "axios";
+import axios, { isAxiosError } from "axios";
 import { getToken } from "@/lib/auth";
 import { env, DEV_API_PROXY_PATH } from "./env";
 import { normalizeError } from "./errors";
+import { tratarSessaoExpirada } from "./sessaoExpirada";
 
 // Em desenvolvimento o navegador fala com o proxy do Next (rewrites do next.config.ts), que repassa à API de produção
 // sem depender do CORS dela liberar localhost.
@@ -22,8 +23,12 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// 401 é apenas classificado (kind "unauthorized"); limpar sessão/redirecionar fica a cargo da feature de login.
+// 401 com o token da sessão encerra a sessão e leva ao login (ver sessaoExpirada); em qualquer caso o erro segue
+// classificado (kind "unauthorized") para quem chamou.
 api.interceptors.response.use(
   (response) => response,
-  (error: unknown) => Promise.reject(normalizeError(error)),
+  (error: unknown) => {
+    if (isAxiosError(error)) tratarSessaoExpirada(error);
+    return Promise.reject(normalizeError(error));
+  },
 );

@@ -35,6 +35,7 @@ const NOTICES: Record<string, Record<string, string>> = {
     enviada: "Enviamos as instruções de recuperação para o seu e-mail.",
   },
   senha: { alterada: "Senha alterada! Faça login com a nova senha." },
+  sessao: { expirada: "Sua sessão expirou. Faça login novamente." },
 };
 
 // Etapa da tela: o formulário de login ou, para quem tem mais de uma empresa, a escolha da empresa. O token de
@@ -144,7 +145,7 @@ export function LoginForm() {
     for (const [param, messages] of Object.entries(NOTICES)) {
       const message = messages[searchParams.get(param) ?? ""];
       if (message) {
-        showToast(message, "success");
+        showToast(message, param === "sessao" ? "error" : "success");
         break;
       }
     }
