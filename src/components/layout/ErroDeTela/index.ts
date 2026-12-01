@@ -1,0 +1,1 @@
+export { ErroDeTela } from "./ErroDeTela";
