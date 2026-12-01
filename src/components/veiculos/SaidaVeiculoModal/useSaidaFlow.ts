@@ -141,6 +141,7 @@ export function useSaidaFlow({ buscaInicial }: UseSaidaFlowOptions = {}) {
       void queryClient.invalidateQueries({ queryKey: QUADROS_QUERY_KEY });
     },
   });
+  const { reset: reiniciarRegistro } = confirmMutation;
 
   const consultaQuery = useQuery({
     queryKey: [SAIDA_CONSULTA_KEY, busca],
@@ -188,6 +189,8 @@ export function useSaidaFlow({ buscaInicial }: UseSaidaFlowOptions = {}) {
     },
     onError: registrarFalhaDoToken,
   });
+  // `mutate` e `reset` são estáveis; a mutação inteira muda a cada render.
+  const { mutate: buscarPorToken, reset: reiniciarBuscaQr } = qrMutation;
 
   const consulta = consultaQuery.data ?? null;
   // Aberta a partir da lista, a fase é a de confirmação já na consulta; se ela falha (o veículo saiu em outro terminal),
@@ -234,11 +237,9 @@ export function useSaidaFlow({ buscaInicial }: UseSaidaFlowOptions = {}) {
       setBuscaErrors({});
       setBuscaValues(EMPTY_BUSCA);
       novaBusca(null);
-      qrMutation.mutate(lido);
+      buscarPorToken(lido);
     },
-    // `mutate` é estável; a mutação inteira muda a cada render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cancelarDebounce, novaBusca, qrMutation.mutate],
+    [cancelarDebounce, novaBusca, buscarPorToken],
   );
 
   const handleQrInvalido = useCallback(() => setAvisoQr(QR_INVALIDO_MESSAGE), []);
@@ -267,14 +268,12 @@ export function useSaidaFlow({ buscaInicial }: UseSaidaFlowOptions = {}) {
         // O token digitado segue o mesmo caminho do QR: vira uma busca antes de consultar a saída.
         novaBusca(null);
         ultimoTokenRef.current = identificacao.valor;
-        qrMutation.mutate(identificacao.valor);
+        buscarPorToken(identificacao.valor);
         return;
       }
       novaBusca(identificacao);
     },
-    // `mutate` é estável; a mutação inteira muda a cada render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [novaBusca, qrMutation.mutate],
+    [novaBusca, buscarPorToken],
   );
 
   const handleBuscaChange = useCallback(
@@ -284,7 +283,7 @@ export function useSaidaFlow({ buscaInicial }: UseSaidaFlowOptions = {}) {
       setBuscaErrors((current) => ({ ...current, [field]: undefined }));
       setAvisoQr(undefined);
       tokenFalhoRef.current = null;
-      qrMutation.reset();
+      reiniciarBuscaQr();
       cancelarDebounce();
       // Placa só é consultada completa e o token, quando o operador para de digitar. O sequencial só com Enter:
       // um número parcial ("1" de "12") encontraria outro veículo.
@@ -295,8 +294,7 @@ export function useSaidaFlow({ buscaInicial }: UseSaidaFlowOptions = {}) {
       }
       debounceRef.current = setTimeout(() => consultarManual(proximo, field === "placa"), BUSCA_DEBOUNCE_MS);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [buscaValues, cancelarDebounce, consultarManual, novaBusca, qrMutation.reset],
+    [buscaValues, cancelarDebounce, consultarManual, novaBusca, reiniciarBuscaQr],
   );
 
   const handleBuscaEnter = useCallback(() => {
@@ -310,15 +308,14 @@ export function useSaidaFlow({ buscaInicial }: UseSaidaFlowOptions = {}) {
     tokenFalhoRef.current = null;
     ultimoTokenRef.current = null;
     cancelarDebounce();
-    qrMutation.reset();
-    confirmMutation.reset();
+    reiniciarBuscaQr();
+    reiniciarRegistro();
     novaBusca(null);
     setBuscaValues(EMPTY_BUSCA);
     setBuscaErrors({});
     setAvisoQr(undefined);
     setForma(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cancelarDebounce, novaBusca, qrMutation.reset, confirmMutation.reset]);
+  }, [cancelarDebounce, novaBusca, reiniciarBuscaQr, reiniciarRegistro]);
 
   // Volta para a pesquisa descartando tudo; não vale enquanto a saída está sendo registrada.
   const voltar = useCallback(() => {
@@ -345,9 +342,9 @@ export function useSaidaFlow({ buscaInicial }: UseSaidaFlowOptions = {}) {
       return;
     }
     enviandoRef.current = true;
-    confirmMutation.reset();
+    reiniciarRegistro();
     confirmMutation.mutate({ busca, consulta, forma, recebido });
-  }, [busca, consulta, confirmMutation, forma, pagamento?.canConfirm, recebido]);
+  }, [busca, consulta, confirmMutation, forma, pagamento?.canConfirm, recebido, reiniciarRegistro]);
 
   // ---- Avisos ----
 

@@ -18,7 +18,6 @@ import { MEDIA_TOQUE } from "@/components/teclado/useTecladoCampo";
 import { PATIO_QUERY_KEY } from "@/components/patio/patioKeys";
 import { usePatio } from "@/components/patio/usePatio";
 import { EscolherGancho } from "@/components/quadros/EscolherGancho";
-import { ApiError } from "@/lib/api/errors";
 import { consultarSaida, registrarEntrada } from "@/lib/api/services/patio";
 import { formatBRL } from "@/lib/money";
 import { isValidPlaca, normalizePlaca } from "@/lib/placa";
@@ -26,15 +25,12 @@ import { PRISMA_INTERVALO_MESSAGE, prismaDoTexto } from "@/lib/prisma";
 import { prismaExigido } from "@/lib/schemas/regrasEntrada";
 import { criarEntradaVeiculoSchema, type EntradaVeiculoValues } from "@/lib/schemas/veiculo";
 import {
-  CATEGORIA_VEICULO,
-  CATEGORIA_VEICULO_OPTIONS,
   CORES_VEICULO,
   matchCor,
   type EntradaRegistrada,
 } from "@/types/veiculo";
 import type { SaidaBusca } from "@/types/saida";
 import { CardMensalista } from "../CardMensalista";
-import { CategoriaIcon } from "../categoriaIcons";
 import { JaNoPatioCard, type ValorJaNoPatio } from "../JaNoPatioCard";
 import { LeitorPlacaModal, type FalhaCamera } from "../LeitorPlacaModal";
 import { ReciboEntradaStep } from "../ReciboEntradaStep";
@@ -42,72 +38,15 @@ import { valorACobrar } from "../saida";
 import { SAIDA_CONSULTA_KEY } from "../SaidaVeiculoModal/useSaidaFlow";
 import { ModeloField } from "../ModeloField";
 import { useModelos } from "../useModelos";
-import { usePlacaLookup, type PlacaLookupStatus } from "../usePlacaLookup";
+import { usePlacaLookup } from "../usePlacaLookup";
 import { Confirmacao, Form, Pendencia } from "./EntradaVeiculoModal.styles";
+import { CATEGORIA_OPTIONS, CATEGORIAS, listaEmPortugues, mensagensDoErro, placaHint } from "./entradaVeiculo";
 
 export interface EntradaVeiculoModalProps {
   onClose: () => void;
   onSuccess: (message: string) => void;
   // Placa que já está no pátio: o botão principal leva direto à confirmação da saída dela.
   onDarSaida: (busca: SaidaBusca) => void;
-}
-
-const CATEGORIAS = CATEGORIA_VEICULO_OPTIONS.map((option) => String(option.value));
-
-// Carros do menor para o maior, depois moto e utilitários (o carro médio é o mais comum no pátio).
-const ORDEM_CATEGORIAS: number[] = [
-  CATEGORIA_VEICULO.CarroPequeno,
-  CATEGORIA_VEICULO.CarroMedio,
-  CATEGORIA_VEICULO.CarroGrande,
-  CATEGORIA_VEICULO.Moto,
-  CATEGORIA_VEICULO.Caminhonete,
-  CATEGORIA_VEICULO.Caminhao,
-];
-
-const CATEGORIA_OPTIONS = [...CATEGORIA_VEICULO_OPTIONS]
-  .sort((a, b) => ORDEM_CATEGORIAS.indexOf(a.value) - ORDEM_CATEGORIAS.indexOf(b.value))
-  .map((option) => ({
-  value: String(option.value),
-  label: option.label,
-  icon: <CategoriaIcon categoria={option.value} />,
-}));
-
-function placaHint(status: PlacaLookupStatus): { hint?: string; tone?: "muted" | "success" | "danger" } {
-  switch (status.state) {
-    case "loading":
-      return { hint: "Consultando placa…", tone: "muted" };
-    case "found":
-      return { hint: "Dados do cadastro preenchidos.", tone: "success" };
-    case "not_found":
-      return { hint: "Placa sem cadastro: preencha o modelo e escolha a categoria.", tone: "muted" };
-    case "error":
-      return { hint: "Não foi possível consultar a placa. Preencha os dados manualmente.", tone: "danger" };
-    default:
-      return {};
-  }
-}
-
-// "categoria", "categoria e cor", "categoria, modelo e cor".
-function listaEmPortugues(itens: string[]): string {
-  return itens.length > 1 ? `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}` : (itens[0] ?? "");
-}
-
-// O back devolve um texto genérico ("Um ou mais erros ocorreram") e as mensagens de verdade em `errors`.
-function mensagensDoErro(error: Error): string[] {
-  const detalhes: string[] = [];
-  const erros = error instanceof ApiError ? error.details : undefined;
-  if (Array.isArray(erros)) {
-    // Regras de negócio: [{ code, message }].
-    for (const erro of erros) {
-      if (erro.message) {
-        detalhes.push(erro.message);
-      }
-    }
-  } else if (erros) {
-    // Validação do modelo: { campo: [mensagens] }.
-    detalhes.push(...Object.values(erros).flat());
-  }
-  return detalhes.length > 0 ? detalhes : [error.message];
 }
 
 export function EntradaVeiculoModal({ onClose, onSuccess, onDarSaida }: EntradaVeiculoModalProps) {
