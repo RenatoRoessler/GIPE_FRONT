@@ -145,7 +145,6 @@ describe("OnboardingWizard: estrutura", () => {
   });
 
   it("divide a etapa da empresa em blocos e abre só o primeiro", async () => {
-    const user = userEvent.setup();
     renderWizard();
     expect(screen.getByRole("button", { name: /Identificação/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: /Endereço/ })).toHaveAttribute("aria-expanded", "false");

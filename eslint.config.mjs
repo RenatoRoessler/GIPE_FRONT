@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Modelos e runtime de terceiros do leitor de placa (public/ocr).
     "public/ocr/**",
+    // Skills de agente instaladas por terceiros (scripts minificados), que não fazem parte do app.
+    ".agents/**",
   ]),
 ]);
 
