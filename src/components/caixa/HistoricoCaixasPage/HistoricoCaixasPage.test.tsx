@@ -66,7 +66,7 @@ describe("HistoricoCaixasPage", () => {
     vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(12), caixa(11, { abriu: "Carla", fechou: "Dino" })]));
     renderWithProviders(<HistoricoCaixasPage />);
 
-    const linhas = (await screen.findAllByRole("row")).slice(1);
+    const linhas = await screen.findAllByRole("listitem");
     expect(linhas).toHaveLength(2);
     expect(linhas[0]).toHaveTextContent("Ana");
     expect(linhas[0]).toHaveTextContent("Beto");
@@ -79,20 +79,12 @@ describe("HistoricoCaixasPage", () => {
     expect(listHistoricoCaixas).toHaveBeenCalledWith({ dataInicio: "", dataFim: "", pagina: 1, tamanhoPagina: 20 });
   });
 
-  it("mostra a coluna de diferença só quando a API a devolve", async () => {
-    vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(12, { totalDiferenca: -10 })]));
+  it("mostra a diferença do fechamento em texto, e avisa quando não houve conferência", async () => {
+    vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(12, { totalDiferenca: -10 }), caixa(11)]));
     renderWithProviders(<HistoricoCaixasPage />);
 
-    expect(await screen.findByRole("columnheader", { name: "Diferença" })).toBeInTheDocument();
-    expect(screen.getByText("Falta")).toBeInTheDocument();
-  });
-
-  it("sem diferença nos dados a coluna não aparece", async () => {
-    vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(12)]));
-    renderWithProviders(<HistoricoCaixasPage />);
-
-    await screen.findAllByRole("row");
-    expect(screen.queryByRole("columnheader", { name: "Diferença" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Falta")).toBeInTheDocument();
+    expect(screen.getByText("Sem conferência")).toBeInTheDocument();
   });
 
   it("lê período e página da URL e pede esses dados à API", async () => {
@@ -100,7 +92,7 @@ describe("HistoricoCaixasPage", () => {
     vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(5)], { page: 2, totalPages: 3, totalRecords: 45 }));
     renderWithProviders(<HistoricoCaixasPage />);
 
-    await screen.findAllByRole("row");
+    await screen.findAllByRole("listitem");
     expect(listHistoricoCaixas).toHaveBeenCalledWith({ dataInicio: "2026-10-01", dataFim: "2026-10-31", pagina: 2, tamanhoPagina: 20 });
     expect(screen.getByLabelText("De")).toHaveValue("2026-10-01");
     expect(screen.getByLabelText("Até")).toHaveValue("2026-10-31");
@@ -111,7 +103,7 @@ describe("HistoricoCaixasPage", () => {
     vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(12)]));
     const user = userEvent.setup();
     renderWithProviders(<HistoricoCaixasPage />);
-    await screen.findAllByRole("row");
+    await screen.findAllByRole("listitem");
 
     await user.type(screen.getByLabelText("De"), "2026-10-01");
     await user.type(screen.getByLabelText("Até"), "2026-10-31");
@@ -124,7 +116,7 @@ describe("HistoricoCaixasPage", () => {
     vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(12)]));
     const user = userEvent.setup();
     renderWithProviders(<HistoricoCaixasPage />);
-    await screen.findAllByRole("row");
+    await screen.findAllByRole("listitem");
     const chamadas = vi.mocked(listHistoricoCaixas).mock.calls.length;
 
     await user.type(screen.getByLabelText("De"), "2026-10-31");
@@ -141,7 +133,7 @@ describe("HistoricoCaixasPage", () => {
     vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(12)]));
     const user = userEvent.setup();
     renderWithProviders(<HistoricoCaixasPage />);
-    await screen.findAllByRole("row");
+    await screen.findAllByRole("listitem");
 
     await user.click(screen.getByRole("button", { name: "Limpar período" }));
 
@@ -153,7 +145,7 @@ describe("HistoricoCaixasPage", () => {
     vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(12)], { totalPages: 3, totalRecords: 50 }));
     const user = userEvent.setup();
     renderWithProviders(<HistoricoCaixasPage />);
-    await screen.findAllByRole("row");
+    await screen.findAllByRole("listitem");
 
     await user.click(screen.getByRole("button", { name: "Próxima" }));
 
@@ -187,7 +179,7 @@ describe("HistoricoCaixasPage", () => {
 
     vi.mocked(listHistoricoCaixas).mockResolvedValue(pagina([caixa(12)]));
     await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
-    expect((await screen.findAllByRole("row")).length).toBeGreaterThan(1);
+    expect(await screen.findAllByRole("listitem")).toHaveLength(1);
   });
 
   it("403 mostra o aviso de permissão, sem nova tentativa", async () => {

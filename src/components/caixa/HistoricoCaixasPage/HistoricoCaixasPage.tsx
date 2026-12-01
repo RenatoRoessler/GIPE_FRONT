@@ -9,15 +9,13 @@ import { Input } from "@/components/ui/Input";
 import { Link } from "@/components/ui/Link";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/Table";
 import { Text } from "@/components/ui/Text";
 import { isForbiddenError } from "@/lib/api/errors";
 import { periodoSchema } from "@/lib/schemas/caixa";
 import { Page, TitleGroup, VisuallyHidden } from "../Caixa.styles";
-import { Diferenca } from "../Diferenca";
-import { formatDateTime, formatMoeda } from "../format";
+import { CaixaFechadoCard } from "../CaixaFechadoCard";
 import { HISTORICO_PAGE_SIZE, useHistoricoCaixas } from "../useHistoricoCaixas";
-import { Estado, Esqueletos, FiltroForm } from "./HistoricoCaixasPage.styles";
+import { Estado, Esqueletos, FiltroForm, Lista } from "./HistoricoCaixasPage.styles";
 import { historicoUrl, lerData, lerPagina } from "./historicoUrl";
 
 interface FiltroPeriodoProps {
@@ -98,7 +96,7 @@ export function HistoricoCaixasPage() {
         <Esqueletos role="status" aria-busy="true">
           <VisuallyHidden>Carregando caixas anteriores…</VisuallyHidden>
           {[0, 1, 2, 3].map((indice) => (
-            <Skeleton key={indice} height="44px" />
+            <Skeleton key={indice} height="96px" />
           ))}
         </Esqueletos>
       );
@@ -112,66 +110,15 @@ export function HistoricoCaixasPage() {
       );
     }
 
-    const comDiferenca = data.items.some((caixa) => caixa.totalDiferenca !== undefined && caixa.totalDiferenca !== null);
-
     return (
       <>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell head>Aberto em</TableCell>
-              <TableCell head>Fechado em</TableCell>
-              <TableCell head>Abriu</TableCell>
-              <TableCell head>Fechou</TableCell>
-              <TableCell head align="right">
-                Entradas
-              </TableCell>
-              <TableCell head align="right">
-                Saídas
-              </TableCell>
-              <TableCell head align="right">
-                Fechamento
-              </TableCell>
-              {comDiferenca && (
-                <TableCell head align="right">
-                  Diferença
-                </TableCell>
-              )}
-              <TableCell head align="right">
-                Extrato
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {data.items.map((caixa) => (
-              <TableRow key={caixa.caixaId}>
-                <TableCell data-label="Aberto em">{formatDateTime(caixa.dataHoraAbertura)}</TableCell>
-                <TableCell data-label="Fechado em">{formatDateTime(caixa.dataHoraFechamento ?? null)}</TableCell>
-                <TableCell data-label="Abriu">{caixa.abriu || "—"}</TableCell>
-                <TableCell data-label="Fechou">{caixa.fechou || "—"}</TableCell>
-                <TableCell align="right" numeric data-label="Entradas">
-                  {formatMoeda(caixa.valorTotalEntrada)}
-                </TableCell>
-                <TableCell align="right" numeric data-label="Saídas">
-                  {formatMoeda(caixa.valorTotalSaida)}
-                </TableCell>
-                <TableCell align="right" numeric data-label="Fechamento">
-                  {formatMoeda(caixa.valorTotalFechamento)}
-                </TableCell>
-                {comDiferenca && (
-                  <TableCell align="right" numeric data-label="Diferença">
-                    <Diferenca value={caixa.totalDiferenca ?? null} />
-                  </TableCell>
-                )}
-                <TableCell align="right" data-label="Extrato">
-                  <Link href={`/caixa/historico/${caixa.caixaId}`} aria-label={`Ver extrato do caixa aberto em ${formatDateTime(caixa.dataHoraAbertura)}`}>
-                    Ver extrato
-                  </Link>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <Lista>
+          {data.items.map((caixa) => (
+            <li key={caixa.caixaId}>
+              <CaixaFechadoCard caixa={caixa} />
+            </li>
+          ))}
+        </Lista>
         {data.totalPages > 1 && (
           <Pagination
             page={data.page}

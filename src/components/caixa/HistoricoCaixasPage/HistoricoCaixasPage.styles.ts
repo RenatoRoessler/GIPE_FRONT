@@ -40,3 +40,12 @@ export const Esqueletos = styled.div`
   flex-direction: column;
   gap: ${({ theme }) => theme.space[2]}px;
 `;
+
+export const Lista = styled.ul`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.space[2]}px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`;

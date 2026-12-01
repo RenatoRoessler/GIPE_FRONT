@@ -96,3 +96,40 @@ export function somarMovimentos(movimentos: Movimento[]): { entradas: number; sa
   }
   return { entradas: arredondar(entradas), saidas: arredondar(saidas) };
 }
+
+export type GrupoTurno = {
+  turnoId: number | null;
+  // "Turno de Maria", "Turno 4" (turno fora da lista) ou "Sem turno".
+  rotulo: string;
+  // O grupo começa na página anterior: o cabeçalho avisa que é continuação.
+  continuacao: boolean;
+  itens: Movimento[];
+};
+
+export function rotuloDoTurno(turnoId: number | null, turnos: TurnoRef[] | undefined): string {
+  if (turnoId === null) {
+    return "Sem turno";
+  }
+  const turno = turnos?.find((item) => item.turnoId === turnoId);
+  return turno ? `Turno de ${turno.usuario}` : `Turno ${turnoId}`;
+}
+
+// Agrupa movimentos vizinhos do mesmo turno, mantendo a ordem. `turnoAnterior` é o turno do último movimento da página
+// anterior (undefined na primeira): se o primeiro grupo é do mesmo turno, ele é continuação.
+export function agruparPorTurno(movimentos: Movimento[], turnos: TurnoRef[] | undefined, turnoAnterior?: number | null): GrupoTurno[] {
+  const grupos: GrupoTurno[] = [];
+  for (const movimento of movimentos) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.turnoId === movimento.turnoId) {
+      ultimo.itens.push(movimento);
+      continue;
+    }
+    grupos.push({
+      turnoId: movimento.turnoId,
+      rotulo: rotuloDoTurno(movimento.turnoId, turnos),
+      continuacao: grupos.length === 0 && turnoAnterior !== undefined && turnoAnterior === movimento.turnoId,
+      itens: [movimento],
+    });
+  }
+  return grupos;
+}

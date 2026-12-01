@@ -1,0 +1,1 @@
+export { CaixaFechadoCard } from "./CaixaFechadoCard";

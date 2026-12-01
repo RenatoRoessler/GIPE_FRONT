@@ -1,10 +1,17 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { renderWithTheme } from "@/test/render";
 import type { Movimento, Turno } from "@/types/caixa";
 import { MovimentosLista } from "./MovimentosLista";
+
+const mobile = vi.hoisted(() => ({ valor: false }));
+vi.mock("@/hooks/useMediaQuery", () => ({ useIsMobile: () => mobile.valor, useMediaQuery: () => false }));
+
+beforeEach(() => {
+  mobile.valor = false;
+});
 
 let seq = 1;
 function mov(extra: Partial<Movimento> = {}): Movimento {
@@ -44,7 +51,9 @@ function turno(turnoId: number, usuario: string): Turno {
   };
 }
 
-const linhas = () => screen.getAllByRole("row").slice(1);
+// Só as linhas de movimento: os cabeçalhos de turno também são linhas da tabela.
+const linhas = () => screen.getAllByRole("row").filter((linha) => linha.querySelector('td[data-label="Valor"]'));
+const cabecalhosDeTurno = () => screen.queryAllByRole("row").filter((linha) => !linha.querySelector('td[data-label="Valor"]') && linha.querySelector("td"));
 
 describe("MovimentosLista", () => {
   const lista = [
@@ -60,11 +69,60 @@ describe("MovimentosLista", () => {
     expect(linhas()[0]).toHaveTextContent("Entrada");
     expect(linhas()[0]).toHaveTextContent("Pix");
     expect(linhas()[0]).toHaveTextContent("+ R$ 25,00");
-    expect(linhas()[0]).toHaveTextContent("Turno de Ana");
+    expect(linhas()[0]).not.toHaveTextContent("Turno de");
     expect(linhas()[1]).toHaveTextContent("Saída");
     expect(linhas()[1]).toHaveTextContent("− R$ 5,00");
     expect(linhas()[2]).toHaveTextContent("Sangria");
     expect(linhas()[2]).toHaveTextContent("Cofre");
+  });
+
+  it("com vários turnos, o turno aparece uma vez por grupo e não em cada linha", () => {
+    renderWithTheme(<MovimentosLista movimentos={lista} turnos={[turno(1, "Ana"), turno(2, "Beto")]} />);
+
+    const cabecalhos = cabecalhosDeTurno();
+    expect(cabecalhos).toHaveLength(2);
+    expect(cabecalhos[0]).toHaveTextContent("Turno de Ana");
+    expect(cabecalhos[1]).toHaveTextContent("Turno de Beto");
+    expect(screen.getAllByText(/Turno de/)).toHaveLength(2);
+    for (const linha of linhas()) {
+      expect(linha).not.toHaveTextContent("Turno de");
+    }
+  });
+
+  it("com um turno só, mostra uma linha de contexto em vez de cabeçalhos", () => {
+    const doTurnoUm = [mov({ turnoId: 1 }), mov({ turnoId: 1 })];
+    renderWithTheme(<MovimentosLista movimentos={doTurnoUm} turnos={[turno(1, "Ana")]} />);
+
+    expect(cabecalhosDeTurno()).toHaveLength(0);
+    expect(screen.getByText("Turno de Ana")).toBeInTheDocument();
+  });
+
+  it("o grupo que atravessa a página volta com (cont.) no cabeçalho", async () => {
+    const user = userEvent.setup();
+    const movimentos = [...Array.from({ length: 25 }, () => mov({ turnoId: 1 })), ...Array.from({ length: 5 }, () => mov({ turnoId: 2 }))];
+    renderWithTheme(<MovimentosLista movimentos={movimentos} turnos={[turno(1, "Ana"), turno(2, "Beto")]} />);
+    expect(cabecalhosDeTurno()).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Próxima" }));
+
+    const cabecalhos = cabecalhosDeTurno();
+    expect(cabecalhos[0]).toHaveTextContent("Turno de Ana (cont.)");
+    expect(cabecalhos[1]).toHaveTextContent("Turno de Beto");
+  });
+
+  it("no celular mostra linhas compactas, com usuário e motivo ao tocar", async () => {
+    mobile.valor = true;
+    const user = userEvent.setup();
+    renderWithTheme(<MovimentosLista movimentos={lista} turnos={[turno(1, "Ana"), turno(2, "Beto")]} />);
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const botoes = screen.getAllByRole("button", { expanded: false });
+    expect(botoes).toHaveLength(3);
+    expect(botoes[2]).toHaveTextContent("Sangria");
+    expect(screen.queryByText("Cofre")).not.toBeInTheDocument();
+
+    await user.click(botoes[2]);
+    expect(screen.getByText("Cofre")).toBeInTheDocument();
   });
 
   it("os botões de tipo mostram a contagem e filtram, com aria-pressed", async () => {

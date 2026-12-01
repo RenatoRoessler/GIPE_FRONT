@@ -8,12 +8,12 @@ import { Link } from "@/components/ui/Link";
 import { Text } from "@/components/ui/Text";
 import { ApiError } from "@/lib/api/errors";
 import type { CaixaFechado, Movimento } from "@/types/caixa";
-import { InfoList, Page, Panel, StatusRow, TitleGroup } from "../Caixa.styles";
+import { Page, StatusRow, TitleGroup } from "../Caixa.styles";
 import { baixarCsv, movimentosParaCsv } from "../exportCsv";
-import { formatDateTime, formatMoeda } from "../format";
 import { MovimentosLista } from "../MovimentosLista";
-import { somarMovimentos, turnosDosMovimentos } from "../movimentos";
+import { turnosDosMovimentos } from "../movimentos";
 import { baixarExtratoPdf } from "../pdf/extratoPdf";
+import { ResumoExtrato } from "../ResumoExtrato";
 import { CAIXA_KEY } from "../useCaixa";
 import { useEmpresaPdf } from "../useEmpresaPdf";
 import { useMovimentosCaixa } from "../useMovimentosCaixa";
@@ -75,8 +75,6 @@ export function ExtratoCaixaPage({ caixaId }: ExtratoCaixaPageProps) {
     );
   }
 
-  const totais = movimentos ? somarMovimentos(movimentos) : null;
-
   async function baixarPdf(filtrados: Movimento[], filtrado: boolean) {
     setGerandoPdf(true);
     setFalhaPdf(false);
@@ -103,44 +101,7 @@ export function ExtratoCaixaPage({ caixaId }: ExtratoCaixaPageProps) {
         {voltar}
       </TitleGroup>
 
-      <Panel aria-label="Resumo do caixa">
-        <InfoList>
-          {caixa && (
-            <>
-              <div>
-                <dt>Aberto em</dt>
-                <dd>
-                  {formatDateTime(caixa.dataHoraAbertura)}
-                  {caixa.abriu ? ` por ${caixa.abriu}` : ""}
-                </dd>
-              </div>
-              <div>
-                <dt>Fechado em</dt>
-                <dd>
-                  {formatDateTime(caixa.dataHoraFechamento ?? null)}
-                  {caixa.fechou ? ` por ${caixa.fechou}` : ""}
-                </dd>
-              </div>
-              <div>
-                <dt>Fundo de caixa</dt>
-                <dd>{formatMoeda(caixa.valorFundoCaixa)}</dd>
-              </div>
-            </>
-          )}
-          {totais && (
-            <>
-              <div>
-                <dt>Entradas</dt>
-                <dd>{formatMoeda(totais.entradas)}</dd>
-              </div>
-              <div>
-                <dt>Saídas e retiradas</dt>
-                <dd>{formatMoeda(totais.saidas)}</dd>
-              </div>
-            </>
-          )}
-        </InfoList>
-      </Panel>
+      <ResumoExtrato caixa={caixa} movimentos={movimentos} />
 
       {falhaPdf && <ErrorBanner role="alert">Não foi possível gerar o PDF. Tente novamente.</ErrorBanner>}
 

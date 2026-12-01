@@ -59,7 +59,7 @@ function renderPagina(caixaId = 12, queryClient = new QueryClient({ defaultOptio
   return { queryClient, ...render(<ExtratoCaixaPage caixaId={caixaId} />, { wrapper }) };
 }
 
-const linhas = () => screen.getAllByRole("row").slice(1);
+const linhas = () => screen.getAllByRole("row").filter((linha) => linha.querySelector('td[data-label="Valor"]'));
 
 beforeEach(() => {
   vi.mocked(listMovimentosCaixa).mockReset();
@@ -73,7 +73,8 @@ describe("ExtratoCaixaPage", () => {
     renderPagina();
 
     expect(await screen.findByRole("heading", { name: "Extrato do caixa 12" })).toBeInTheDocument();
-    expect(await screen.findAllByRole("row")).toHaveLength(4);
+    await screen.findAllByRole("row");
+    expect(linhas()).toHaveLength(3);
     expect(listMovimentosCaixa).toHaveBeenCalledWith(12);
     const resumo = within(screen.getByRole("region", { name: "Resumo do caixa" }));
     expect(resumo.getByText("Entradas").closest("div")).toHaveTextContent("R$ 100,00");
