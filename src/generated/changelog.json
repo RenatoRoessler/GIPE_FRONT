@@ -2,6 +2,22 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.506",
+      "type": "feat",
+      "scope": "financeiro",
+      "title": "simplifica abas, fluxo de caixa, categorias e novo lançamento",
+      "description": "No celular, as abas do financeiro cabem na tela e o saldo do período vem\nantes dos controles de período, que ficam recolhidos. As categorias ganham\nfiltro de tipo que cabe na largura e uma linha por categoria. O novo\nlançamento começa por categoria e valor, com pago a, documento e observação\nem \"Mais detalhes\", e o motivo do interruptor \"Saiu da gaveta do caixa\"\nfica visível quando ele está desabilitado. Remove os botões repetidos de\ncriar lançamento no estado vazio e nas saídas do fluxo.",
+      "date": "2026-12-01T18:17:02-03:00"
+    },
+    {
+      "version": "1.0.505",
+      "type": "feat",
+      "scope": "caixa",
+      "title": "deixa caixas anteriores e extrato mais rápidos de ler",
+      "description": "Os caixas anteriores viram cartões compactos, tocáveis por inteiro, com a\ndiferença do fechamento em texto (Sobra, Falta ou Sem diferença). O extrato\npassa a ter o mesmo resumo no celular e no computador, com o total de\nentradas por forma de pagamento. No celular, os movimentos ficam em linhas\ncompactas que mostram usuário e motivo ao tocar; no computador, o turno\naparece uma vez por grupo em vez de repetido em cada linha. Filtros e\nexportação em CSV e PDF ficam agrupados na mesma barra.",
+      "date": "2026-12-01T18:17:02-03:00"
+    },
+    {
       "version": "1.0.502",
       "type": "fix",
       "scope": "caixa",
