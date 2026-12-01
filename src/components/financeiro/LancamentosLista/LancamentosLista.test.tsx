@@ -65,7 +65,7 @@ const pagina = (items: Lancamento[], extra: Partial<{ page: number; totalPages: 
   ...extra,
 });
 
-const handlers = { onNovo: vi.fn(), onVerDetalhe: vi.fn(), onEditar: vi.fn(), onCancelar: vi.fn(), onCriarCategoria: vi.fn() };
+const handlers = { onVerDetalhe: vi.fn(), onEditar: vi.fn(), onCancelar: vi.fn(), onCriarCategoria: vi.fn() };
 
 beforeEach(() => {
   replace.mockReset();
@@ -261,14 +261,13 @@ describe("LancamentosLista: paginação", () => {
 });
 
 describe("LancamentosLista: estados", () => {
-  it("sem nenhum lançamento, convida a lançar", async () => {
+  it("sem nenhum lançamento, aponta o botão do topo em vez de repetir o botão", async () => {
     vi.mocked(listLancamentos).mockResolvedValue(pagina([]));
-    const user = userEvent.setup();
     renderWithProviders(<LancamentosLista {...handlers} />);
 
     expect(await screen.findByText("Nenhum lançamento ainda.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Novo lançamento" }));
-    expect(handlers.onNovo).toHaveBeenCalled();
+    expect(screen.getByText(/no alto da tela, para registrar o primeiro/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Novo lançamento" })).not.toBeInTheDocument();
   });
 
   it("sem categoria ativa, pede para criar uma antes de lançar", async () => {

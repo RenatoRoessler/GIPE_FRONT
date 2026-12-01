@@ -35,7 +35,6 @@ const TIPOS = [
 ];
 
 export interface LancamentosListaProps {
-  onNovo: () => void;
   onVerDetalhe: (lancamento: Lancamento) => void;
   onEditar: (lancamento: Lancamento) => void;
   onCancelar: (lancamento: Lancamento) => void;
@@ -118,7 +117,7 @@ function FiltrosDeLancamento({ filtros, categorias, disabled, onChange, onLimpar
   );
 }
 
-export function LancamentosLista({ onNovo, onVerDetalhe, onEditar, onCancelar, onCriarCategoria }: LancamentosListaProps) {
+export function LancamentosLista({ onVerDetalhe, onEditar, onCancelar, onCriarCategoria }: LancamentosListaProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
@@ -201,9 +200,7 @@ export function LancamentosLista({ onNovo, onVerDetalhe, onEditar, onCancelar, o
         ) : (
           <EmptyState>
             <Text variant="muted">Nenhum lançamento ainda.</Text>
-            <Button type="button" onClick={onNovo}>
-              Novo lançamento
-            </Button>
+            <Text variant="muted">Use “Novo lançamento”, no alto da tela, para registrar o primeiro.</Text>
           </EmptyState>
         )}
       </Conteudo>

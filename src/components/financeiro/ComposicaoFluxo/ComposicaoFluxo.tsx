@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
 import { Link } from "@/components/ui/Link";
 import { Text } from "@/components/ui/Text";
 import { formatBRL } from "@/lib/money";
@@ -21,7 +20,6 @@ import {
   Preenchimento,
   Trilho,
   Valor,
-  Vazio,
 } from "../FluxoCaixa/FluxoCaixa.styles";
 import { formatPercentual } from "../format";
 import { financeiroUrl } from "../url";
@@ -31,7 +29,6 @@ export interface ComposicaoFluxoProps {
   categorias: FluxoCategoria[];
   // O período do fluxo: as categorias levam aos lançamentos dele.
   periodo: Periodo;
-  onLancarDespesa: () => void;
 }
 
 type Lado = "entrada" | "saida";
@@ -98,7 +95,7 @@ function CartaoDoLado({ titulo, lado, dados, periodo, vazio }: { titulo: string;
 }
 
 // De onde veio cada real do período, entradas de um lado e saídas do outro.
-export function ComposicaoFluxo({ categorias, periodo, onLancarDespesa }: ComposicaoFluxoProps) {
+export function ComposicaoFluxo({ categorias, periodo }: ComposicaoFluxoProps) {
   const { entradas, saidas } = montarComposicao(categorias);
 
   return (
@@ -109,14 +106,7 @@ export function ComposicaoFluxo({ categorias, periodo, onLancarDespesa }: Compos
         lado="saida"
         dados={saidas}
         periodo={periodo}
-        vazio={
-          <Vazio>
-            <Text variant="muted">Nenhuma saída no período.</Text>
-            <Button type="button" variant="secondary" size="sm" onClick={onLancarDespesa}>
-              Lançar despesa
-            </Button>
-          </Vazio>
-        }
+        vazio={<Text variant="muted">Nenhuma saída no período.</Text>}
       />
     </Lados>
   );

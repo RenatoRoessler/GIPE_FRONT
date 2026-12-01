@@ -4,6 +4,7 @@ import { useStore } from "@tanstack/react-form";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { formaPagamentoLabel } from "@/components/caixa/format";
 import { useAppForm, zodFieldErrors } from "@/components/form";
+import { Accordion, AccordionItem } from "@/components/ui/Accordion";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -19,7 +20,7 @@ import { excedeDisponivel, estadoPelaGaveta } from "../pelaGaveta";
 import { useCategorias } from "../useCategorias";
 import { useLancamentoMutations } from "../useLancamentoMutations";
 import { useTurnoParaLancamento } from "../useTurnoParaLancamento";
-import { Aviso, FieldRow, Form, PeloCaixa } from "./LancamentoModal.styles";
+import { Aviso, Detalhes, FieldRow, Form, Motivo, PeloCaixa, ValorDestaque } from "./LancamentoModal.styles";
 import { TECLADO_ALFA, TECLADO_DECIMAL } from "@/lib/teclado/tipos";
 
 export interface LancamentoFormProps {
@@ -78,6 +79,8 @@ export function LancamentoForm({ lancamento, tipoInicial, onClose, onSuccess, on
   const isEdit = Boolean(lancamento);
   const [hoje] = useState(() => formatDataInput(new Date()));
   const [confirmingClose, setConfirmingClose] = useState(false);
+  // Os campos secundários começam recolhidos; na edição abrem se algum deles já tem conteúdo.
+  const [detalhesAbertos, setDetalhesAbertos] = useState(Boolean(lancamento?.favorecido || lancamento?.documento || lancamento?.observacao));
   const categoriasQuery = useCategorias();
   const categorias = useMemo(() => categoriasQuery.data ?? [], [categoriasQuery.data]);
   const { criar, editar } = useLancamentoMutations();
@@ -238,10 +241,7 @@ export function LancamentoForm({ lancamento, tipoInicial, onClose, onSuccess, on
             </Button>
           </Aviso>
         )}
-        <form.AppField name="descricao" listeners={{ onChange: () => mutation.reset() }}>
-          {(field) => <field.TextField label="Descrição" autoComplete="off" maxLength={DESCRICAO_MAX} disabled={isSending} />}
-        </form.AppField>
-        <FieldRow>
+        <ValorDestaque>
           <form.AppField name="valor" listeners={{ onChange: () => mutation.reset() }}>
             {(field) => (
               <field.TextField
@@ -255,6 +255,8 @@ export function LancamentoForm({ lancamento, tipoInicial, onClose, onSuccess, on
               />
             )}
           </form.AppField>
+        </ValorDestaque>
+        <FieldRow>
           <form.AppField
             name="dataPagamento"
             listeners={{
@@ -269,8 +271,6 @@ export function LancamentoForm({ lancamento, tipoInicial, onClose, onSuccess, on
           >
             {(field) => <field.TextField label="Data do pagamento" type="date" max={hoje} disabled={isSending || travado} />}
           </form.AppField>
-        </FieldRow>
-        <FieldRow>
           <form.AppField
             name="formaPagamento"
             listeners={{
@@ -293,18 +293,32 @@ export function LancamentoForm({ lancamento, tipoInicial, onClose, onSuccess, on
               </field.SelectField>
             )}
           </form.AppField>
-          <form.AppField name="favorecido">
-            {(field) => <field.TextField label={isEntrada ? "Recebido de" : "Pago a"} autoComplete="off" disabled={isSending} />}
-          </form.AppField>
         </FieldRow>
-        <FieldRow>
-          <form.AppField name="documento">
-            {(field) => <field.TextField label="Documento" hint="Nota, boleto ou recibo." autoComplete="off" disabled={isSending} />}
-          </form.AppField>
-          <form.AppField name="observacao">
-            {(field) => <field.TextField label="Observação" autoComplete="off" teclado={TECLADO_ALFA} disabled={isSending} />}
-          </form.AppField>
-        </FieldRow>
+        <form.AppField name="descricao" listeners={{ onChange: () => mutation.reset() }}>
+          {(field) => <field.TextField label="Descrição" autoComplete="off" maxLength={DESCRICAO_MAX} disabled={isSending} />}
+        </form.AppField>
+        <Accordion>
+          <AccordionItem
+            title="Mais detalhes"
+            summary={`${isEntrada ? "Recebido de" : "Pago a"}, documento e observação`}
+            open={detalhesAbertos}
+            onOpenChange={setDetalhesAbertos}
+          >
+            <Detalhes>
+              <FieldRow>
+                <form.AppField name="favorecido">
+                  {(field) => <field.TextField label={isEntrada ? "Recebido de" : "Pago a"} autoComplete="off" disabled={isSending} />}
+                </form.AppField>
+                <form.AppField name="documento">
+                  {(field) => <field.TextField label="Documento" hint="Nota, boleto ou recibo." autoComplete="off" disabled={isSending} />}
+                </form.AppField>
+              </FieldRow>
+              <form.AppField name="observacao">
+                {(field) => <field.TextField label="Observação" autoComplete="off" teclado={TECLADO_ALFA} disabled={isSending} />}
+              </form.AppField>
+            </Detalhes>
+          </AccordionItem>
+        </Accordion>
         {!isEdit && (
           <PeloCaixa>
             <form.AppField name="peloCaixa">
@@ -317,7 +331,15 @@ export function LancamentoForm({ lancamento, tipoInicial, onClose, onSuccess, on
               )}
             </form.AppField>
             <div id={avisoId}>
-              {!gaveta.habilitado && <p role="note">{gaveta.motivo}</p>}
+              {!gaveta.habilitado && (
+                <Motivo role="note">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11v5M12 8v.01" />
+                  </svg>
+                  <span>{gaveta.motivo}</span>
+                </Motivo>
+              )}
               {gaveta.habilitado && gaveta.aviso && !values.peloCaixa && <p role="note">{gaveta.aviso}</p>}
             </div>
             {values.peloCaixa && gaveta.habilitado && (

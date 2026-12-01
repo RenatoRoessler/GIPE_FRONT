@@ -7,6 +7,9 @@ import type { FinanceiroCategoria } from "@/types/financeiro";
 
 vi.mock("@/lib/api/services/financeiro", () => ({ listCategorias: vi.fn() }));
 
+const mobile = vi.hoisted(() => ({ valor: false }));
+vi.mock("@/hooks/useMediaQuery", () => ({ useIsMobile: () => mobile.valor, useMediaQuery: () => false }));
+
 import { listCategorias } from "@/lib/api/services/financeiro";
 import { CategoriasLista } from "./CategoriasLista";
 
@@ -25,6 +28,7 @@ const categorias = [
 const handlers = { onNova: vi.fn(), onEditar: vi.fn() };
 
 beforeEach(() => {
+  mobile.valor = false;
   vi.mocked(listCategorias).mockReset();
   handlers.onNova.mockReset();
   handlers.onEditar.mockReset();
@@ -74,7 +78,7 @@ describe("CategoriasLista", () => {
     renderWithProviders(<CategoriasLista {...handlers} />);
     await screen.findByRole("region", { name: "Despesas" });
 
-    await user.click(screen.getByRole("radio", { name: "Receitas" }));
+    await user.click(screen.getByRole("tab", { name: "Receitas" }));
     expect(screen.getByRole("region", { name: "Receitas" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Despesas" })).not.toBeInTheDocument();
   });
@@ -85,7 +89,7 @@ describe("CategoriasLista", () => {
     renderWithProviders(<CategoriasLista {...handlers} />);
     await screen.findByRole("region", { name: "Receitas" });
 
-    await user.click(screen.getByRole("radio", { name: "Despesas" }));
+    await user.click(screen.getByRole("tab", { name: "Despesas" }));
     expect(screen.getByText("Nenhuma categoria com esses filtros.")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
@@ -137,5 +141,33 @@ describe("CategoriasLista", () => {
 
     expect(await screen.findByText(/permiss/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
+  });
+
+  it("no celular, cada categoria ocupa uma linha com nome, situação e editar, sem tabela", async () => {
+    mobile.valor = true;
+    vi.mocked(listCategorias).mockResolvedValue(categorias);
+    const user = userEvent.setup();
+    renderWithProviders(<CategoriasLista {...handlers} />);
+
+    const despesas = await screen.findByRole("region", { name: "Despesas" });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const itens = within(despesas).getAllByRole("listitem");
+    // Ativas: a pai e a filha ativa (a filha inativa e a categoria inativa ficam fora do filtro padrão).
+    expect(itens).toHaveLength(2);
+    expect(itens[1]).toHaveTextContent("Aluguel");
+    expect(itens[1]).toHaveTextContent("Ativa");
+
+    await user.click(within(itens[1]).getByRole("button", { name: "Editar Aluguel" }));
+    expect(handlers.onEditar).toHaveBeenCalledWith(categorias[2]);
+  });
+
+  it("o filtro de tipo é um seletor segmentado: as três opções dividem a largura", async () => {
+    vi.mocked(listCategorias).mockResolvedValue(categorias);
+    renderWithProviders(<CategoriasLista {...handlers} />);
+
+    await screen.findByRole("region", { name: "Despesas" });
+    const tipo = within(screen.getByRole("tablist", { name: "Tipo" }));
+    expect(tipo.getAllByRole("tab").map((aba) => aba.textContent)).toEqual(["Todas", "Receitas", "Despesas"]);
+    expect(tipo.getByRole("tab", { name: "Todas" })).toHaveAttribute("aria-selected", "true");
   });
 });

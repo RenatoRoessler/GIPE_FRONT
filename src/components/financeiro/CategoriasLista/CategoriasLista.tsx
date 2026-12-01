@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { EditIcon } from "@/components/mensalistas/EditIcon";
 import { Button } from "@/components/ui/Button";
-import { OptionGroup } from "@/components/ui/OptionGroup";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Tabs } from "@/components/ui/Tabs";
 import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/Table";
 import { Text } from "@/components/ui/Text";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { TIPO_LANCAMENTO, type FinanceiroCategoria, type TipoLancamento } from "@/types/financeiro";
 import { montarArvore, separarPorTipo, type NoCategoria, type Situacao } from "../categorias";
 import {
@@ -16,6 +17,9 @@ import {
   EmptyState,
   Filtros,
   IconButton,
+  LinhaCompacta,
+  ListaCompacta,
+  NomeCompacto,
   NomeContexto,
   NomeFilha,
   Primary,
@@ -49,7 +53,7 @@ export interface CategoriasListaProps {
   onEditar: (categoria: FinanceiroCategoria) => void;
 }
 
-function SecaoCategorias({ titulo, nos, onEditar }: { titulo: string; nos: NoCategoria[]; onEditar: (categoria: FinanceiroCategoria) => void }) {
+function SecaoCategorias({ titulo, nos, onEditar, compacta }: { titulo: string; nos: NoCategoria[]; onEditar: (categoria: FinanceiroCategoria) => void; compacta: boolean }) {
   if (nos.length === 0) {
     return null;
   }
@@ -69,6 +73,33 @@ function SecaoCategorias({ titulo, nos, onEditar }: { titulo: string; nos: NoCat
       </TableCell>
     </TableRow>
   );
+
+  const editar = (categoria: FinanceiroCategoria) => (
+    <IconButton type="button" aria-label={`Editar ${categoria.nome}`} title="Editar" onClick={() => onEditar(categoria)}>
+      <EditIcon />
+    </IconButton>
+  );
+  const linhaCompacta = (categoria: FinanceiroCategoria, nome: React.ReactNode) => (
+    <LinhaCompacta key={categoria.financeiroCategoriaId}>
+      <NomeCompacto>{nome}</NomeCompacto>
+      <StatusBadge tone={categoria.ativo ? "success" : "neutral"}>{categoria.ativo ? "Ativa" : "Inativa"}</StatusBadge>
+      {editar(categoria)}
+    </LinhaCompacta>
+  );
+
+  if (compacta) {
+    return (
+      <Secao aria-label={titulo}>
+        <SecaoTitulo>{titulo}</SecaoTitulo>
+        <ListaCompacta>
+          {nos.flatMap((no) => [
+            linhaCompacta(no.categoria, no.soContexto ? <NomeContexto>{no.categoria.nome}</NomeContexto> : <Primary>{no.categoria.nome}</Primary>),
+            ...no.filhas.map((filha) => linhaCompacta(filha, <NomeFilha>{filha.nome}</NomeFilha>)),
+          ])}
+        </ListaCompacta>
+      </Secao>
+    );
+  }
 
   return (
     <Secao aria-label={titulo}>
@@ -97,6 +128,7 @@ function SecaoCategorias({ titulo, nos, onEditar }: { titulo: string; nos: NoCat
 }
 
 export function CategoriasLista({ onNova, onEditar }: CategoriasListaProps) {
+  const isMobile = useIsMobile();
   const { data, isPending, isError, error, refetch, isFetching } = useCategorias();
   const [tipo, setTipo] = useState<TipoFiltro>("todos");
   const [situacao, setSituacao] = useState<Situacao>("ativas");
@@ -135,7 +167,7 @@ export function CategoriasLista({ onNova, onEditar }: CategoriasListaProps) {
   return (
     <Conteudo>
       <Filtros>
-        <OptionGroup legend="Tipo" options={TIPOS} value={tipo} onChange={(valor) => setTipo(valor as TipoFiltro)} columns={3} />
+        <Tabs aria-label="Tipo" variant="segmentada" tabs={TIPOS.map(({ value, label }) => ({ id: value, label }))} value={tipo} onChange={(valor) => setTipo(valor as TipoFiltro)} />
         <Select label="Situação" value={situacao} onChange={(event) => setSituacao(event.target.value as Situacao)}>
           <option value="ativas">Ativas</option>
           <option value="inativas">Inativas</option>
@@ -160,8 +192,8 @@ export function CategoriasLista({ onNova, onEditar }: CategoriasListaProps) {
         </EmptyState>
       ) : (
         <>
-          <SecaoCategorias titulo="Receitas" nos={receitas} onEditar={onEditar} />
-          <SecaoCategorias titulo="Despesas" nos={despesas} onEditar={onEditar} />
+          <SecaoCategorias titulo="Receitas" nos={receitas} onEditar={onEditar} compacta={isMobile} />
+          <SecaoCategorias titulo="Despesas" nos={despesas} onEditar={onEditar} compacta={isMobile} />
         </>
       )}
     </Conteudo>

@@ -5,6 +5,8 @@ import { renderWithProviders } from "@/test/render";
 
 const replace = vi.fn();
 let parametros: Record<string, string> = {};
+const mobile = vi.hoisted(() => ({ valor: false }));
+vi.mock("@/hooks/useMediaQuery", () => ({ useIsMobile: () => mobile.valor, useMediaQuery: () => false }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
@@ -17,6 +19,7 @@ describe("FinanceiroPage", () => {
   beforeEach(() => {
     replace.mockReset();
     parametros = {};
+    mobile.valor = false;
   });
 
   it("mostra o título e as três abas, com o fluxo de caixa ativo por padrão", () => {
@@ -36,6 +39,16 @@ describe("FinanceiroPage", () => {
     renderWithProviders(<FinanceiroPage />);
 
     expect(screen.getByRole("tab", { name: nome })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("no celular as abas dividem a largura e não quebram o rótulo, para nenhuma ficar cortada", () => {
+    mobile.valor = true;
+    renderWithProviders(<FinanceiroPage />);
+
+    for (const nome of ["Fluxo de caixa", "Lançamentos", "Categorias"]) {
+      const aba = screen.getByRole("tab", { name: nome });
+      expect(getComputedStyle(aba).whiteSpace).toBe("nowrap");
+    }
   });
 
   it("aba desconhecida na URL cai no fluxo de caixa", () => {

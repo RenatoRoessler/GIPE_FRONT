@@ -120,6 +120,30 @@ describe("LancamentoModal: cadastro", () => {
     expect(screen.queryByRole("switch", { name: "Entrou pela gaveta do caixa" })).not.toBeInTheDocument();
   });
 
+  it("começa por categoria e valor, e deixa os campos secundários recolhidos em Mais detalhes", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<LancamentoModal {...handlers} />);
+
+    const antes = (primeiro: HTMLElement, segundo: HTMLElement) => Boolean(primeiro.compareDocumentPosition(segundo) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const categoria = screen.getByLabelText("Categoria");
+    const valor = screen.getByLabelText("Valor (R$)");
+    expect(antes(categoria, valor)).toBe(true);
+    expect(antes(valor, screen.getByLabelText("Data do pagamento"))).toBe(true);
+    expect(antes(valor, screen.getByLabelText("Descrição"))).toBe(true);
+    expect(antes(screen.getByLabelText("Descrição"), screen.getByLabelText("Pago a"))).toBe(true);
+
+    const detalhes = screen.getByRole("button", { name: /Mais detalhes/ });
+    expect(detalhes).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByLabelText("Pago a")).not.toBeVisible();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeVisible();
+
+    await user.click(detalhes);
+    expect(detalhes).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Pago a")).toBeVisible();
+    expect(screen.getByLabelText("Documento")).toBeVisible();
+    expect(screen.getByLabelText("Observação")).toBeVisible();
+  });
+
   it("abre no tipo pedido por quem chamou", () => {
     renderWithProviders(<LancamentoModal tipoInicial={1} {...handlers} />);
 
@@ -339,6 +363,9 @@ describe("LancamentoModal: pelo caixa", () => {
     renderWithProviders(<LancamentoModal {...handlers} />);
 
     expect(await screen.findByText("Abra o caixa para lançar pela gaveta.")).toBeInTheDocument();
+    // O motivo é lido junto do interruptor (aria-describedby) e fica numa nota visível.
+    expect(screen.getByRole("note")).toHaveTextContent("Abra o caixa para lançar pela gaveta.");
+    expect(await interruptor()).toHaveAccessibleDescription("Abra o caixa para lançar pela gaveta.");
     expect(await interruptor()).toBeDisabled();
   });
 
@@ -362,6 +389,8 @@ describe("LancamentoModal: edição", () => {
     expect(screen.getByLabelText("Data do pagamento")).toHaveValue("2026-10-22");
     expect(screen.getByLabelText("Forma de pagamento")).toHaveValue("2");
     expect(screen.getByLabelText("Pago a")).toHaveValue("Cia. Elétrica");
+    // Com campo secundário preenchido, Mais detalhes já abre.
+    expect(screen.getByRole("button", { name: /Mais detalhes/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("radio", { name: "Saída" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Saída" })).toBeDisabled();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();

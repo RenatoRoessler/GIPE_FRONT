@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { Accordion, AccordionItem } from "@/components/ui/Accordion";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { FiltroPeriodo, type AtalhoPeriodo } from "@/components/ui/FiltroPeriodo";
 import { OptionGroup } from "@/components/ui/OptionGroup";
@@ -10,6 +11,7 @@ import { useIsMobile } from "@/hooks/useMediaQuery";
 import { anoCorrente, mesAnterior, mesCorrente, validarPeriodo, type Periodo } from "@/lib/periodo";
 import { AGRUPAMENTO_FLUXO } from "@/types/financeiro";
 import { ComposicaoFluxo } from "../ComposicaoFluxo";
+import { periodoPorExtenso } from "../format";
 import { ListError } from "../ListError";
 import { ReguaSaldo } from "../ReguaSaldo";
 import { SaldoPeriodo } from "../SaldoPeriodo";
@@ -25,11 +27,6 @@ const VER_POR = [
   { value: "mes", label: "Mês" },
 ];
 
-export interface FluxoCaixaProps {
-  // "Lançar despesa", no lado das saídas quando não há nenhuma no período.
-  onLancarDespesa: () => void;
-}
-
 function InfoIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -39,11 +36,12 @@ function InfoIcon() {
   );
 }
 
-export function FluxoCaixa({ onLancarDespesa }: FluxoCaixaProps) {
+export function FluxoCaixa() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
   const [hoje] = useState(() => new Date());
+  const [controlesAbertos, setControlesAbertos] = useState(false);
   const fluxoUrl = useMemo(() => lerFluxo(searchParams, hoje), [searchParams, hoje]);
   const periodo: Periodo = { de: fluxoUrl.de, ate: fluxoUrl.ate };
 
@@ -72,11 +70,17 @@ export function FluxoCaixa({ onLancarDespesa }: FluxoCaixaProps) {
     [router, hoje],
   );
 
-  const controles = (
+  // No celular, aplicar um período recolhe os controles: o saldo é o que a pessoa quer ver depois.
+  function aplicar(proximo: FluxoUrl) {
+    ir(proximo);
+    setControlesAbertos(false);
+  }
+
+  const controlesCompletos = (
     <Controles>
       <FiltroPeriodo
         periodo={periodo}
-        onAplicar={(novo) => ir({ ...fluxoUrl, ...novo })}
+        onAplicar={(novo) => aplicar({ ...fluxoUrl, ...novo })}
         maxDias={MAX_DIAS}
         atalhos={atalhos}
         rotuloAplicar="Aplicar"
@@ -87,10 +91,30 @@ export function FluxoCaixa({ onLancarDespesa }: FluxoCaixaProps) {
         legend="Ver por"
         options={VER_POR}
         value={fluxoUrl.ver === AGRUPAMENTO_FLUXO.Mes ? "mes" : "dia"}
-        onChange={(valor) => ir({ ...fluxoUrl, ver: valor === "mes" ? AGRUPAMENTO_FLUXO.Mes : AGRUPAMENTO_FLUXO.Dia })}
+        onChange={(valor) => aplicar({ ...fluxoUrl, ver: valor === "mes" ? AGRUPAMENTO_FLUXO.Mes : AGRUPAMENTO_FLUXO.Dia })}
         columns={2}
       />
     </Controles>
+  );
+
+  // Recolhidos por padrão, mostrando só o período atual ("Este mês · 01/10 a 31/10"). Período inválido abre sozinho.
+  const atalhoAtual = atalhos.find((atalho) => atalho.periodo.de === periodo.de && atalho.periodo.ate === periodo.ate);
+  const textoPeriodo = periodoPorExtenso(periodo.de, periodo.ate);
+  const tituloPeriodo = [atalhoAtual?.label ?? "Período", textoPeriodo].filter(Boolean).join(" · ");
+  const controles = isMobile ? (
+    <Accordion>
+      <AccordionItem
+        title={tituloPeriodo}
+        summary="Alterar período e agrupamento"
+        open={controlesAbertos || !periodoValido}
+        onOpenChange={setControlesAbertos}
+        hasError={!periodoValido}
+      >
+        {controlesCompletos}
+      </AccordionItem>
+    </Accordion>
+  ) : (
+    controlesCompletos
   );
 
   if (!periodoValido) {
@@ -114,10 +138,11 @@ export function FluxoCaixa({ onLancarDespesa }: FluxoCaixaProps) {
   if (isPending) {
     return (
       <Blocos $refreshing={false}>
-        {controles}
+        {!isMobile && controles}
         <div role="status" aria-label="Carregando fluxo de caixa">
           <Skeleton height="96px" />
         </div>
+        {isMobile && controles}
         <Skeleton height="160px" />
       </Blocos>
     );
@@ -125,10 +150,19 @@ export function FluxoCaixa({ onLancarDespesa }: FluxoCaixaProps) {
 
   return (
     <Blocos $refreshing={isFetching} aria-busy={isFetching}>
-      {controles}
-      <SaldoPeriodo fluxo={data} />
+      {isMobile ? (
+        <>
+          <SaldoPeriodo fluxo={data} />
+          {controles}
+        </>
+      ) : (
+        <>
+          {controles}
+          <SaldoPeriodo fluxo={data} />
+        </>
+      )}
       <ReguaSaldo periodos={data.periodos} agrupamento={fluxoUrl.ver} onVerPorMes={() => ir({ ...fluxoUrl, ver: AGRUPAMENTO_FLUXO.Mes })} />
-      <ComposicaoFluxo categorias={data.categorias} periodo={periodo} onLancarDespesa={onLancarDespesa} />
+      <ComposicaoFluxo categorias={data.categorias} periodo={periodo} />
       <TabelaPeriodos periodos={data.periodos} agrupamento={fluxoUrl.ver} />
       <Nota>
         <InfoIcon />

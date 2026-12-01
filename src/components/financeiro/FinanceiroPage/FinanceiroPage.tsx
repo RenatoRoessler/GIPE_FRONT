@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
 import { Text } from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { useToast } from "@/hooks/useToast";
-import { TIPO_LANCAMENTO, type CategoriaFormValues, type FinanceiroCategoria, type Lancamento, type TipoLancamento } from "@/types/financeiro";
+import type { CategoriaFormValues, FinanceiroCategoria, Lancamento } from "@/types/financeiro";
 import { CancelarLancamentoDialog } from "../CancelarLancamentoDialog";
 import { CategoriaModal } from "../CategoriaModal";
 import { CategoriasLista } from "../CategoriasLista";
@@ -20,7 +21,7 @@ import { ABAS, financeiroUrl, parseAba, type AbaId } from "../url";
 
 // Janela aberta por cima da página. Sem `id`/`categoria`, é cadastro; com eles, edição ou detalhe.
 export type ModalFinanceiro =
-  | { kind: "lancamento"; id?: number; tipoInicial?: TipoLancamento }
+  | { kind: "lancamento"; id?: number }
   | { kind: "detalhe"; id: number }
   | { kind: "cancelar"; lancamento: Lancamento }
   | { kind: "categoria"; categoria?: FinanceiroCategoria }
@@ -29,6 +30,7 @@ export type ModalFinanceiro =
 export function FinanceiroPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const isMobile = useIsMobile();
   const aba = parseAba(searchParams.get("aba"));
   const [modal, setModal] = useState<ModalFinanceiro>(null);
   // Categoria criada por cima do lançamento: o lançamento continua aberto e a escolhe ao salvar.
@@ -57,12 +59,12 @@ export function FinanceiroPage() {
           </Button>
         )}
       </Header>
-      <Tabs tabs={[...ABAS]} value={aba} onChange={changeAba} aria-label="Seções do financeiro">
+      {/* No celular as três abas dividem a largura (segmentada, sem quebra de linha): nenhuma fica cortada na borda. */}
+      <Tabs tabs={[...ABAS]} value={aba} onChange={changeAba} aria-label="Seções do financeiro" variant={isMobile ? "segmentada" : "linha"}>
         {aba === "categorias" ? (
           <CategoriasLista onNova={() => setModal({ kind: "categoria" })} onEditar={(categoria) => setModal({ kind: "categoria", categoria })} />
         ) : aba === "lancamentos" ? (
           <LancamentosLista
-            onNovo={() => setModal({ kind: "lancamento" })}
             onVerDetalhe={(lancamento) => setModal({ kind: "detalhe", id: lancamento.financeiroLancamentoId })}
             onEditar={(lancamento) => setModal({ kind: "lancamento", id: lancamento.financeiroLancamentoId })}
             onCancelar={(lancamento) => setModal({ kind: "cancelar", lancamento })}
@@ -72,7 +74,7 @@ export function FinanceiroPage() {
             }}
           />
         ) : (
-          <FluxoCaixa onLancarDespesa={() => setModal({ kind: "lancamento", tipoInicial: TIPO_LANCAMENTO.Saida })} />
+          <FluxoCaixa />
         )}
       </Tabs>
       {modal?.kind === "detalhe" && (
@@ -86,7 +88,6 @@ export function FinanceiroPage() {
       {modal?.kind === "lancamento" && (
         <LancamentoModal
           id={modal.id}
-          tipoInicial={modal.tipoInicial}
           onClose={() => {
             setModal(null);
             setCategoriaCriada(undefined);

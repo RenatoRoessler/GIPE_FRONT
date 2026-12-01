@@ -213,3 +213,34 @@ export const Selos = styled.span`
   gap: ${({ theme }) => theme.space[1]}px;
   margin-top: ${({ theme }) => theme.space[1]}px;
 `;
+
+// Lista de categorias no celular: uma linha por categoria (nome, situação e ação), sem os rótulos "campo / valor" da tabela.
+export const ListaCompacta = styled.ul`
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`;
+
+export const LinhaCompacta = styled.li`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space[2]}px;
+  min-height: ${({ theme }) => theme.layout.touchTarget};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+`;
+
+// O nome ocupa o que sobra e corta com reticências, para o selo e o lápis não saírem da tela.
+export const NomeCompacto = styled.span`
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`;

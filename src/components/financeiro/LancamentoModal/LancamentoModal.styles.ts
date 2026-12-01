@@ -38,3 +38,37 @@ export const Aviso = styled.div`
   align-items: flex-start;
   gap: ${({ theme }) => theme.space[2]}px;
 `;
+
+// O valor é o dado principal: campo maior e em negrito, em largura inteira.
+export const ValorDestaque = styled.div`
+  input {
+    min-height: 56px;
+    font-size: ${({ theme }) => theme.fontSizes.lg};
+    font-weight: ${({ theme }) => theme.fontWeights.bold};
+    font-variant-numeric: tabular-nums;
+  }
+`;
+
+// Campos secundários dentro de "Mais detalhes".
+export const Detalhes = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.space[3]}px;
+`;
+
+// Por que o interruptor está desabilitado: em texto de leitura (não esmaecido) e com ícone, junto do controle.
+export const Motivo = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: ${({ theme }) => theme.space[2]}px;
+  color: ${({ theme }) => theme.colors.text};
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    color: ${({ theme }) => theme.colors.info};
+  }
+`;
