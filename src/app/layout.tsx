@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import StyledComponentsRegistry from "@/lib/registry";
@@ -46,7 +47,10 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // A CSP leva um nonce por requisição (ver src/proxy.ts); só páginas renderizadas a cada requisição o recebem.
+  await connection();
+
   return (
     <html lang="pt-BR" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
       <body>

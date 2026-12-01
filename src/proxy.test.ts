@@ -222,3 +222,20 @@ describe("proxy: Serviços (fila e catálogo)", () => {
     expect(chamar("/servicos/catalogo").headers.get("location")).toBe("http://localhost/login");
   });
 });
+
+describe("proxy: Content-Security-Policy com nonce", () => {
+  it("cada requisição recebe uma CSP com nonce próprio, sem unsafe-inline em script", () => {
+    const a = chamar("/login").headers.get("content-security-policy") ?? "";
+    const b = chamar("/login").headers.get("content-security-policy") ?? "";
+    const nonce = (csp: string) => /'nonce-([^']+)'/.exec(csp)?.[1];
+
+    expect(nonce(a)).toBeTruthy();
+    expect(nonce(a)).not.toBe(nonce(b));
+    expect(a.split("; ").find((d) => d.startsWith("script-src"))).not.toContain("'unsafe-inline'");
+  });
+
+  it("a CSP também vale para páginas com sessão, e redirecionamentos não precisam dela", () => {
+    expect(chamar("/", tokenDoPerfil("1")).headers.get("content-security-policy")).toContain("'strict-dynamic'");
+    expect(chamar("/mensalistas").headers.get("location")).toBe("http://localhost/login");
+  });
+});
