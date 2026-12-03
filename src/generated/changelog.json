@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.523",
+      "type": "feat",
+      "scope": "login",
+      "title": "renova a tela de login da equipe",
+      "description": "A entrada da equipe ganha o mesmo visual da área do mensalista, com um\nlink para trocar de uma entrada para a outra.",
+      "date": "2026-12-03T19:05:16-03:00"
+    },
+    {
       "version": "1.0.520",
       "type": "feat",
       "scope": "login",
