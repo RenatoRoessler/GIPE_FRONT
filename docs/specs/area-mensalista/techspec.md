@@ -13,7 +13,7 @@ Definido em [design.md](design.md): tema claro fixo, coluna de 390px, navegaçã
 ### Rotas (`src/app/mensalista/`)
 | Rota | Tela | Acesso |
 |---|---|---|
-| `/mensalista/login`, `/mensalista/esqueci-senha` | acesso | público |
+| `/login` (opção Mensalista; `/mensalista/login` redireciona para ela), `/mensalista/esqueci-senha` | acesso | público |
 | `/mensalista/criar-senha?t=`, `/mensalista/redefinir-senha?t=` | senha pelo link (**suposição, confirmar com o backend**) | público |
 | `/mensalista` | Início | sessão do mensalista |
 | `/mensalista/contratos`, `/[id]`, `/[id]/comprovante/[placa]`, `/[id]/texto` | Contratos | sessão |
