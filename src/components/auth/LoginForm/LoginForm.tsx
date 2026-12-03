@@ -2,9 +2,11 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { Campos, Rodape } from "@/components/area-mensalista/Acesso.styles";
+import { Formulario } from "@/components/area-mensalista/Area.styles";
+import { MolduraLogin, type MolduraLoginProps } from "@/components/area-mensalista/MolduraLogin";
 import { EscolherEmpresa } from "@/components/auth/EscolherEmpresa";
-import { AuthCard, Footer, Form } from "@/components/ui/AuthCard";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
@@ -44,8 +46,8 @@ type Etapa =
   | { tipo: "login" }
   | { tipo: "empresa"; preAuthToken: string; empresas: EmpresaOpcao[]; values: LoginValues };
 
-// `seletor`: escolha de quem está entrando (equipe ou mensalista), acima do formulário.
-export function LoginForm({ seletor }: { seletor?: ReactNode }) {
+// `troca`: link para a entrada do mensalista.
+export function LoginForm({ troca }: Pick<MolduraLoginProps, "troca">) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast, showToast, dismissToast } = useToast();
@@ -167,49 +169,51 @@ export function LoginForm({ seletor }: { seletor?: ReactNode }) {
   }
 
   return (
-    <AuthCard tagline title="Entrar" subtitle="Acesse com seu CPF e senha.">
-      {seletor}
-      <Form
+    <MolduraLogin titulo="Área da equipe" troca={troca}>
+      <Formulario
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
           void form.handleSubmit();
         }}
       >
-        <form.Field name="cpf">
-          {(field) => (
-            <Input
-              label="CPF"
-              placeholder="000.000.000-00"
-              inputMode="numeric"
-              autoComplete="username"
-              value={field.state.value}
-              onChange={(event) => field.handleChange(formatCPF(event.target.value))}
-              onBlur={field.handleBlur}
-              error={field.state.meta.isTouched ? field.state.meta.errors[0] : undefined}
-              disabled={mutation.isPending}
-              required
-            />
-          )}
-        </form.Field>
-        <form.AppField name="senha">
-          {(field) => (
-            <field.TextField
-              label="Senha"
-              type="password"
-              autoComplete="current-password"
-              disabled={mutation.isPending}
-              required
-            />
-          )}
-        </form.AppField>
-        <Checkbox
-          label="Lembrar CPF"
-          hint="Não recomendado em computadores compartilhados."
-          checked={remember}
-          onCheckedChange={setRemember}
-          disabled={mutation.isPending}
-        />
+        <Campos>
+          <form.Field name="cpf">
+            {(field) => (
+              <Input
+                label="CPF"
+                placeholder="000.000.000-00"
+                inputMode="numeric"
+                autoComplete="username"
+                value={field.state.value}
+                onChange={(event) => field.handleChange(formatCPF(event.target.value))}
+                onBlur={field.handleBlur}
+                error={field.state.meta.isTouched ? field.state.meta.errors[0] : undefined}
+                disabled={mutation.isPending}
+                required
+              />
+            )}
+          </form.Field>
+          <form.AppField name="senha">
+            {(field) => (
+              <field.TextField
+                label="Senha"
+                type="password"
+                autoComplete="current-password"
+                disabled={mutation.isPending}
+                required
+              />
+            )}
+          </form.AppField>
+          <Checkbox
+            label="Lembrar CPF"
+            hint="Não recomendado em computadores compartilhados."
+            checked={remember}
+            onCheckedChange={setRemember}
+            disabled={mutation.isPending}
+          />
+        </Campos>
         {mutation.isError && (
           <Text variant="error" role="alert">
             {mutation.error.message}
@@ -218,13 +222,13 @@ export function LoginForm({ seletor }: { seletor?: ReactNode }) {
         <Button type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? "Entrando..." : "Entrar"}
         </Button>
-      </Form>
-      <Footer>
+      </Formulario>
+      <Rodape>
         <Link href="/recuperar-senha">Esqueci minha senha</Link>
-      </Footer>
+      </Rodape>
       {toast && (
         <Toast message={toast.message} variant={toast.variant} onDismiss={dismissToast} />
       )}
-    </AuthCard>
+    </MolduraLogin>
   );
 }

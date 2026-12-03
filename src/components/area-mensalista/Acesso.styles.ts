@@ -9,6 +9,10 @@ export const Topo = styled.header`
   align-items: center;
   gap: ${({ theme }) => theme.space[2]}px;
   margin-top: ${({ theme }) => theme.space[5]}px;
+
+  h1 {
+    font-weight: ${({ theme }) => theme.fontWeights.regular};
+  }
 `;
 
 export const Segmentos = styled.fieldset`

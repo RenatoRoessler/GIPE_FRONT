@@ -25,10 +25,10 @@ describe("LoginUnico", () => {
     const user = userEvent.setup();
     renderWithProviders(<LoginUnico />);
 
-    expect(screen.getByRole("radio", { name: "Equipe" })).toBeChecked();
+    expect(screen.getByRole("heading", { name: "Área da equipe" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /Lembrar CPF/ })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("radio", { name: "Mensalista" }));
+    await user.click(screen.getByRole("button", { name: "Sou mensalista" }));
 
     expect(screen.getByRole("radio", { name: "Pessoa jurídica" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Esqueci a senha" })).toHaveAttribute("href", "/mensalista/esqueci-senha");
@@ -42,7 +42,7 @@ describe("LoginUnico", () => {
 
     await user.click(screen.getByRole("button", { name: "Sou da equipe do estacionamento" }));
 
-    expect(screen.getByRole("radio", { name: "Equipe" })).toBeChecked();
+    expect(screen.getByRole("heading", { name: "Área da equipe" })).toBeInTheDocument();
   });
 
   it("vindo da área do mensalista, já abre nele com o aviso", () => {
