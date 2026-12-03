@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.526",
+      "type": "feat",
+      "scope": "login",
+      "title": "volta a animar o carro no logo do login",
+      "description": "A tela de entrada usa a mesma animação do logo do restante do sistema.",
+      "date": "2026-12-03T19:56:47-03:00"
+    },
+    {
       "version": "1.0.523",
       "type": "feat",
       "scope": "login",
