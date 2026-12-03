@@ -2,6 +2,30 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.518",
+      "type": "feat",
+      "scope": "mensalistas",
+      "title": "envia o acesso ao app e avisa documento repetido",
+      "description": "Na ficha, é possível enviar ao mensalista o acesso ao app. No cadastro,\num aviso mostra quando o CPF ou CNPJ já está em uso.",
+      "date": "2026-12-03T18:49:19-03:00"
+    },
+    {
+      "version": "1.0.517",
+      "type": "feat",
+      "scope": "contrato",
+      "title": "leva ao app do mensalista depois do aceite",
+      "description": "Quem aceita o contrato pode criar a senha do app na hora ou, se já tiver\nconta, entrar direto.",
+      "date": "2026-12-03T18:49:19-03:00"
+    },
+    {
+      "version": "1.0.516",
+      "type": "feat",
+      "scope": "area-mensalista",
+      "title": "cria a área do mensalista",
+      "description": "O mensalista entra com CPF ou CNPJ e senha, no celular ou no computador,\ne acompanha os contratos, o carro no pátio com o QR Code de saída, as\nentradas e saídas e as cobranças, além de pagar a mensalidade por PIX.",
+      "date": "2026-12-03T18:49:19-03:00"
+    },
+    {
       "version": "1.0.510",
       "type": "feat",
       "scope": "layout",
