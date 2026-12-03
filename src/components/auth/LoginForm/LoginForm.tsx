@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { EscolherEmpresa } from "@/components/auth/EscolherEmpresa";
 import { AuthCard, Footer, Form } from "@/components/ui/AuthCard";
 import { Button } from "@/components/ui/Button";
@@ -44,7 +44,8 @@ type Etapa =
   | { tipo: "login" }
   | { tipo: "empresa"; preAuthToken: string; empresas: EmpresaOpcao[]; values: LoginValues };
 
-export function LoginForm() {
+// `seletor`: escolha de quem está entrando (equipe ou mensalista), acima do formulário.
+export function LoginForm({ seletor }: { seletor?: ReactNode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast, showToast, dismissToast } = useToast();
@@ -167,6 +168,7 @@ export function LoginForm() {
 
   return (
     <AuthCard tagline title="Entrar" subtitle="Acesse com seu CPF e senha.">
+      {seletor}
       <Form
         onSubmit={(event) => {
           event.preventDefault();

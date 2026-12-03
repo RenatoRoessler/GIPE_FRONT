@@ -2,14 +2,12 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Input } from "@/components/ui/Input";
-import { Logo } from "@/components/ui/Logo";
-import { OptionGroup } from "@/components/ui/OptionGroup";
 import { PasswordRequirements } from "@/components/ui/PasswordRequirements";
 import type { ApiError } from "@/lib/api/errors";
 import { consultarAcesso, criarSenha, entrar, esqueciSenha, redefinirSenha } from "@/lib/api/services/areaMensalistaAcesso";
@@ -17,7 +15,8 @@ import { formatDocumento } from "@/lib/documento";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password";
 import { erroDocumento, errosPorCampo, novaSenhaSchema } from "@/lib/schemas/areaMensalista";
 import { TIPO_PESSOA } from "@/types/mensalista";
-import { BotaoLink, Cartao, Centro, Conteudo, Formulario, Legenda, TextoLink } from "./Area.styles";
+import { Campos, Segmento, Segmentos } from "./Acesso.styles";
+import { BotaoLink, Cartao, Conteudo, Formulario, Legenda, TextoLink } from "./Area.styles";
 import { Carregando, Falha, TituloTela } from "./comum";
 
 const ERRO_LOGIN = "Documento ou senha inválidos.";
@@ -26,6 +25,7 @@ const REGRA_SENHA = [
 ];
 
 function useDocumento() {
+  const nome = useId();
   const [juridica, setJuridica] = useState(false);
   const [documento, setDocumento] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -36,20 +36,24 @@ function useDocumento() {
   };
   const campos = (
     <>
-      <OptionGroup
-        legend="Tipo de pessoa"
-        columns={2}
-        value={juridica ? "pj" : "pf"}
-        onChange={(valor) => {
-          setJuridica(valor === "pj");
-          setDocumento("");
-          setErro(null);
-        }}
-        options={[
-          { value: "pf", label: "Pessoa física" },
-          { value: "pj", label: "Pessoa jurídica" },
-        ]}
-      />
+      <Segmentos>
+        <legend>Tipo de pessoa</legend>
+        {[false, true].map((pj) => (
+          <Segmento key={String(pj)}>
+            <input
+              type="radio"
+              name={nome}
+              checked={juridica === pj}
+              onChange={() => {
+                setJuridica(pj);
+                setDocumento("");
+                setErro(null);
+              }}
+            />
+            {pj ? "Pessoa jurídica" : "Pessoa física"}
+          </Segmento>
+        ))}
+      </Segmentos>
       <Input
         label={juridica ? "CNPJ" : "CPF"}
         value={documento}
@@ -64,7 +68,8 @@ function useDocumento() {
   return { documento, validar, campos };
 }
 
-export function LoginTela({ aviso }: { aviso?: string }) {
+// Parte do mensalista na tela de login do sistema (/login).
+export function FormularioLoginMensalista({ aviso }: { aviso?: string }) {
   const router = useRouter();
   const doc = useDocumento();
   const [senha, setSenha] = useState("");
@@ -84,13 +89,10 @@ export function LoginTela({ aviso }: { aviso?: string }) {
   }
 
   return (
-    <Conteudo>
-      <Centro>
-        <Logo />
-        <Legenda>Área do mensalista</Legenda>
-      </Centro>
+    <>
       {aviso && <InlineNotice>{aviso}</InlineNotice>}
       <Formulario noValidate onSubmit={enviar}>
+        <Campos>
         {doc.campos}
         <Input
           label="Senha"
@@ -105,11 +107,12 @@ export function LoginTela({ aviso }: { aviso?: string }) {
         <Button type="submit" disabled={login.isPending}>
           {login.isPending ? "Entrando…" : "Entrar"}
         </Button>
+        </Campos>
       </Formulario>
       <TextoLink $centro href="/mensalista/esqueci-senha">
         Esqueci a senha
       </TextoLink>
-    </Conteudo>
+    </>
   );
 }
 

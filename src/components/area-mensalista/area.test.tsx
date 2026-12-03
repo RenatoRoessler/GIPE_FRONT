@@ -6,7 +6,7 @@ import * as area from "@/lib/api/services/areaMensalista";
 import * as acesso from "@/lib/api/services/areaMensalistaAcesso";
 import { fromContratos, fromPatio } from "@/lib/api/services/areaMensalista.mapper";
 import { renderWithProviders } from "@/test/render";
-import { LoginTela, SenhaPeloLinkTela } from "./acesso";
+import { FormularioLoginMensalista, SenhaPeloLinkTela } from "./acesso";
 import { ComprovanteTela, ContratosTela } from "./contratos";
 import { InicioTela } from "./InicioTela";
 import { NavCliente } from "./NavCliente";
@@ -27,7 +27,7 @@ describe("área do mensalista", () => {
   it("login valida o documento antes de chamar a API e entra", async () => {
     vi.mocked(acesso.entrar).mockResolvedValue({ accessToken: "a", refreshToken: null, autenticado: true });
     const user = userEvent.setup();
-    renderWithProviders(<LoginTela />);
+    renderWithProviders(<FormularioLoginMensalista />);
 
     await user.click(screen.getByRole("button", { name: "Entrar" }));
     expect(screen.getByText("Informe um CPF válido.")).toBeInTheDocument();

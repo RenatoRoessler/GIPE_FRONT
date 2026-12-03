@@ -15,7 +15,7 @@ import {
 } from "@/lib/api/services/areaMensalista.mapper";
 import { salvarSessao } from "@/lib/mensalistaSessao";
 import { renderWithProviders } from "@/test/render";
-import { EsqueciTela, LoginTela, SenhaPeloLinkTela } from "./acesso";
+import { EsqueciTela, FormularioLoginMensalista, SenhaPeloLinkTela } from "./acesso";
 import { AreaAutenticada } from "./AreaAutenticada";
 import { ContaTela, TrocarSenhaTela } from "./conta";
 import { ContratosTela, DetalheTela, TextoTela } from "./contratos";
@@ -86,7 +86,7 @@ describe("acesso", () => {
   it("pessoa jurídica, sem manter conectado, e a mensagem de bloqueio do back", async () => {
     vi.mocked(acesso.entrar).mockRejectedValue(new ApiError("validation", "Conta bloqueada por 15 minutos.", 400));
     const user = userEvent.setup();
-    renderWithProviders(<LoginTela />);
+    renderWithProviders(<FormularioLoginMensalista />);
 
     await user.click(screen.getByRole("radio", { name: "Pessoa jurídica" }));
     await user.type(screen.getByLabelText("CNPJ"), "12ABC34501DE35");
@@ -101,7 +101,7 @@ describe("acesso", () => {
   it("401 no login vira a mensagem genérica", async () => {
     vi.mocked(acesso.entrar).mockRejectedValue(new ApiError("unauthorized", undefined, 401));
     const user = userEvent.setup();
-    renderWithProviders(<LoginTela />);
+    renderWithProviders(<FormularioLoginMensalista />);
 
     await user.type(screen.getByLabelText("CPF"), "52998224725");
     await user.type(screen.getByLabelText("Senha"), "errada123");
