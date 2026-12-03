@@ -297,3 +297,20 @@ describe("ContratoAceite: aceite", () => {
     expect(screen.getByRole("button", { name: "Aceitar contrato" })).toBeEnabled();
   });
 });
+
+describe("ContratoAceite: convite para o app", () => {
+  it.each([
+    [{ tokenAcesso: "tk1" }, "Criar senha", "/mensalista/criar-senha?t=tk1"],
+    [{ possuiContaApp: true }, "Entrar no app", "/mensalista/login"],
+  ])("depois do aceite com %o oferece %s", async (extra, nome, href) => {
+    vi.mocked(consultarContratoCliente).mockResolvedValue(pendente);
+    vi.mocked(aceitarContrato).mockResolvedValue({ dataAceite: "2026-10-21T14:32:00", hash: HASH, ...extra });
+    const user = userEvent.setup();
+    abrir();
+
+    await preencher(user);
+    await user.click(screen.getByRole("button", { name: "Aceitar contrato" }));
+
+    expect(await screen.findByRole("link", { name: nome })).toHaveAttribute("href", href);
+  });
+});

@@ -285,3 +285,16 @@ export const PrintStyles = createGlobalStyle`
     }
   }
 `;
+
+// Chamada para o app do mensalista depois do aceite.
+export const LinkApp = styled.a`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: ${({ theme }) => theme.layout.touchTarget};
+  margin-top: ${({ theme }) => theme.space[3]}px;
+  border-radius: ${({ theme }) => theme.radii.md};
+  background-color: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.onPrimary};
+  font-weight: ${({ theme }) => theme.fontWeights.extrabold};
+`;

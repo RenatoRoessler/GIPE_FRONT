@@ -29,6 +29,7 @@ import {
 } from "../Contrato.styles";
 import { ConfirmacaoAceite, type EstadoContrato } from "../ConfirmacaoAceite";
 import { ContratoMensagem } from "../ContratoMensagem";
+import { ConviteApp } from "../ConviteApp";
 import { formatDataHora } from "../format";
 import { SeloAceite } from "../SeloAceite";
 import { useReadingProgress } from "../useReadingProgress";
@@ -83,6 +84,7 @@ export function ContratoAceite({ token }: ContratoAceiteProps) {
   const queryClient = useQueryClient();
   const folhaRef = useRef<HTMLElement>(null);
   const [recemAceito, setRecemAceito] = useState(false);
+  const [acessoApp, setAcessoApp] = useState<AceiteContrato | null>(null);
   const [estadoForcado, setEstadoForcado] = useState<"vencido" | "invalido" | null>(null);
 
   const query = useQuery({
@@ -101,6 +103,7 @@ export function ContratoAceite({ token }: ContratoAceiteProps) {
         : atual,
     );
     setRecemAceito(true);
+    setAcessoApp(resultado);
   }
 
   function handleEstado(estado: EstadoContrato) {
@@ -175,7 +178,10 @@ export function ContratoAceite({ token }: ContratoAceiteProps) {
         <Texto>{contrato.conteudo}</Texto>
         <Fecho id="confirmacao" tabIndex={-1} $divisor={!aceito}>
           {aceito ? (
-            <SeloAceite dataAceite={contrato.dataAceite} hash={contrato.hash} recemAceito={recemAceito} />
+            <>
+              <SeloAceite dataAceite={contrato.dataAceite} hash={contrato.hash} recemAceito={recemAceito} />
+              {acessoApp && <ConviteApp aceite={acessoApp} />}
+            </>
           ) : (
             <ConfirmacaoAceite token={token} hash={contrato.hash} onAceito={handleAceito} onEstado={handleEstado} />
           )}

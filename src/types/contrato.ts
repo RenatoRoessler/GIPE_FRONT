@@ -17,7 +17,13 @@ export type ContratoCliente = {
 };
 
 // POST /Mensalista/contrato/cliente/aceitar
-export type AceiteContrato = { dataAceite: string; hash: string };
+export type AceiteContrato = {
+  dataAceite: string;
+  hash: string;
+  // App do mensalista: já há senha para o documento, ou o token que leva a "Crie sua senha".
+  possuiContaApp?: boolean;
+  tokenAcesso?: string;
+};
 
 // Erros do fluxo público, já classificados (ver services/contrato.ts).
 export type ContratoErroKind = "vencido" | "invalido" | "documento" | "ja-aceito" | "rate-limited";

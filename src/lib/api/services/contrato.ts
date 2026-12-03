@@ -70,7 +70,12 @@ export async function aceitarContrato(token: string, documento: string): Promise
       // Sem máscara; o back aceita com ou sem.
       documento: documento.toUpperCase().replace(/[^0-9A-Z]/g, ""),
     });
-    return { dataAceite: data.dataAceite, hash: data.hash };
+    return {
+      dataAceite: data.dataAceite,
+      hash: data.hash,
+      ...(data.possuiContaApp ? { possuiContaApp: true } : {}),
+      ...(data.tokenAcesso ? { tokenAcesso: data.tokenAcesso } : {}),
+    };
   } catch (error) {
     throw toContratoError(error);
   }
