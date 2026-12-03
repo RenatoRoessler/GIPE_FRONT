@@ -26,6 +26,9 @@ describe("proxy: rotas públicas", () => {
   it.each([
     "/contrato?t=ABCDE12345",
     "/contrato",
+    "/mensalista",
+    "/mensalista/contratos/1",
+    "/mensalista/criar-senha?t=abc",
     "/comprovante/ABC123",
     "/recibo/ABC123",
     "/ticket/3f2b8c1e-0000-4000-8000-000000000001",

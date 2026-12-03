@@ -68,6 +68,8 @@ const shared = {
     // Barra fixa do módulo de preços (simulador e resumo do cadastro), com uma linha de conteúdo, e largura da miniplaca da esteira.
     dockHeight: "72px",
     placaMiniWidth: "168px",
+    // Coluna do app do cliente (área do mensalista).
+    appClienteWidth: "390px",
   },
   breakpoints: {
     sm: "480px",
