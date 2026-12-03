@@ -19,7 +19,7 @@ O mensalista entra com CPF ou CNPJ e senha, no próprio celular, e vê todos os 
 ### Acesso
 - RF1: **Criar senha** pelo link recebido (e-mail ou logo após aceitar o contrato). Mostra nome, documento e e-mail mascarados; senha com mínimo de 8 caracteres e repetição. O link vale 7 dias e uma única vez. Ao concluir, entra no app.
 - RF2: **Aceite do contrato**: ao aceitar, quem ainda não tem senha segue para "Crie sua senha"; quem já tem é informado de que o contrato já está no app.
-- RF3: **Login** na mesma tela do sistema (`/login`), escolhendo "Equipe" ou "Mensalista". As contas e sessões seguem separadas. O mensalista entra com CPF ou CNPJ (inclusive alfanumérico), escolha entre pessoa física e jurídica, e opção "Manter conectado neste aparelho" (marcada por padrão; sessão de 90 dias, renovada com o uso).
+- RF3: **Login** na mesma tela do sistema (`/login`), com o visual do protótipo para a equipe e para o mensalista, e um link para trocar de uma entrada para a outra. As contas e sessões seguem separadas. O mensalista entra com CPF ou CNPJ (inclusive alfanumérico), escolha entre pessoa física e jurídica, e opção "Manter conectado neste aparelho" (marcada por padrão; sessão de 90 dias, renovada com o uso).
 - RF4: Sem "manter conectado", ao expirar a sessão a senha é pedida novamente.
 - RF5: **Esqueci a senha**: informa o documento; a confirmação é sempre a mesma, exista a conta ou não. O link vale 1 hora e uma vez; redefinir desconecta todos os aparelhos.
 - RF6: Erros de login são genéricos. Após 5 senhas erradas a conta fica bloqueada por 15 minutos.
