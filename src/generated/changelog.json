@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.520",
+      "type": "feat",
+      "scope": "login",
+      "title": "mensalista entra pela tela de login do sistema",
+      "description": "A tela de entrada atende a equipe e o mensalista. A entrada do mensalista\nganhou o visual da área dele, com a escolha entre pessoa física e jurídica.\nAs contas continuam separadas.",
+      "date": "2026-12-03T19:01:11-03:00"
+    },
+    {
       "version": "1.0.518",
       "type": "feat",
       "scope": "mensalistas",
