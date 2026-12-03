@@ -19,7 +19,7 @@ export function MolduraLogin({ titulo, troca, children }: MolduraLoginProps) {
     <ProvedorMensalista>
       <Conteudo>
         <Topo>
-          <Logo size={34} />
+          <Logo size={34} animated />
           <Legenda as="h1">{titulo}</Legenda>
         </Topo>
         {children}
