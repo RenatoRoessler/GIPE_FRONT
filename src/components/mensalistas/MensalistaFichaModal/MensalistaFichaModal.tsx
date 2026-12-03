@@ -21,6 +21,7 @@ import { apresentarSituacao } from "../SituacaoMensalista";
 import { derivarSituacao, precisaDoContrato } from "../situacao";
 import { useContratoMensalista } from "../useContratosMensalistas";
 import { useReenviarContrato } from "../useReenviarContrato";
+import { BotaoAcessoApp } from "./BotaoAcessoApp";
 import {
   CondutorList,
   EmptyText,
@@ -127,6 +128,10 @@ export function MensalistaFichaModal({
             >
               {reenviando ? "Reenviando…" : acaoDeContrato === "Reenviar" ? "Reenviar contrato" : "Enviar contrato"}
             </Button>
+          )}
+          {/* Só com contrato aceito: aguardando o pagamento ou já ativo. */}
+          {(situacao.kind === "aguardando-pagamento" || situacao.kind === "ativo") && (
+            <BotaoAcessoApp mensalistaId={mensalista.mensalistaId} onToast={onToast} />
           )}
           <Button type="button" variant="secondary" onClick={() => onEditar(mensalista)}>
             Editar

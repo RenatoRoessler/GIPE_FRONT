@@ -146,3 +146,17 @@ export async function listAllMensalistas({
     truncado: primeira.totalPages > maxPaginas,
   };
 }
+
+// Manda por e-mail o link de criar a senha (ou o aviso de que o contrato já está no app). Exige contrato aceito.
+export async function enviarAcessoApp(id: number): Promise<{ email: string; possuiConta: boolean }> {
+  const { data } = await api.post<{ email?: string; possuiConta?: boolean }>(`/Mensalista/${id}/acesso/enviar`);
+  return { email: data?.email ?? "", possuiConta: data?.possuiConta === true };
+}
+
+export type DocumentoJaUsado = { mensalistas: { mensalistaId: number; nome: string }[]; possuiAcessoApp: boolean };
+
+// Mensalistas desta empresa com o mesmo CPF/CNPJ. [A CONFIRMAR] o nome do campo da lista.
+export async function consultarDocumento(documento: string): Promise<DocumentoJaUsado> {
+  const { data } = await api.get<Partial<DocumentoJaUsado>>(`/Mensalista/documento/${normalizeDocumento(documento)}`);
+  return { mensalistas: data?.mensalistas ?? [], possuiAcessoApp: data?.possuiAcessoApp === true };
+}

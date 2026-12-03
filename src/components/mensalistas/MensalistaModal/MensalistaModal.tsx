@@ -28,6 +28,7 @@ import { SituacaoMensalista } from "../SituacaoMensalista";
 import { derivarSituacao, precisaDoContrato } from "../situacao";
 import { useContratoMensalista } from "../useContratosMensalistas";
 import { MENSALISTAS_QUERY_KEY, useTiposMensalidade } from "../useTiposMensalidade";
+import { AvisoDocumento } from "./AvisoDocumento";
 import { ajustarCategorias, EMPTY_MENSALISTA_VALUES, novoCondutor } from "./mensalistaForm";
 import { FieldRow, Form, Note } from "./MensalistaModal.styles";
 import { mapMensalistaServerError } from "./serverErrors";
@@ -313,6 +314,8 @@ export function MensalistaModal({ mensalista, onClose, onSuccess, onGoToTipos }:
             )}
           </form.AppField>
         </FieldRow>
+
+        {!isEdit && <AvisoDocumento documento={values.documento} juridica={isJuridica} />}
 
         <form.AppField name="diaVencimento">
           {(field) => (
