@@ -30,7 +30,6 @@ export const AVISO_ESTIMATIVA = "Estimativa. O valor real é calculado no moment
 export const ANUNCIO_DEBOUNCE_MS = 400;
 export const PERMANENCIA_MAXIMA = 900;
 const PERMANENCIA_INICIAL = 150;
-const PASSO = 5;
 
 // "Todas" não é uma categoria de veículo: o usuário escolhe uma categoria real para simular.
 const CATEGORIAS = TIPO_CATEGORIA_OPTIONS.filter((option) => option.value !== TIPO_CATEGORIA.Todas);
@@ -118,7 +117,7 @@ export function SimuladorCobranca({ preco, valor, onChange }: SimuladorCobrancaP
               aria-label="Permanência em minutos, controle deslizante"
               min={0}
               max={PERMANENCIA_MAXIMA}
-              step={PASSO}
+              step={1}
               value={minutos}
               onChange={(event) => setMinutos(limitar(Number(event.target.value)))}
             />

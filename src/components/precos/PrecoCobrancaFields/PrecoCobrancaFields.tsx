@@ -83,7 +83,7 @@ export const PrecoCobrancaFields = withForm({
                     label="Tolerância de entrada"
                     min={0}
                     max={MAX_TOLERANCIA}
-                    step={5}
+                    step={1}
                     format={formatMinutos}
                     disabled={disabled}
                   />
@@ -98,7 +98,7 @@ export const PrecoCobrancaFields = withForm({
                     label="Tolerância de alteração de faixa"
                     min={0}
                     max={MAX_TOLERANCIA}
-                    step={5}
+                    step={1}
                     format={formatMinutos}
                     disabled={disabled}
                   />
