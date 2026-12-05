@@ -97,8 +97,8 @@ describe("PrecoSecoes", () => {
     const item = cabecalho("Quanto cobra");
     expect(screen.getAllByText("Alterado")).toHaveLength(1);
     expect(within(item).getByText("R$ 100,00")).toBeInTheDocument();
-    expect(within(item).getByText("R$ 105,00")).toBeInTheDocument();
-    expect(item).toHaveTextContent("Valor da diária: R$ 100,00 → R$ 105,00");
+    expect(within(item).getByText("R$ 101,00")).toBeInTheDocument();
+    expect(item).toHaveTextContent("Valor da diária: R$ 100,00 → R$ 101,00");
   });
 
   it("marca as seções: número quando pendente, ✓ quando pronta", () => {

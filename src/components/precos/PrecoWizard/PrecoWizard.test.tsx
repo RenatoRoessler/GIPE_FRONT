@@ -205,10 +205,10 @@ describe("PrecoWizard: edição", () => {
     await abrirSecao(user, "Quanto cobra");
     await user.click(screen.getByRole("button", { name: "Aumentar valor da diária" }));
 
-    expect(cabecalho("Quanto cobra")).toHaveTextContent("Valor da diária: R$ 35,00 → R$ 40,00");
+    expect(cabecalho("Quanto cobra")).toHaveTextContent("Valor da diária: R$ 35,00 → R$ 36,00");
     await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(updatePreco).toHaveBeenCalledTimes(1));
-    expect(updatePreco).toHaveBeenCalledWith(7, expect.objectContaining({ info: expect.objectContaining({ valorDiaria: "40,00" }) }));
+    expect(updatePreco).toHaveBeenCalledWith(7, expect.objectContaining({ info: expect.objectContaining({ valorDiaria: "36,00" }) }));
   });
 
   it("salvar com pendência em outra seção abre a primeira com problema e mostra o que falta", async () => {
@@ -559,7 +559,7 @@ describe("PrecoWizard: cadastro", () => {
     await user.click(screen.getByRole("button", { name: "Aumentar valor da diária" }));
     expect(screen.getByRole("spinbutton", { name: "Valor da diária" })).toHaveAttribute("aria-valuenow", "0");
     await user.click(screen.getByRole("button", { name: "Aumentar valor da diária" }));
-    expect(screen.getByRole("spinbutton", { name: "Valor da diária" })).toHaveAttribute("aria-valuenow", "5");
+    expect(screen.getByRole("spinbutton", { name: "Valor da diária" })).toHaveAttribute("aria-valuenow", "1");
     expect(status()).toHaveTextContent("Faltam: Informe o valor adicional");
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
 

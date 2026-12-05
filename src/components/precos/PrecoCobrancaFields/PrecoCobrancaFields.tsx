@@ -48,7 +48,7 @@ export const PrecoCobrancaFields = withForm({
                     label="Valor da diária"
                     min={0}
                     max={MAX_VALOR}
-                    step={5}
+                    step={1}
                     decimals={2}
                     disabled={disabled}
                   />
@@ -62,7 +62,7 @@ export const PrecoCobrancaFields = withForm({
                     label="Valor adicional da diária"
                     min={0}
                     max={MAX_VALOR}
-                    step={5}
+                    step={1}
                     decimals={2}
                     disabled={disabled}
                   />
