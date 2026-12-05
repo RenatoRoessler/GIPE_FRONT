@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.536",
+      "type": "fix",
+      "scope": "precos",
+      "title": "ajusta as tolerâncias e o simulador de 1 em 1 minuto",
+      "description": "A tolerância de entrada, a tolerância de alteração de faixa e a permanência\ndo simulador de cobrança andavam de 5 em 5 minutos. Agora aceitam o ajuste\nde 1 em 1.",
+      "date": "2026-12-05T17:52:32-03:00"
+    },
+    {
       "version": "1.0.533",
       "type": "feat",
       "scope": "configuracoes",
