@@ -2,6 +2,22 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.533",
+      "type": "feat",
+      "scope": "configuracoes",
+      "title": "conecta o Mercado Pago para receber pagamento online",
+      "description": "Em Configurações, o administrador conecta a conta do Mercado Pago para o\ncliente pagar pelo ticket digital. Ao conectar, o recebimento digital é\nligado; também é possível desconectar a conta, com confirmação.",
+      "date": "2026-12-05T16:57:11-03:00"
+    },
+    {
+      "version": "1.0.532",
+      "type": "fix",
+      "scope": "configuracoes",
+      "title": "mantém a gorjeta digital ao salvar as configurações",
+      "description": "Salvar as Configurações podia desligar a gorjeta digital, porque a opção\nnão era enviada junto com as demais. Agora o valor gravado é preservado.",
+      "date": "2026-12-05T16:57:11-03:00"
+    },
+    {
       "version": "1.0.530",
       "type": "fix",
       "scope": "precos",
