@@ -10,7 +10,7 @@ vi.mock("@/lib/api/services/configuracao", () => servico);
 
 import { ConfiguracaoEntradaForm } from "./ConfiguracaoEntradaForm";
 
-const PADRAO: Configuracao = { modelo: true, cor: true, prisma: false, servicos: false, recebimentoDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
+const PADRAO: Configuracao = { modelo: true, cor: true, prisma: false, servicos: false, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };
 
 function renderizar(initial: Configuracao = PADRAO, podeEditar = true) {
   return renderWithProviders(<ConfiguracaoEntradaForm initial={initial} podeEditar={podeEditar} />);
@@ -58,12 +58,12 @@ describe("ConfiguracaoEntradaForm", () => {
 
   it("salva preservando as opções que a tela não edita (serviços e câmera direta)", async () => {
     servico.updateConfiguracao.mockResolvedValue(undefined);
-    renderizar({ ...PADRAO, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false });
+    renderizar({ ...PADRAO, servicos: true, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: false });
     await userEvent.click(chave("Cor obrigatória"));
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() =>
-      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: false, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false }),
+      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: false, prisma: false, servicos: true, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: false }),
     );
   });
 
@@ -81,7 +81,7 @@ describe("ConfiguracaoEntradaForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() =>
-      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: true, entradaDiretoCamera: false }),
+      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: true, gorjetaDigital: false, entradaDiretoCamera: false }),
     );
   });
 
@@ -108,7 +108,7 @@ describe("ConfiguracaoEntradaForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() =>
-      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false }),
+      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: false }),
     );
   });
 
@@ -128,7 +128,7 @@ describe("ConfiguracaoEntradaForm", () => {
     await userEvent.click(chave("Prisma obrigatório"));
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-    await waitFor(() => expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: true, servicos: false, recebimentoDigital: false, entradaDiretoCamera: true }));
+    await waitFor(() => expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: true, servicos: false, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: true }));
     expect(await screen.findByText("Configuração salva.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
     expect(chave("Prisma obrigatório")).toHaveAttribute("aria-checked", "true");

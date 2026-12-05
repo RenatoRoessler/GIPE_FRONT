@@ -9,7 +9,7 @@ describe("fromConfiguracaoResponse", () => {
         cor: false,
         prisma: true,
         servicos: true,
-        recebimentoDigital: true,
+        recebimentoDigital: true, gorjetaDigital: false,
         entradaDiretoCamera: false,
         usuarioIdAlteracao: 48,
         dataAlteracao: "2026-11-08T16:36:03.122308",
@@ -19,7 +19,7 @@ describe("fromConfiguracaoResponse", () => {
       cor: false,
       prisma: true,
       servicos: true,
-      recebimentoDigital: true,
+      recebimentoDigital: true, gorjetaDigital: false,
       entradaDiretoCamera: false,
       alteradoPorId: 48,
       alteradoEm: "2026-11-08T16:36:03.122308",
@@ -37,7 +37,7 @@ describe("fromConfiguracaoResponse", () => {
       cor: true,
       prisma: false,
       servicos: false,
-      recebimentoDigital: false,
+      recebimentoDigital: false, gorjetaDigital: false,
       entradaDiretoCamera: true,
       alteradoPorId: null,
       alteradoEm: null,
@@ -62,7 +62,7 @@ describe("fromConfiguracaoResponse", () => {
 
 describe("toConfiguracaoPayload", () => {
   it("envia os seis campos, sem a auditoria", () => {
-    const valores = { modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: true, entradaDiretoCamera: false, alteradoPorId: 1 } as never;
-    expect(toConfiguracaoPayload(valores)).toEqual({ modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: true, entradaDiretoCamera: false });
+    const valores = { modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: true, gorjetaDigital: false, entradaDiretoCamera: false, alteradoPorId: 1 } as never;
+    expect(toConfiguracaoPayload(valores)).toEqual({ modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: true, gorjetaDigital: false, entradaDiretoCamera: false });
   });
 });

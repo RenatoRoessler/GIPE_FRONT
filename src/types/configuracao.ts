@@ -12,6 +12,8 @@ export interface ConfiguracaoOpcoes {
   servicos: boolean;
   // Recebimento digital: com true o cliente pode pagar por Pix pelo comprovante (exige a conta de recebimento conectada).
   recebimentoDigital: boolean;
+  // O cliente pode dar gorjeta ao operador pelo recibo. Sem tela ainda: só é preservada.
+  gorjetaDigital: boolean;
   // A entrada do pátio abre direto a câmera.
   entradaDiretoCamera: boolean;
 }
@@ -27,4 +29,4 @@ export interface Configuracao extends ConfiguracaoCompleta {
 // Empresa sem configuração gravada: modelo e cor obrigatórios, prisma opcional.
 export const CONFIGURACAO_PADRAO: ConfiguracaoValues = { modelo: true, cor: true, prisma: false };
 
-export const OPCOES_PADRAO: ConfiguracaoOpcoes = { servicos: false, recebimentoDigital: false, entradaDiretoCamera: true };
+export const OPCOES_PADRAO: ConfiguracaoOpcoes = { servicos: false, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: true };

@@ -11,11 +11,11 @@ describe("serviço de configuração da empresa", () => {
 
   it("getConfiguracao lê GET /Configuracao", async () => {
     vi.mocked(api.get).mockResolvedValue({
-      data: { configuracaoId: 1, modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false, usuarioIdAlteracao: 48, dataAlteracao: "2026-11-08T16:36:03" },
+      data: { configuracaoId: 1, modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: false, usuarioIdAlteracao: 48, dataAlteracao: "2026-11-08T16:36:03" },
     });
     const configuracao = await getConfiguracao();
     expect(api.get).toHaveBeenCalledWith("/Configuracao");
-    expect(configuracao).toEqual({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false, alteradoPorId: 48, alteradoEm: "2026-11-08T16:36:03" });
+    expect(configuracao).toEqual({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: false, alteradoPorId: 48, alteradoEm: "2026-11-08T16:36:03" });
   });
 
   it("getConfiguracao propaga o ApiError", async () => {
@@ -25,7 +25,7 @@ describe("serviço de configuração da empresa", () => {
 
   it("updateConfiguracao envia os cinco campos no PUT", async () => {
     vi.mocked(api.put).mockResolvedValue({});
-    await updateConfiguracao({ modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false });
-    expect(api.put).toHaveBeenCalledWith("/Configuracao", { modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: false, entradaDiretoCamera: false });
+    await updateConfiguracao({ modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: false });
+    expect(api.put).toHaveBeenCalledWith("/Configuracao", { modelo: true, cor: false, prisma: true, servicos: true, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: false });
   });
 });

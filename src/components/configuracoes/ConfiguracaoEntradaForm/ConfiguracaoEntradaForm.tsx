@@ -57,7 +57,7 @@ export function ConfiguracaoEntradaForm({ initial, podeEditar }: ConfiguracaoEnt
     defaultValues: gravada,
     onSubmit: async ({ value }) => {
       // O PUT leva a configuração inteira: o que esta tela não edita segue como está.
-      await salvar.mutateAsync({ ...value, entradaDiretoCamera: initial.entradaDiretoCamera }).then(
+      await salvar.mutateAsync({ ...value, gorjetaDigital: initial.gorjetaDigital, entradaDiretoCamera: initial.entradaDiretoCamera }).then(
         () => {
           setGravada(value);
           form.reset(value);
