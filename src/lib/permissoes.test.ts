@@ -23,6 +23,7 @@ const PERMITIDOS: Record<Area, PerfilUsuario[]> = {
   [AREA.Financeiro]: [Administrador, Gerente, Financeiro],
   [AREA.Empresa]: [Administrador],
   [AREA.Configuracoes]: [Administrador, Gerente],
+  [AREA.Recebimento]: [Administrador],
   [AREA.Usuarios]: [Administrador],
   [AREA.QuadroChaves]: [Administrador, Gerente],
   [AREA.Carimbo]: [AdministradorConveniada, GerenteConveniada, UsuarioConveniada],

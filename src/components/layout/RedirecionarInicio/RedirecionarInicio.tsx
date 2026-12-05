@@ -12,7 +12,10 @@ export function RedirecionarInicio() {
   const { user, isLoading } = useCurrentUser();
 
   useEffect(() => {
-    if (!isLoading) router.replace(telaInicial(user?.perfil));
+    if (isLoading) return;
+    // A API devolve a autorização da conta de recebimento na raiz do front: o resultado é mostrado em Configurações.
+    const { search } = window.location;
+    router.replace(new URLSearchParams(search).has("recebimento") ? `/configuracoes${search}` : telaInicial(user?.perfil));
   }, [isLoading, user?.perfil, router]);
 
   return null;

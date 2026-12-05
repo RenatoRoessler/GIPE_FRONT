@@ -1,7 +1,7 @@
 "use client";
 
 import { useStore } from "@tanstack/react-form";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatDateTime } from "@/components/caixa/format";
 import { useAppForm } from "@/components/form";
 import { Button } from "@/components/ui/Button";
@@ -69,6 +69,18 @@ export function ConfiguracaoEntradaForm({ initial, podeEditar }: ConfiguracaoEnt
       );
     },
   });
+
+  // Conectar a conta de recebimento liga o recebimento digital fora deste formulário: sem refletir aqui, o próximo
+  // Salvar o desligaria. As outras marcações ainda não salvas são mantidas.
+  const { recebimentoDigital } = initial;
+  const [recebimentoAnterior, setRecebimentoAnterior] = useState(recebimentoDigital);
+  if (recebimentoAnterior !== recebimentoDigital) {
+    setRecebimentoAnterior(recebimentoDigital);
+    setGravada({ ...gravada, recebimentoDigital });
+  }
+  useEffect(() => {
+    form.setFieldValue("recebimentoDigital", recebimentoDigital);
+  }, [recebimentoDigital, form]);
 
   const valores = useStore(form.store, (state) => state.values);
   const alterado = [...OPCOES, OPCAO_SERVICOS, OPCAO_RECEBIMENTO_DIGITAL].some(({ campo }) => valores[campo] !== gravada[campo]);

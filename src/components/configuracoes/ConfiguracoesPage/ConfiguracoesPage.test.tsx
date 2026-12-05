@@ -9,6 +9,8 @@ vi.mock("@/lib/api/services/configuracao", () => servico);
 const sessao = vi.hoisted(() => ({ atual: { user: { name: "Ana", perfil: 1 }, isLoading: false } }));
 vi.mock("@/contexts/CurrentUserContext", () => ({ useCurrentUser: () => sessao.atual }));
 
+vi.mock("@/components/configuracoes/RecebimentoOnline", () => ({ RecebimentoOnline: () => null }));
+
 import { ConfiguracoesPage } from "./ConfiguracoesPage";
 
 const GRAVADA = { modelo: true, cor: true, prisma: false, servicos: false, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };

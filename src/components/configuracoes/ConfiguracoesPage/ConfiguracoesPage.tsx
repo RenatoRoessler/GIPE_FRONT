@@ -1,6 +1,8 @@
 "use client";
 
+import { Suspense } from "react";
 import { ConfiguracaoEntradaForm } from "@/components/configuracoes/ConfiguracaoEntradaForm";
+import { RecebimentoOnline } from "@/components/configuracoes/RecebimentoOnline";
 import { useConfiguracao } from "@/components/configuracoes/useConfiguracao";
 import { ErroSemPermissao } from "@/components/layout/ErroSemPermissao";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +18,7 @@ const LINHAS_DO_ESQUELETO = 3;
 
 export function ConfiguracoesPage() {
   const podeEditar = useCan(AREA.Configuracoes);
+  const podeConectar = useCan(AREA.Recebimento);
   const { configuracao, carregada, carregando, erro, refetch, isFetching } = useConfiguracao();
 
   return (
@@ -45,6 +48,13 @@ export function ConfiguracoesPage() {
             Tentar novamente
           </Button>
         </StatusRow>
+      )}
+
+      {podeConectar && (
+        // useSearchParams (retorno da autorização) exige Suspense.
+        <Suspense fallback={null}>
+          <RecebimentoOnline />
+        </Suspense>
       )}
     </Page>
   );

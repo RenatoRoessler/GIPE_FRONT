@@ -20,6 +20,7 @@ export const AREA = {
   Empresa: "empresa",
   // Regras da empresa para o dia a dia, como os dados obrigatórios na entrada de veículos.
   Configuracoes: "configuracoes",
+  Recebimento: "recebimento",
   Usuarios: "usuarios",
   // Cadastro dos quadros de chaves do pátio; escolher o gancho na entrada de veículos faz parte do pátio.
   QuadroChaves: "quadros-chaves",
@@ -65,6 +66,7 @@ export const PERMISSOES_PADRAO: Record<Area, readonly PerfilUsuario[]> = {
   [AREA.Financeiro]: [Administrador, Gerente, Financeiro],
   [AREA.Empresa]: [Administrador],
   [AREA.Configuracoes]: [Administrador, Gerente],
+  [AREA.Recebimento]: [Administrador],
   [AREA.Usuarios]: [Administrador],
   [AREA.QuadroChaves]: [Administrador, Gerente],
   [AREA.Carimbo]: [AdministradorConveniada, GerenteConveniada, UsuarioConveniada],
