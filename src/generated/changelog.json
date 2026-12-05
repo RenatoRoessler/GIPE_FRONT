@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.528",
+      "type": "feat",
+      "scope": "precos",
+      "title": "ajusta o valor da diária de 5 em 5 reais",
+      "description": "Os botões − e + do valor da diária e do valor adicional da diária\npassam a aumentar e diminuir R$ 5 por toque.",
+      "date": "2026-12-05T15:06:11-03:00"
+    },
+    {
       "version": "1.0.526",
       "type": "feat",
       "scope": "login",
