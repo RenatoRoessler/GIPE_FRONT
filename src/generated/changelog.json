@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.538",
+      "type": "feat",
+      "scope": "implantacao",
+      "title": "adiciona o primeiro acesso guiado do estacionamento",
+      "description": "Cria a rota /implantacao, fora do menu e do tour, com os passos de regras, tabela de preços e recebimento online. Quem entra como Administrador e ainda não tem tabela de preços é levado para lá automaticamente.\n\nO passo de preços sempre mostra o formulário, inclusive para quem já tem tabela: nesse caso aparece um aviso com o botão \"Já tenho tabela, continuar\", e salvar cria uma nova tabela sem substituir a existente.\n\nO recebimento online e a página de configurações passam a aceitar o retorno da conexão com o Mercado Pago no primeiro acesso, em vez de sempre voltar para Configurações. Inclui a nova área de permissão Implantação e a spec onboarding-estacionamento.",
+      "date": "2026-12-07T18:48:12-03:00"
+    },
+    {
       "version": "1.0.536",
       "type": "fix",
       "scope": "precos",
