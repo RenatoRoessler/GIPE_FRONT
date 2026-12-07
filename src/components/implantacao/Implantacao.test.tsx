@@ -11,10 +11,13 @@ const precos = vi.hoisted(() => ({ listPrecos: vi.fn(), createPreco: vi.fn() }))
 vi.mock("@/lib/api/services/preco", () => precos);
 const navegacao = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegacao, useSearchParams: () => new URLSearchParams() }));
+const onboarding = vi.hoisted(() => ({ getOnboarding: vi.fn(), marcarOnboardingVisualizado: vi.fn(), concluirImplantacao: vi.fn() }));
+vi.mock("@/lib/api/services/onboarding", () => onboarding);
 const sessao = vi.hoisted(() => ({ atual: { user: { perfil: 1 } } }));
 vi.mock("@/contexts/CurrentUserContext", () => ({ useCurrentUser: () => sessao.atual }));
 
 import { ImplantacaoGate } from "./ImplantacaoGate";
+import { PassoPagamento } from "./PassoPagamento";
 import { PassoPrecos } from "./PassoPrecos";
 import { PassoRegras } from "./PassoRegras";
 
@@ -27,27 +30,47 @@ beforeEach(() => {
   sessao.atual = { user: { perfil: 1 } };
   precos.listPrecos.mockResolvedValue(pagina([]));
   precos.createPreco.mockResolvedValue(undefined);
+  onboarding.getOnboarding.mockResolvedValue({ visualizado: true, dataVisualizacao: null, implantacao: true });
+  onboarding.concluirImplantacao.mockResolvedValue(undefined);
   configuracao.getConfiguracao.mockResolvedValue(GRAVADA);
   configuracao.updateConfiguracao.mockResolvedValue(undefined);
 });
 
 describe("ImplantacaoGate", () => {
-  it("leva o Administrador sem tabela ao primeiro acesso", async () => {
+  it("leva o Administrador ao primeiro acesso quando o back marca implantacao", async () => {
     renderWithProviders(<ImplantacaoGate />);
     await waitFor(() => expect(navegacao.replace).toHaveBeenCalledWith("/implantacao"));
   });
 
-  it("não redireciona quem já tem tabela", async () => {
-    precos.listPrecos.mockResolvedValue(pagina([{}]));
+  it("não redireciona quando implantacao está desligada", async () => {
+    onboarding.getOnboarding.mockResolvedValue({ visualizado: true, dataVisualizacao: null, implantacao: false });
     renderWithProviders(<ImplantacaoGate />);
-    await waitFor(() => expect(precos.listPrecos).toHaveBeenCalled());
+    await waitFor(() => expect(onboarding.getOnboarding).toHaveBeenCalled());
     expect(navegacao.replace).not.toHaveBeenCalled();
   });
 
-  it("não consulta para outros perfis", () => {
+  it("não redireciona outros perfis", async () => {
     sessao.atual = { user: { perfil: 2 } };
     renderWithProviders(<ImplantacaoGate />);
-    expect(precos.listPrecos).not.toHaveBeenCalled();
+    await waitFor(() => expect(onboarding.getOnboarding).toHaveBeenCalled());
+    expect(navegacao.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("PassoPagamento", () => {
+  it("desliga implantacao no back ao concluir", async () => {
+    renderWithProviders(<PassoPagamento />);
+    await userEvent.click(await screen.findByRole("button", { name: "Pular e abrir o pátio" }));
+    await waitFor(() => expect(onboarding.concluirImplantacao).toHaveBeenCalled());
+    expect(await screen.findByRole("button", { name: "Ir para o pátio" })).toBeInTheDocument();
+  });
+
+  it("mantém o fluxo aberto quando a chamada falha", async () => {
+    onboarding.concluirImplantacao.mockRejectedValue(new ApiError("server"));
+    renderWithProviders(<PassoPagamento />);
+    await userEvent.click(await screen.findByRole("button", { name: "Pular e abrir o pátio" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ir para o pátio" })).not.toBeInTheDocument();
   });
 });
 

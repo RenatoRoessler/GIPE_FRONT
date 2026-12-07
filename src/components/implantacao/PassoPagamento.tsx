@@ -5,6 +5,7 @@ import { useState } from "react";
 import { RecebimentoOnline } from "@/components/configuracoes/RecebimentoOnline";
 import { useConfiguracao, useSalvarConfiguracao } from "@/components/configuracoes/useConfiguracao";
 import { useConexao } from "@/components/configuracoes/useRecebimento";
+import { useConcluirImplantacao } from "@/components/onboarding/useOnboarding";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { Link } from "@/components/ui/Link";
@@ -20,12 +21,18 @@ export function PassoPagamento() {
   const conectada = useConexao().data?.conectado === true;
   const { configuracao, carregada } = useConfiguracao();
   const salvar = useSalvarConfiguracao();
+  const finalizar = useConcluirImplantacao();
   const [concluido, setConcluido] = useState(false);
 
+  // O back só desliga a implantação se a chamada der certo; falhando, o fluxo continua aberto para tentar de novo.
   function concluir() {
-    marcarConexaoDaImplantacao(false);
-    adiarImplantacao();
-    setConcluido(true);
+    finalizar.mutate(undefined, {
+      onSuccess: () => {
+        marcarConexaoDaImplantacao(false);
+        adiarImplantacao();
+        setConcluido(true);
+      },
+    });
   }
 
   return (
@@ -62,8 +69,9 @@ export function PassoPagamento() {
             <Text>Pátio aberto. Já dá para registrar a primeira entrada.</Text>
           </Cartao>
         )}
-        <Button type="button" onClick={concluido ? () => router.push("/patio") : concluir}>
-          {concluido ? "Ir para o pátio" : conectada ? "Concluir e abrir o pátio" : "Pular e abrir o pátio"}
+        {finalizar.isError && <ErrorBanner role="alert">{finalizar.error.message}</ErrorBanner>}
+        <Button type="button" disabled={finalizar.isPending} onClick={concluido ? () => router.push("/patio") : concluir}>
+          {concluido ? "Ir para o pátio" : finalizar.isPending ? "Concluindo…" : conectada ? "Concluir e abrir o pátio" : "Pular e abrir o pátio"}
         </Button>
         <Text variant="muted">
           {conectada ? "Conta conectada." : "Sem isso, o caixa recebe só no balcão. Dá para conectar depois em Mais › Configurações."}

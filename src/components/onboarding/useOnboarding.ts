@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "@/contexts/CurrentUserContext";
-import { getOnboarding, marcarOnboardingVisualizado } from "@/lib/api/services/onboarding";
+import { concluirImplantacao, getOnboarding, marcarOnboardingVisualizado } from "@/lib/api/services/onboarding";
 import type { Onboarding } from "@/types/onboarding";
 
 export const ONBOARDING_QUERY_KEY = ["onboarding"] as const;
@@ -26,7 +26,28 @@ export function useMarcarVisualizado() {
   return useMutation({
     mutationFn: marcarOnboardingVisualizado,
     onSuccess: () => {
-      queryClient.setQueryData<Onboarding>(ONBOARDING_QUERY_KEY, { visualizado: true, dataVisualizacao: new Date().toISOString() });
+      queryClient.setQueryData<Onboarding>(ONBOARDING_QUERY_KEY, (atual) => ({
+        implantacao: false,
+        ...atual,
+        visualizado: true,
+        dataVisualizacao: new Date().toISOString(),
+      }));
+    },
+  });
+}
+
+// Desliga a implantação no back e no cache, para o redirecionamento não trazer o fluxo de volta.
+export function useConcluirImplantacao() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: concluirImplantacao,
+    onSuccess: () => {
+      queryClient.setQueryData<Onboarding>(ONBOARDING_QUERY_KEY, (atual) => ({
+        visualizado: false,
+        dataVisualizacao: null,
+        ...atual,
+        implantacao: false,
+      }));
     },
   });
 }
