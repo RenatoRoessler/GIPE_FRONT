@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.540",
+      "type": "feat",
+      "scope": "implantacao",
+      "title": "abre o primeiro acesso pelo campo implantacao do onboarding",
+      "description": "O primeiro acesso guiado passa a abrir quando o back marca implantacao como verdadeiro no onboarding, no lugar da regra antiga de não ter tabela de preços. Ao concluir o último passo, o sistema desliga o campo no back, e o fluxo não volta a abrir nos próximos acessos. Se a conclusão falhar, o erro aparece e o fluxo continua aberto para tentar de novo.",
+      "date": "2026-12-07T19:11:11-03:00"
+    },
+    {
       "version": "1.0.538",
       "type": "feat",
       "scope": "implantacao",
