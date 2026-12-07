@@ -17,7 +17,14 @@ import { Cartao, Icone, Provedor, Secao } from "./RecebimentoOnline.styles";
 
 const ERRO_NA_AUTORIZACAO = "Não foi possível conectar o Mercado Pago. Tente novamente.";
 
-export function RecebimentoOnline() {
+export interface RecebimentoOnlineProps {
+  // Quem já tem título e apoio próprios (primeiro acesso) esconde os da seção.
+  semCabecalho?: boolean;
+  rotaDeRetorno?: string;
+  aoConectar?: () => void;
+}
+
+export function RecebimentoOnline({ semCabecalho = false, rotaDeRetorno = "/configuracoes", aoConectar }: RecebimentoOnlineProps) {
   const router = useRouter();
   const parametros = useSearchParams();
   // O resultado da autorização é lido uma vez; o endereço é limpo para recarregar não repetir o aviso.
@@ -31,8 +38,8 @@ export function RecebimentoOnline() {
   const jaLigou = useRef(false);
 
   useEffect(() => {
-    if (retorno) router.replace("/configuracoes", { scroll: false });
-  }, [retorno, router]);
+    if (retorno) router.replace(rotaDeRetorno, { scroll: false });
+  }, [retorno, rotaDeRetorno, router]);
 
   // O parâmetro sozinho não prova a conexão: só vale com a confirmação da API.
   const confirmada = retorno === "conectado" && conexao.isFetchedAfterMount && conexao.data?.conectado === true;
@@ -63,11 +70,15 @@ export function RecebimentoOnline() {
   const abrindo = iniciar.isPending || iniciar.isSuccess;
 
   return (
-    <Secao aria-labelledby="recebimento-online">
-      <Text variant="heading" as="h2" id="recebimento-online">
-        Receber pagamento online
-      </Text>
-      <Text variant="muted">O cliente paga Pix ou cartão pelo ticket digital e o dinheiro cai direto na sua conta. Escolha uma.</Text>
+    <Secao aria-label="Receber pagamento online">
+      {!semCabecalho && (
+        <>
+          <Text variant="heading" as="h2">
+            Receber pagamento online
+          </Text>
+          <Text variant="muted">O cliente paga Pix ou cartão pelo ticket digital e o dinheiro cai direto na sua conta. Escolha uma.</Text>
+        </>
+      )}
 
       {dados ? (
         <Cartao>
@@ -98,6 +109,7 @@ export function RecebimentoOnline() {
           ) : (
             <Button type="button" variant="secondary" disabled={abrindo} onClick={() => {
               desconexao.reset();
+              aoConectar?.();
               iniciar.mutate(PROVEDOR.MercadoPago);
             }}>
               {abrindo ? "Abrindo o Mercado Pago…" : "Conectar Mercado Pago"}

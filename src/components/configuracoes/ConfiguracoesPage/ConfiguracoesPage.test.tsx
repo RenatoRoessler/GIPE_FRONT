@@ -11,6 +11,8 @@ vi.mock("@/contexts/CurrentUserContext", () => ({ useCurrentUser: () => sessao.a
 
 vi.mock("@/components/configuracoes/RecebimentoOnline", () => ({ RecebimentoOnline: () => null }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+
 import { ConfiguracoesPage } from "./ConfiguracoesPage";
 
 const GRAVADA = { modelo: true, cor: true, prisma: false, servicos: false, recebimentoDigital: false, gorjetaDigital: false, entradaDiretoCamera: true, alteradoPorId: null, alteradoEm: null };

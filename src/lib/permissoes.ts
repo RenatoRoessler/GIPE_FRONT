@@ -21,6 +21,8 @@ export const AREA = {
   // Regras da empresa para o dia a dia, como os dados obrigatórios na entrada de veículos.
   Configuracoes: "configuracoes",
   Recebimento: "recebimento",
+  // Primeiro acesso guiado do estacionamento.
+  Implantacao: "implantacao",
   Usuarios: "usuarios",
   // Cadastro dos quadros de chaves do pátio; escolher o gancho na entrada de veículos faz parte do pátio.
   QuadroChaves: "quadros-chaves",
@@ -67,6 +69,7 @@ export const PERMISSOES_PADRAO: Record<Area, readonly PerfilUsuario[]> = {
   [AREA.Empresa]: [Administrador],
   [AREA.Configuracoes]: [Administrador, Gerente],
   [AREA.Recebimento]: [Administrador],
+  [AREA.Implantacao]: [Administrador],
   [AREA.Usuarios]: [Administrador],
   [AREA.QuadroChaves]: [Administrador, Gerente],
   [AREA.Carimbo]: [AdministradorConveniada, GerenteConveniada, UsuarioConveniada],
@@ -90,6 +93,7 @@ export function podeAcessar(perfil: PerfilUsuario | null | undefined, area: Area
 // Prefixos de rota que pertencem a uma área. Rota fora da lista não é restrita por área.
 const AREA_POR_ROTA: readonly (readonly [string, Area])[] = [
   ["/dashboard", AREA.Inicio],
+  ["/implantacao", AREA.Implantacao],
   ["/patio", AREA.Patio],
   ["/conferencia-patio", AREA.Patio],
   ["/caixa", AREA.Caixa],

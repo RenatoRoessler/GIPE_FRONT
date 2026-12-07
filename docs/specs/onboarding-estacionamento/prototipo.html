@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Murel · Onboarding do estacionamento</title>
+<!--
+  Protótipo do onboarding (primeiro acesso do estacionamento).
+  4 telas, navegação por hash: #inicio, #regras, #precos, #pagamento.
+  Cores, fontes e raios seguem o design system Murel (tema Noite).
+  Os valores de preço e tolerância são só exemplos para o simulador.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --asfalto:#0e1729; --faixa:#ffc20e; --on-faixa:#0e1729;
+  --fundo:#0e1729; --superficie:#16223a; --superficie-alta:#22304b;
+  --linha:#3a4c6b; --borda-controle:#6b80a4;
+  --texto:#f4f1e8; --texto-suave:#9aa3b5;
+  --confirmado:#3ccb7f; --foco:#ffc20e;
+  --raio-sm:10px; --raio-md:14px; --raio-lg:18px; --raio-pill:999px;
+  --sans:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:var(--sans)}
+a{color:var(--texto);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--foco);outline-offset:3px}
+
+.tela{max-width:430px;min-height:100vh;margin:0 auto;padding:16px 16px 20px;display:none;flex-direction:column;gap:14px}
+.tela.ativa{display:flex}
+.espaco{flex:1}
+
+/* Topo dos passos */
+.topo{display:flex;align-items:center;gap:8px}
+.voltar{width:44px;height:44px;margin-left:-10px;display:flex;align-items:center;justify-content:center}
+.passo{flex:1;font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--texto-suave)}
+.barra{width:96px;height:6px;border-radius:var(--raio-pill);background:var(--superficie-alta)}
+.barra>i{display:block;height:6px;border-radius:var(--raio-pill);background:var(--confirmado)}
+
+h1{margin:0;font-size:24px;line-height:30px;font-weight:800;letter-spacing:-.02em}
+.sub{margin:4px 0 0;font-size:13px;line-height:18px;color:var(--texto-suave)}
+.rotulo{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--texto-suave)}
+.legenda{font-size:12px;line-height:16px;color:var(--texto-suave)}
+.grupo{display:flex;flex-direction:column;gap:8px}
+
+/* Botões */
+.btn-principal{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:var(--raio-md);background:var(--faixa);color:var(--on-faixa);font-size:15px;font-weight:800}
+.btn-secundario{min-height:48px;border-radius:var(--raio-md);border:1.5px solid var(--borda-controle);background:transparent;color:var(--texto);font-size:14px;font-weight:800}
+.btn-link{min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--texto-suave);font-size:13px;font-weight:700;text-decoration:underline}
+
+/* Campos */
+.campo{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-radius:var(--raio-sm);border:1.5px solid var(--borda-controle);background:var(--fundo)}
+.campo span{font-family:var(--mono);font-size:13px;color:var(--texto-suave)}
+.campo input{width:100%;min-width:0;border:0;background:transparent;color:var(--texto);font-size:15px;font-weight:600;outline-offset:6px}
+.cartao{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:var(--raio-md);background:var(--superficie)}
+.cartao label{font-size:13px;font-weight:700;line-height:16px}
+.cartao label small{display:block;font-size:11px;font-weight:400;color:var(--texto-suave)}
+.grade2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grade3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+
+/* Chave liga/desliga */
+.opcao{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:var(--raio-md);background:var(--superficie);border:1.5px solid var(--superficie);text-align:left;color:var(--texto)}
+.opcao[aria-checked="true"]{border-color:var(--borda-controle)}
+.opcao .txt{flex:1;display:flex;flex-direction:column;gap:2px}
+.opcao .txt b{font-size:15px}
+.opcao .txt span{font-size:12px;line-height:16px;color:var(--texto-suave)}
+.chave{width:46px;height:28px;flex-shrink:0;border-radius:var(--raio-pill);padding:3px;display:flex;justify-content:flex-start;background:var(--superficie-alta);border:1.5px solid var(--borda-controle)}
+.chave::after{content:"";width:19px;height:19px;border-radius:var(--raio-pill);background:var(--texto-suave)}
+.opcao[aria-checked="true"] .chave{justify-content:flex-end;background:var(--confirmado);border-color:var(--confirmado)}
+.opcao[aria-checked="true"] .chave::after{background:var(--asfalto)}
+
+/* Tela inicial */
+.marca{display:flex;align-items:center;justify-content:space-between}
+.marca b{font-weight:800;font-size:26px;letter-spacing:-.05em}
+.titulo-inicio{font-size:28px;line-height:32px}
+.progresso-rot{display:flex;justify-content:space-between}
+.progresso{height:8px;border-radius:var(--raio-pill);background:var(--superficie-alta)}
+.progresso>i{display:block;height:8px;border-radius:var(--raio-pill);background:var(--confirmado)}
+.item{display:flex;gap:12px;align-items:center;padding:12px;border-radius:var(--raio-md);background:var(--superficie);border:1.5px solid var(--superficie)}
+.item.atual{border-color:var(--faixa)}
+.item .num{width:36px;height:36px;flex-shrink:0;border-radius:var(--raio-pill);background:var(--superficie-alta);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600}
+.item.atual .num{background:var(--faixa);color:var(--on-faixa)}
+.item.feito .num{background:rgba(60,203,127,.15)}
+.item .txt{flex:1;display:flex;flex-direction:column;gap:2px}
+.item .txt b{font-size:15px}
+.item .txt span{font-size:12px;line-height:16px;color:var(--texto-suave)}
+.etiqueta{font-size:11px;font-weight:700;padding:4px 8px;border-radius:var(--raio-pill);background:var(--superficie-alta);color:var(--texto-suave)}
+
+/* Preços */
+.faixas{display:flex;flex-direction:column;padding:4px 12px;border-radius:var(--raio-md);background:var(--superficie)}
+.faixa{display:flex;align-items:center;gap:8px;padding:6px 0}
+.faixa+.faixa{border-top:1px solid var(--linha)}
+.faixa label{font-size:14px;font-weight:600}
+.faixa .horas{width:auto;padding:0 8px}
+.faixa .horas input{width:28px;text-align:right}
+.faixa .valor input{width:62px;text-align:right}
+.remover{width:36px;height:44px;margin-right:-8px;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.add{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;border-top:1px dashed var(--linha);background:transparent;color:var(--texto);font-size:14px;font-weight:700}
+.simulador{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:var(--raio-md);background:var(--superficie-alta)}
+.sim-linha{display:flex;align-items:center;gap:10px}
+.sim-btn{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--borda-controle);background:transparent;color:var(--texto);font-size:22px}
+.sim-tempo{flex:1;text-align:center;display:flex;flex-direction:column}
+.sim-tempo b{font-family:var(--mono);font-size:22px;font-weight:600}
+.sim-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px dashed var(--linha)}
+.sim-total strong{font-size:28px;line-height:32px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Pagamento */
+.prov{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:var(--raio-md);background:var(--superficie);border:1.5px solid var(--superficie)}
+.prov.conectada{border-color:var(--confirmado)}
+.prov-topo{display:flex;align-items:center;gap:12px}
+.prov-icone{width:44px;height:44px;flex-shrink:0;border-radius:12px;background:var(--superficie-alta);display:flex;align-items:center;justify-content:center}
+.prov-ok{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px dashed var(--linha)}
+.prov-ok span{flex:1;font-size:13px;line-height:18px}
+.aviso-ok{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:var(--raio-md);background:rgba(60,203,127,.12);border:1.5px solid var(--confirmado);font-size:14px;line-height:20px}
+.nota{display:flex;gap:10px;font-size:12px;line-height:17px;color:var(--texto-suave)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. PRIMEIRO ACESSO ============ -->
+<section class="tela" id="inicio" aria-labelledby="t-inicio">
+  <div class="marca"><b>murel</b><span class="rotulo">PRIMEIRO ACESSO</span></div>
+  <div>
+    <h1 id="t-inicio" class="titulo-inicio">Vamos deixar seu pátio pronto</h1>
+    <p class="sub" style="font-size:15px;line-height:22px">Faltam 2 passos: regras do dia a dia e tabela de preços. Leva uns 5 minutos e tudo fica salvo se você sair.</p>
+  </div>
+  <div class="grupo">
+    <div class="rotulo progresso-rot"><span>PROGRESSO</span><span>1 DE 4</span></div>
+    <div class="progresso"><i style="width:25%"></i></div>
+  </div>
+  <div class="grupo">
+    <div class="item feito">
+      <div class="num"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3ccb7f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></div>
+      <div class="txt"><b>Cadastro do estacionamento</b><span>Dados, horário de funcionamento e formas de pagamento</span></div>
+      <span style="font-size:12px;font-weight:700;color:var(--confirmado)">Feito</span>
+    </div>
+    <a class="item atual" href="#regras">
+      <div class="num">2</div>
+      <div class="txt"><b>Regras do dia a dia</b><span>Dados pedidos na entrada e serviços</span></div>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9aa3b5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+    <a class="item" href="#precos">
+      <div class="num">3</div>
+      <div class="txt"><b>Tabela de preços</b><span>Faixas, diária e tolerâncias</span></div>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9aa3b5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+    <a class="item" href="#pagamento">
+      <div class="num">4</div>
+      <div class="txt"><b>Receber pagamento online</b><span>Conectar Mercado Pago ou PagBank</span></div>
+      <span class="etiqueta">Opcional</span>
+    </a>
+  </div>
+  <div class="espaco"></div>
+  <a class="btn-principal" href="#regras">Continuar: Regras do dia a dia</a>
+  <p class="legenda" style="margin:0;text-align:center">Precisa de ajuda? Fale com o suporte pelo WhatsApp.</p>
+</section>
+
+<!-- ============ 2. REGRAS DO DIA A DIA (= /configuracoes) ============ -->
+<section class="tela" id="regras" aria-labelledby="t-regras">
+  <div class="topo">
+    <a class="voltar" href="#inicio" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f1e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <span class="passo">PASSO 2 DE 4</span><div class="barra"><i style="width:50%"></i></div>
+  </div>
+  <div>
+    <h1 id="t-regras">Regras do dia a dia</h1>
+    <p class="sub">Já deixamos o mais comum ligado. Dá para mudar depois em Mais › Configurações.</p>
+  </div>
+  <div class="grupo">
+    <span class="rotulo">NA ENTRADA, O OPERADOR PEDE</span>
+    <button type="button" class="opcao" role="switch" aria-checked="true" data-campo="modeloObrigatorio"><span class="txt"><b>Modelo do carro</b><span>Ex.: Corolla</span></span><span class="chave"></span></button>
+    <button type="button" class="opcao" role="switch" aria-checked="true" data-campo="corObrigatoria"><span class="txt"><b>Cor do carro</b><span>Ex.: Prata</span></span><span class="chave"></span></button>
+    <button type="button" class="opcao" role="switch" aria-checked="false" data-campo="prismaObrigatorio"><span class="txt"><b>Número do prisma</b><span>De 1 a 999. Mensalista pode entrar sem ele.</span></span><span class="chave"></span></button>
+    <span class="legenda">A placa é sempre obrigatória.</span>
+  </div>
+  <div class="grupo">
+    <span class="rotulo">SERVIÇOS</span>
+    <button type="button" class="opcao" role="switch" aria-checked="false" data-campo="servicosHabilitados"><span class="txt"><b>Serviços (lava-rápido)</b><span>Permite acrescentar lavagem e outros serviços aos veículos no pátio.</span></span><span class="chave"></span></button>
+  </div>
+  <div class="espaco"></div>
+  <a class="btn-principal" href="#precos">Salvar e continuar</a>
+</section>
+
+<!-- ============ 3. TABELA DE PREÇOS (= /precos, versão guiada) ============ -->
+<section class="tela" id="precos" aria-labelledby="t-precos">
+  <div class="topo">
+    <a class="voltar" href="#regras" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f1e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <span class="passo">PASSO 3 DE 4</span><div class="barra"><i style="width:75%"></i></div>
+  </div>
+  <div>
+    <h1 id="t-precos">Sua primeira tabela de preços</h1>
+    <p class="sub">Vale todos os dias e para todas as categorias. Horários por dia e convênios você ajusta depois em Mais › Preços.</p>
+  </div>
+
+  <div class="grupo">
+    <span class="rotulo">FAIXAS</span>
+    <div class="faixas">
+      <div id="lista-faixas"></div>
+      <button type="button" class="add" id="add-faixa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f4f1e8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar faixa</button>
+    </div>
+  </div>
+
+  <div class="grupo">
+    <span class="rotulo">DIÁRIA</span>
+    <div class="grade3">
+      <div class="cartao"><label for="d-periodo">Período</label><div class="campo"><input id="d-periodo" inputmode="numeric" value="12"><span>h</span></div></div>
+      <div class="cartao"><label for="d-valor">Valor</label><div class="campo"><span>R$</span><input id="d-valor" inputmode="decimal" value="50,00"></div></div>
+      <div class="cartao"><label for="d-adicional">Adicional</label><div class="campo"><span>R$</span><input id="d-adicional" inputmode="decimal" value="1,00"></div></div>
+    </div>
+  </div>
+
+  <div class="grupo">
+    <span class="rotulo">TOLERÂNCIAS</span>
+    <div class="grade2">
+      <div class="cartao"><label for="t-entrada">De entrada<small>Sai sem pagar até</small></label><div class="campo"><input id="t-entrada" inputmode="numeric" value="10"><span>min</span></div></div>
+      <div class="cartao"><label for="t-faixa">De alteração de faixa<small>Folga antes da próxima</small></label><div class="campo"><input id="t-faixa" inputmode="numeric" value="5"><span>min</span></div></div>
+    </div>
+  </div>
+
+  <div class="simulador">
+    <span class="rotulo">SIMULAR</span>
+    <div class="sim-linha">
+      <button type="button" class="sim-btn" id="sim-menos" aria-label="Menos 10 minutos">−</button>
+      <div class="sim-tempo"><b id="sim-tempo">2h30</b><span class="legenda">de permanência</span></div>
+      <button type="button" class="sim-btn" id="sim-mais" aria-label="Mais 10 minutos">+</button>
+    </div>
+    <div class="sim-total"><span class="legenda" id="sim-conta"></span><strong id="sim-valor">R$ 0,00</strong></div>
+  </div>
+
+  <a class="btn-principal" href="#pagamento">Salvar tabela</a>
+</section>
+
+<!-- ============ 4. PAGAMENTO ONLINE ============ -->
+<section class="tela" id="pagamento" aria-labelledby="t-pag">
+  <div class="topo">
+    <a class="voltar" href="#precos" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f1e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <span class="passo">PASSO 4 DE 4 · OPCIONAL</span><div class="barra"><i style="width:100%"></i></div>
+  </div>
+  <div>
+    <h1 id="t-pag">Receber pagamento online</h1>
+    <p class="sub" style="font-size:14px;line-height:20px">O cliente paga Pix ou cartão pelo ticket digital e o dinheiro cai direto na sua conta. Escolha uma.</p>
+  </div>
+
+  <div class="prov" data-prov="mercadopago" data-nome="Mercado Pago">
+    <div class="prov-topo">
+      <div class="prov-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f1e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></div>
+      <div class="txt" style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:16px">Mercado Pago</b><span class="legenda">Pix e cartão pelo ticket · taxa conforme seu plano MP</span></div>
+    </div>
+    <div class="prov-ok" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3ccb7f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+      <span><b style="color:var(--confirmado)">Conectada</b> · recebe em nome de [NOME DA CONTA]</span>
+      <button type="button" class="btn-link" data-acao="desconectar">Desconectar</button>
+    </div>
+    <button type="button" class="btn-secundario" data-acao="conectar">Conectar Mercado Pago</button>
+  </div>
+
+  <div class="prov" data-prov="pagbank" data-nome="PagBank">
+    <div class="prov-topo">
+      <div class="prov-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f1e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></div>
+      <div class="txt" style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:16px">PagBank</b><span class="legenda">Pix e cartão pelo ticket · taxa conforme seu plano PagBank</span></div>
+    </div>
+    <div class="prov-ok" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3ccb7f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+      <span><b style="color:var(--confirmado)">Conectada</b> · recebe em nome de [NOME DA CONTA]</span>
+      <button type="button" class="btn-link" data-acao="desconectar">Desconectar</button>
+    </div>
+    <button type="button" class="btn-secundario" data-acao="conectar">Conectar PagBank</button>
+  </div>
+
+  <!-- Só aparece com uma conta conectada (= chave "Recebimento Digital" de /configuracoes) -->
+  <button type="button" class="opcao" role="switch" aria-checked="true" id="recebimento-digital" hidden>
+    <span class="txt"><b>Recebimento Digital</b><span>O cliente paga por Pix pelo comprovante, antes de chegar à saída.</span></span><span class="chave"></span>
+  </button>
+
+  <div class="nota">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9aa3b5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <span>Você entra no site da própria conta para autorizar. A Murel nunca vê sua senha e pode ser desconectada quando quiser.</span>
+  </div>
+  <a href="#" style="font-size:13px;font-weight:700;text-decoration:underline;min-height:44px;display:flex;align-items:center">Ainda não tenho conta em nenhum dos dois</a>
+
+  <div class="espaco"></div>
+  <div class="aviso-ok" id="aviso-ativo" hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3ccb7f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M5 12l5 5L20 7"/></svg>
+    <span><b>Pátio aberto.</b> Já dá para registrar a primeira entrada.</span>
+  </div>
+  <button type="button" class="btn-principal" id="concluir">Pular e abrir o pátio</button>
+  <p class="legenda" id="rodape-pag" style="margin:0;text-align:center">Sem isso, o caixa recebe só no balcão. Dá para conectar depois em Mais › Pagamentos.</p>
+</section>
+
+<script>
+// ---------- Navegação ----------
+function mostrar(){
+  var id=(location.hash||'#inicio').slice(1);
+  document.querySelectorAll('.tela').forEach(function(t){t.classList.toggle('ativa',t.id===id)});
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',mostrar); mostrar();
+
+// ---------- Chaves liga/desliga ----------
+document.querySelectorAll('.opcao[role="switch"]').forEach(function(b){
+  b.addEventListener('click',function(){b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true')});
+});
+
+// ---------- Tabela de preços ----------
+var faixas=[{h:1,v:'15,00'},{h:2,v:'25,00'},{h:3,v:'30,00'},{h:4,v:'35,00'},{h:6,v:'45,00'}];
+var minutos=150;
+var num=function(v){return parseFloat(String(v).replace(/\./g,'').replace(',','.'))||0};
+var brl=function(v){return 'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.')};
+var lista=document.getElementById('lista-faixas');
+
+function desenharFaixas(){
+  lista.innerHTML='';
+  faixas.forEach(function(f,i){
+    var d=document.createElement('div'); d.className='faixa';
+    d.innerHTML='<label for="fx-h-'+i+'">Até</label>'+
+      '<div class="campo horas"><input id="fx-h-'+i+'" inputmode="numeric" value="'+f.h+'"><span>h</span></div>'+
+      '<div class="espaco"></div>'+
+      '<div class="campo valor"><span>R$</span><input aria-label="Valor até '+f.h+' h" inputmode="decimal" value="'+f.v+'"></div>'+
+      '<button type="button" class="remover" aria-label="Remover faixa até '+f.h+' h"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9aa3b5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    var ins=d.querySelectorAll('input');
+    ins[0].addEventListener('input',function(e){f.h=parseInt(e.target.value.replace(/\D/g,''),10)||0;simular()});
+    ins[1].addEventListener('input',function(e){f.v=e.target.value;simular()});
+    d.querySelector('.remover').addEventListener('click',function(){faixas.splice(i,1);desenharFaixas();simular()});
+    lista.appendChild(d);
+  });
+}
+document.getElementById('add-faixa').addEventListener('click',function(){
+  var ultima=faixas.length?faixas[faixas.length-1].h:0;
+  faixas.push({h:ultima+1,v:''}); desenharFaixas(); simular();
+});
+
+function val(id){return document.getElementById(id).value}
+function simular(){
+  var tE=parseInt(val('t-entrada'),10)||0, tF=parseInt(val('t-faixa'),10)||0;
+  var ord=faixas.filter(function(f){return f.h>0}).slice().sort(function(a,b){return a.h-b.h});
+  var total=0, conta='';
+  if(minutos<=tE){conta='Dentro da tolerância de entrada'}
+  else{
+    var f=ord.find(function(x){return minutos<=x.h*60+tF});
+    if(f){total=num(f.v);conta='Faixa até '+f.h+' h'}
+    else{total=num(val('d-valor'));conta='Diária de '+(parseInt(val('d-periodo'),10)||0)+' h'}
+  }
+  document.getElementById('sim-tempo').textContent=Math.floor(minutos/60)+'h'+String(minutos%60).padStart(2,'0');
+  document.getElementById('sim-conta').textContent=conta;
+  document.getElementById('sim-valor').textContent=brl(total);
+}
+['t-entrada','t-faixa','d-periodo','d-valor','d-adicional'].forEach(function(id){document.getElementById(id).addEventListener('input',simular)});
+document.getElementById('sim-menos').addEventListener('click',function(){minutos=Math.max(0,minutos-10);simular()});
+document.getElementById('sim-mais').addEventListener('click',function(){var max=(parseInt(val('d-periodo'),10)||12)*60;minutos=Math.min(max,minutos+10);simular()});
+desenharFaixas(); simular();
+
+// ---------- Pagamento online ----------
+// Na versão real, "Conectar" abre o OAuth do provedor e o retorno marca a conta como conectada.
+var conectada=null, ativo=false;
+function desenharPag(){
+  document.querySelectorAll('.prov').forEach(function(p){
+    var on=conectada===p.dataset.prov;
+    p.classList.toggle('conectada',on);
+    p.querySelector('.prov-ok').hidden=!on;
+    var b=p.querySelector('[data-acao="conectar"]');
+    b.hidden=on;
+    b.textContent=(conectada&&!on?'Usar '+p.dataset.nome+' no lugar':'Conectar '+p.dataset.nome);
+  });
+  document.getElementById('recebimento-digital').hidden=!conectada;
+  document.getElementById('aviso-ativo').hidden=!ativo;
+  document.getElementById('concluir').textContent=ativo?'Ir para o pátio':(conectada?'Concluir e abrir o pátio':'Pular e abrir o pátio');
+  document.getElementById('rodape-pag').textContent=conectada?'Pronto: o ticket do cliente já mostra o Pix.':'Sem isso, o caixa recebe só no balcão. Dá para conectar depois em Mais › Pagamentos.';
+}
+document.querySelectorAll('.prov').forEach(function(p){
+  p.querySelector('[data-acao="conectar"]').addEventListener('click',function(){conectada=p.dataset.prov;desenharPag()});
+  p.querySelector('[data-acao="desconectar"]').addEventListener('click',function(){conectada=null;desenharPag()});
+});
+document.getElementById('concluir').addEventListener('click',function(){ativo=true;desenharPag()});
+desenharPag();
+</script>
+</body>
+</html>

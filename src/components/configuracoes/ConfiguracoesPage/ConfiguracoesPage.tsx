@@ -1,9 +1,11 @@
 "use client";
 
-import { Suspense } from "react";
+import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { ConfiguracaoEntradaForm } from "@/components/configuracoes/ConfiguracaoEntradaForm";
 import { RecebimentoOnline } from "@/components/configuracoes/RecebimentoOnline";
 import { useConfiguracao } from "@/components/configuracoes/useConfiguracao";
+import { retornoParaImplantacao } from "@/lib/implantacao";
 import { ErroSemPermissao } from "@/components/layout/ErroSemPermissao";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -19,6 +21,12 @@ const LINHAS_DO_ESQUELETO = 3;
 export function ConfiguracoesPage() {
   const podeEditar = useCan(AREA.Configuracoes);
   const podeConectar = useCan(AREA.Recebimento);
+  const router = useRouter();
+  // Conexão iniciada no primeiro acesso: o resultado é mostrado lá, não aqui.
+  const [destino] = useState(() => (typeof window === "undefined" ? null : retornoParaImplantacao(window.location.search)));
+  useEffect(() => {
+    if (destino) router.replace(destino);
+  }, [destino, router]);
   const { configuracao, carregada, carregando, erro, refetch, isFetching } = useConfiguracao();
 
   return (
@@ -50,7 +58,7 @@ export function ConfiguracoesPage() {
         </StatusRow>
       )}
 
-      {podeConectar && (
+      {podeConectar && !destino && (
         // useSearchParams (retorno da autorização) exige Suspense.
         <Suspense fallback={null}>
           <RecebimentoOnline />
