@@ -181,33 +181,21 @@ export const Onde = styled.p`
   color: ${({ theme }) => theme.colors.textMuted};
 `;
 
-// No celular: navegação em cima e saídas embaixo; no computador, uma linha com as saídas à esquerda.
+// Navegação em cima e saídas embaixo, em qualquer tela: o balão é estreito e os três botões não cabem numa linha.
 export const Rodape = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${({ theme }) => theme.space[2]}px;
   width: 100%;
-
-  @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
-    flex-direction: row-reverse;
-    align-items: center;
-    justify-content: space-between;
-  }
 `;
 
-// Cada grupo de botões divide a linha no celular e encolhe ao tamanho do conteúdo no computador.
+// Cada grupo de botões divide a linha.
 const grupo = css`
   display: flex;
   gap: ${({ theme }) => theme.space[2]}px;
 
   & > * {
     flex: 1;
-  }
-
-  @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
-    & > * {
-      flex: none;
-    }
   }
 `;
 
