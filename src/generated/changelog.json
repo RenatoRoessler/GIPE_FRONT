@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.542",
+      "type": "feat",
+      "scope": "implantacao",
+      "title": "adiciona o passo de nota fiscal no primeiro acesso",
+      "description": "Agora, no primeiro acesso guiado, você escolhe como emite a nota fiscal de serviço: pelo Emissor Nacional ou pelo portal da prefeitura. O passo é opcional e pode ser configurado depois.\n\n- Novo passo \"Nota fiscal de serviço\" entre a tabela de preços e o pagamento online; o fluxo passa a ter 5 passos.\n- Lê a configuração atual (GET) para preencher sugestões e pergunta regime tributário e município quando não for possível descobri-los.\n- Salva pelo PUT /nota-fiscal/configuracao, sempre em Produção no primeiro cadastro.\n- OptionGroup aceita opções desabilitadas (emissão automática \"em breve\").",
+      "date": "2026-12-08T19:05:28-03:00"
+    },
+    {
       "version": "1.0.540",
       "type": "feat",
       "scope": "implantacao",
