@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../client", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("../client", () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 
 import { api } from "../client";
 import { ApiError } from "../errors";
-import { fromNotaResponse, listNotasLancadas, listNotasPendentes, solicitarNotaFiscal, toSolicitarPayload } from "./notaFiscal";
+import { fromNotaResponse, listNotasLancadas, listNotasPendentes, getConfiguracaoNota, salvarConfiguracaoNota, solicitarNotaFiscal, toSolicitarPayload } from "./notaFiscal";
 
 describe("fromNotaResponse", () => {
   it("lê os campos conhecidos", () => {
@@ -131,5 +131,21 @@ describe("solicitarNotaFiscal", () => {
       kind: "validation",
       message: "O valor deve ser igual ao do recibo.",
     });
+  });
+});
+
+describe("salvarConfiguracaoNota", () => {
+  it("PUT /nota-fiscal/configuracao com padrão, modo e ambiente", async () => {
+    vi.mocked(api.put).mockResolvedValue({ data: undefined });
+    await salvarConfiguracaoNota({ padraoNfse: 1, modoEmissao: 2, ambiente: 1 });
+    expect(api.put).toHaveBeenCalledWith("/nota-fiscal/configuracao", { padraoNfse: 1, modoEmissao: 2, ambiente: 1 });
+  });
+});
+
+describe("getConfiguracaoNota", () => {
+  it("lê a configuração e deixa nulo o que a API não descobriu", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { configurada: false, padraoNfse: null, regimeTributario: null, codigoMunicipioIbge: "3550308" } });
+    expect(await getConfiguracaoNota()).toEqual({ configurada: false, padraoNfse: null, regimeTributario: null, codigoMunicipioIbge: "3550308" });
+    expect(api.get).toHaveBeenCalledWith("/nota-fiscal/configuracao");
   });
 });

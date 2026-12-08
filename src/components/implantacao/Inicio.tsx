@@ -11,7 +11,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Text } from "@/components/ui/Text";
-import { adiarImplantacao } from "@/lib/implantacao";
+import { adiarImplantacao, notaFiscalConfigurada } from "@/lib/implantacao";
 import { Grupo, Item, Rodape, Tela, Topo } from "./Implantacao.styles";
 import { URL_SUPORTE } from "./suporte";
 import { useTemTabela } from "./useTemTabela";
@@ -21,12 +21,14 @@ export function Inicio() {
   const { configuracao, carregando } = useConfiguracao();
   const tabela = useTemTabela();
   const conexao = useConexao();
+  const notaConfigurada = notaFiscalConfigurada();
 
   // A API não guarda o progresso: cada passo é lido do que já foi gravado.
   const passos = [
     { titulo: "Cadastro do estacionamento", apoio: "Dados, horário de funcionamento e formas de pagamento", feito: true, href: null, opcional: false },
     { titulo: "Regras do dia a dia", apoio: "Dados pedidos na entrada e serviços", feito: configuracao.alteradoEm !== null, href: "/implantacao?passo=regras", opcional: false },
     { titulo: "Tabela de preços", apoio: "Faixas, diária e tolerâncias", feito: tabela.data === true, href: "/implantacao?passo=precos", opcional: false },
+    { titulo: "Nota fiscal de serviço", apoio: "Como você emite a NFS-e", feito: notaConfigurada, href: "/implantacao?passo=nota", opcional: true },
     { titulo: "Receber pagamento online", apoio: "Conectar o Mercado Pago", feito: conexao.data?.conectado === true, href: "/implantacao?passo=pagamento", opcional: true },
   ];
   const feitos = passos.filter((passo) => passo.feito).length;

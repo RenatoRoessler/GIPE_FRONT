@@ -9,6 +9,8 @@ const configuracao = vi.hoisted(() => ({ getConfiguracao: vi.fn(), updateConfigu
 vi.mock("@/lib/api/services/configuracao", () => configuracao);
 const precos = vi.hoisted(() => ({ listPrecos: vi.fn(), createPreco: vi.fn() }));
 vi.mock("@/lib/api/services/preco", () => precos);
+const notaFiscal = vi.hoisted(() => ({ salvarConfiguracaoNota: vi.fn(), getConfiguracaoNota: vi.fn() }));
+vi.mock("@/lib/api/services/notaFiscal", () => notaFiscal);
 const navegacao = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegacao, useSearchParams: () => new URLSearchParams() }));
 const onboarding = vi.hoisted(() => ({ getOnboarding: vi.fn(), marcarOnboardingVisualizado: vi.fn(), concluirImplantacao: vi.fn() }));
@@ -17,6 +19,7 @@ const sessao = vi.hoisted(() => ({ atual: { user: { perfil: 1 } } }));
 vi.mock("@/contexts/CurrentUserContext", () => ({ useCurrentUser: () => sessao.atual }));
 
 import { ImplantacaoGate } from "./ImplantacaoGate";
+import { PassoNotaFiscal } from "./PassoNotaFiscal";
 import { PassoPagamento } from "./PassoPagamento";
 import { PassoPrecos } from "./PassoPrecos";
 import { PassoRegras } from "./PassoRegras";
@@ -28,6 +31,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.sessionStorage.clear();
   sessao.atual = { user: { perfil: 1 } };
+  notaFiscal.salvarConfiguracaoNota.mockResolvedValue(undefined);
+  notaFiscal.getConfiguracaoNota.mockResolvedValue({ configurada: false, padraoNfse: null, regimeTributario: 3, codigoMunicipioIbge: "3550308" });
   precos.listPrecos.mockResolvedValue(pagina([]));
   precos.createPreco.mockResolvedValue(undefined);
   onboarding.getOnboarding.mockResolvedValue({ visualizado: true, dataVisualizacao: null, implantacao: true });
@@ -71,6 +76,68 @@ describe("PassoPagamento", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Pular e abrir o pátio" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ir para o pátio" })).not.toBeInTheDocument();
+  });
+});
+
+describe("PassoNotaFiscal", () => {
+  const continuar = () => userEvent.click(screen.getByRole("button", { name: "Salvar e continuar" }));
+
+  it("envia o padrão escolhido, sempre no modo Assistido e em produção", async () => {
+    renderWithProviders(<PassoNotaFiscal />);
+    await userEvent.click(await screen.findByRole("radio", { name: /Portal da prefeitura/ }));
+    await continuar();
+
+    await waitFor(() => expect(navegacao.push).toHaveBeenCalledWith("/implantacao?passo=pagamento"));
+    expect(notaFiscal.salvarConfiguracaoNota).toHaveBeenCalledWith({ padraoNfse: 2, modoEmissao: 2, ambiente: 1, regimeTributario: 3, codigoMunicipioIbge: "3550308" });
+  });
+
+  it("Emissor Nacional manda padraoNfse 1", async () => {
+    renderWithProviders(<PassoNotaFiscal />);
+    await userEvent.click(await screen.findByRole("radio", { name: /Emissor Nacional/ }));
+    await continuar();
+    await waitFor(() => expect(notaFiscal.salvarConfiguracaoNota).toHaveBeenCalledWith({ padraoNfse: 1, modoEmissao: 2, ambiente: 1, regimeTributario: 3, codigoMunicipioIbge: "3550308" }));
+  });
+
+  it("Configurar depois segue sem chamar o back", async () => {
+    renderWithProviders(<PassoNotaFiscal />);
+    await userEvent.click(await screen.findByRole("radio", { name: /Configurar depois/ }));
+    await continuar();
+    expect(navegacao.push).toHaveBeenCalledWith("/implantacao?passo=pagamento");
+    expect(notaFiscal.salvarConfiguracaoNota).not.toHaveBeenCalled();
+  });
+
+  it("pergunta regime e município quando a API não descobre, e exige ambos", async () => {
+    notaFiscal.getConfiguracaoNota.mockResolvedValue({ configurada: false, padraoNfse: null, regimeTributario: null, codigoMunicipioIbge: null });
+    renderWithProviders(<PassoNotaFiscal />);
+    await userEvent.click(await screen.findByRole("radio", { name: /Emissor Nacional/ }));
+    await continuar();
+    expect(notaFiscal.salvarConfiguracaoNota).not.toHaveBeenCalled();
+    await userEvent.selectOptions(screen.getByLabelText(/Regime tributário/), "2");
+    await userEvent.type(screen.getByLabelText(/Código IBGE/), "3550308");
+    await continuar();
+    await waitFor(() => expect(notaFiscal.salvarConfiguracaoNota).toHaveBeenCalledWith({ padraoNfse: 1, modoEmissao: 2, ambiente: 1, regimeTributario: 2, codigoMunicipioIbge: "3550308" }));
+  });
+
+  it("não pergunta o que já veio preenchido e marca a opção já salva", async () => {
+    notaFiscal.getConfiguracaoNota.mockResolvedValue({ configurada: true, padraoNfse: 2, regimeTributario: 1, codigoMunicipioIbge: "3550308" });
+    renderWithProviders(<PassoNotaFiscal />);
+    expect(await screen.findByRole("radio", { name: /Portal da prefeitura/ })).toBeChecked();
+    expect(screen.queryByLabelText(/Regime tributário/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Código IBGE/)).not.toBeInTheDocument();
+  });
+
+  it("Automática fica desabilitada", async () => {
+    renderWithProviders(<PassoNotaFiscal />);
+    expect(await screen.findByRole("radio", { name: /Automática/ })).toBeDisabled();
+  });
+
+  it("não avança quando salvar falha", async () => {
+    notaFiscal.salvarConfiguracaoNota.mockRejectedValue(new ApiError("server"));
+    renderWithProviders(<PassoNotaFiscal />);
+    await userEvent.click(await screen.findByRole("radio", { name: /Emissor Nacional/ }));
+    await continuar();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(navegacao.push).not.toHaveBeenCalled();
   });
 });
 

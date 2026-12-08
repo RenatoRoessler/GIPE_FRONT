@@ -1,6 +1,7 @@
 // Marcas do primeiro acesso guiado, só nesta sessão do navegador: um novo acesso volta a oferecer o fluxo.
 const ADIADO = "implantacao:adiado";
 const CONECTANDO = "implantacao:conectando";
+const NOTA = "implantacao:nota";
 
 function ler(chave: string): boolean {
   try {
@@ -21,6 +22,8 @@ function gravar(chave: string, ligado: boolean) {
 
 export const implantacaoAdiada = () => ler(ADIADO);
 export const adiarImplantacao = () => gravar(ADIADO, true);
+export const notaFiscalConfigurada = () => ler(NOTA);
+export const marcarNotaFiscalConfigurada = () => gravar(NOTA, true);
 export const marcarConexaoDaImplantacao = (ligado: boolean) => gravar(CONECTANDO, ligado);
 
 // A autorização do provedor volta na raiz ou em Configurações; se partiu daqui, o resultado é mostrado no passo 4.

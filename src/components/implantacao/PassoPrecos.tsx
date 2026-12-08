@@ -17,7 +17,7 @@ import { Moldura } from "./Moldura";
 import { paraPreco, paraSimulacao, TABELA_INICIAL, type TabelaDigitada } from "./modelo";
 import { useTemTabela } from "./useTemTabela";
 
-const PROXIMO = "/implantacao?passo=pagamento";
+const PROXIMO = "/implantacao?passo=nota";
 
 // Mensagens por campo, na chave do caminho do schema ("valorDiaria", "faixas.0.valor").
 function validar(tabela: TabelaDigitada): Record<string, string> {

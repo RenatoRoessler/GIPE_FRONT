@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Inicio } from "./Inicio";
+import { PassoNotaFiscal } from "./PassoNotaFiscal";
 import { PassoPagamento } from "./PassoPagamento";
 import { PassoPrecos } from "./PassoPrecos";
 import { PassoRegras } from "./PassoRegras";
@@ -12,6 +13,8 @@ export function Implantacao() {
       return <PassoRegras />;
     case "precos":
       return <PassoPrecos />;
+    case "nota":
+      return <PassoNotaFiscal />;
     case "pagamento":
       return <PassoPagamento />;
     default:

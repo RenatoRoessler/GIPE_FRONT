@@ -26,6 +26,8 @@ export interface OptionGroupOption {
   aside?: ReactNode;
   detail?: ReactNode;
   badge?: string;
+  // Opção visível mas não escolhível (ex.: recurso "em breve").
+  disabled?: boolean;
   // Nome acessível completo da opção. Substitui o texto do cartão para leitores de tela, então deve repetir tudo o que ele mostra.
   ariaLabel?: string;
 }
@@ -75,7 +77,7 @@ export function OptionGroup({
             <Tile
               key={option.value}
               $checked={checked}
-              $disabled={disabled}
+              $disabled={disabled || Boolean(option.disabled)}
               $hasError={Boolean(error)}
               $withIcon={withIcon}
               $card={card}
@@ -88,6 +90,7 @@ export function OptionGroup({
                 name={name}
                 value={option.value}
                 checked={checked}
+                disabled={option.disabled}
                 aria-label={option.ariaLabel}
                 onChange={() => onChange(option.value)}
               />

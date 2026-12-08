@@ -37,9 +37,9 @@ export function PassoPagamento() {
 
   return (
     <Moldura
-      passo={4}
+      passo={5}
       opcional
-      voltarPara="/implantacao?passo=precos"
+      voltarPara="/implantacao?passo=nota"
       titulo="Receber pagamento online"
       apoio="O cliente paga Pix ou cartão pelo ticket digital e o dinheiro cai direto na sua conta."
     >

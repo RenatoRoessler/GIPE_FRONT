@@ -6,6 +6,8 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Text } from "@/components/ui/Text";
 import { Barra, Grupo, Tela, Topo } from "./Implantacao.styles";
 
+export const TOTAL_PASSOS = 5;
+
 export interface MolduraProps {
   passo: number;
   voltarPara: string;
@@ -21,10 +23,10 @@ export function Moldura({ passo, voltarPara, opcional, titulo, apoio, children }
       <Topo>
         <Link href={voltarPara}>Voltar</Link>
         <Text variant="muted">
-          PASSO {passo} DE 4{opcional ? " · OPCIONAL" : ""}
+          PASSO {passo} DE {TOTAL_PASSOS}{opcional ? " · OPCIONAL" : ""}
         </Text>
         <Barra>
-          <ProgressBar value={passo} max={4} aria-label="Progresso do primeiro acesso" />
+          <ProgressBar value={passo} max={TOTAL_PASSOS} aria-label="Progresso do primeiro acesso" />
         </Barra>
       </Topo>
       <Grupo>

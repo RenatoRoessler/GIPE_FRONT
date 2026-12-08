@@ -1,6 +1,6 @@
 import { normalizeDocumento } from "@/lib/documento";
 import { formatDataApi } from "@/lib/periodoNotas";
-import type { NotaFiscal, NotaSolicitada, PeriodoNotas, SolicitarNotaPayload } from "@/types/notaFiscal";
+import type { ConfiguracaoNota, ConfiguracaoNotaPayload, NotaFiscal, NotaSolicitada, PeriodoNotas, SolicitarNotaPayload } from "@/types/notaFiscal";
 import { api } from "../client";
 
 function texto(valor: unknown): string | null {
@@ -63,4 +63,20 @@ export function toSolicitarPayload(input: { token: string; documento: string; em
 export async function solicitarNotaFiscal(input: { token: string; documento: string; email: string; valor: number }): Promise<NotaSolicitada> {
   const { data } = await api.post<NotaSolicitada>("/nota-fiscal/cliente/solicitar", toSolicitarPayload(input));
   return data;
+}
+
+// Como a empresa emite a nota de serviço. Exige login.
+export async function salvarConfiguracaoNota(payload: ConfiguracaoNotaPayload): Promise<void> {
+  await api.put("/nota-fiscal/configuracao", payload);
+}
+
+// Não grava nada. Sem configuração salva, traz sugestões montadas pelo CNPJ e pelo CEP (consulta externa, pode demorar).
+export async function getConfiguracaoNota(): Promise<ConfiguracaoNota> {
+  const { data } = await api.get<Record<string, unknown>>("/nota-fiscal/configuracao");
+  return {
+    configurada: data?.configurada === true,
+    padraoNfse: numero(data?.padraoNfse),
+    regimeTributario: numero(data?.regimeTributario),
+    codigoMunicipioIbge: texto(data?.codigoMunicipioIbge) ?? (numero(data?.codigoMunicipioIbge) !== null ? String(data?.codigoMunicipioIbge) : null),
+  };
 }
