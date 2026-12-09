@@ -17,6 +17,12 @@ const onboarding = vi.hoisted(() => ({ getOnboarding: vi.fn(), marcarOnboardingV
 vi.mock("@/lib/api/services/onboarding", () => onboarding);
 const sessao = vi.hoisted(() => ({ atual: { user: { perfil: 1 } } }));
 vi.mock("@/contexts/CurrentUserContext", () => ({ useCurrentUser: () => sessao.atual }));
+const chave = vi.hoisted(() => ({ ligada: true }));
+vi.mock("@/lib/onboardingAutomatico", () => ({
+  get ONBOARDING_AUTOMATICO() {
+    return chave.ligada;
+  },
+}));
 
 import { ImplantacaoGate } from "./ImplantacaoGate";
 import { PassoNotaFiscal } from "./PassoNotaFiscal";
@@ -31,6 +37,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.sessionStorage.clear();
   sessao.atual = { user: { perfil: 1 } };
+  chave.ligada = true;
   notaFiscal.salvarConfiguracaoNota.mockResolvedValue(undefined);
   notaFiscal.getConfiguracaoNota.mockResolvedValue({ configurada: false, padraoNfse: null, regimeTributario: 3, codigoMunicipioIbge: "3550308" });
   precos.listPrecos.mockResolvedValue(pagina([]));
@@ -49,6 +56,13 @@ describe("ImplantacaoGate", () => {
 
   it("não redireciona quando implantacao está desligada", async () => {
     onboarding.getOnboarding.mockResolvedValue({ visualizado: true, dataVisualizacao: null, implantacao: false });
+    renderWithProviders(<ImplantacaoGate />);
+    await waitFor(() => expect(onboarding.getOnboarding).toHaveBeenCalled());
+    expect(navegacao.replace).not.toHaveBeenCalled();
+  });
+
+  it("não redireciona com o onboarding automático desligado", async () => {
+    chave.ligada = false;
     renderWithProviders(<ImplantacaoGate />);
     await waitFor(() => expect(onboarding.getOnboarding).toHaveBeenCalled());
     expect(navegacao.replace).not.toHaveBeenCalled();

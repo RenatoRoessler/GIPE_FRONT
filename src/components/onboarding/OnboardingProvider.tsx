@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { Toast } from "@/components/ui/Toast";
 import { useCurrentUser } from "@/contexts/CurrentUserContext";
 import { useToast } from "@/hooks/useToast";
+import { ONBOARDING_AUTOMATICO } from "@/lib/onboardingAutomatico";
 import { OnboardingTour, type ModoTour } from "./OnboardingTour";
 import { montarPassos } from "./passos";
 import { useMarcarVisualizado, useOnboarding } from "./useOnboarding";
@@ -61,7 +62,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   const abrirTour = useCallback(() => setRepetindo(true), []);
   const value = useMemo(() => ({ abrirTour }), [abrirTour]);
 
-  const primeiroAcesso = onboarding.data?.visualizado === false && !dispensado && !lerDispensa(user?.id);
+  const primeiroAcesso = ONBOARDING_AUTOMATICO && onboarding.data?.visualizado === false && !dispensado && !lerDispensa(user?.id);
   const modo: ModoTour | null = repetindo ? "repeticao" : primeiroAcesso ? "primeiro-acesso" : null;
   const passos = useMemo(() => montarPassos(user?.perfil), [user?.perfil]);
 

@@ -11,6 +11,13 @@ vi.mock("@/lib/api/services/onboarding", () => servico);
 const usuario = vi.hoisted(() => ({ atual: { user: { id: "u1", name: "Maria", perfil: 1 } as { id: string; name: string; perfil: number } | null, isLoading: false } }));
 vi.mock("@/contexts/CurrentUserContext", () => ({ useCurrentUser: () => usuario.atual }));
 
+const chave = vi.hoisted(() => ({ ligada: true }));
+vi.mock("@/lib/onboardingAutomatico", () => ({
+  get ONBOARDING_AUTOMATICO() {
+    return chave.ligada;
+  },
+}));
+
 import { OnboardingProvider, useOnboardingTour } from "./OnboardingProvider";
 
 // jsdom não implementa <dialog>.
@@ -49,6 +56,16 @@ describe("OnboardingProvider", () => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
     usuario.atual = { user: { id: "u1", name: "Maria", perfil: 1 }, isLoading: false };
+    chave.ligada = true;
+  });
+
+  it("não abre sozinho com o onboarding automático desligado", async () => {
+    chave.ligada = false;
+    servico.getOnboarding.mockResolvedValue(NAO_VISTO);
+    const { queryClient } = abrir();
+
+    await waitFor(() => expect(queryClient.getQueryData(ONBOARDING_QUERY_KEY)).toEqual(NAO_VISTO));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("abre sozinho para quem ainda não viu o tour", async () => {
