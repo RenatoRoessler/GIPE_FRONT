@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.547",
+      "type": "feat",
+      "scope": "onboarding",
+      "title": "deixa de abrir o tour e o primeiro acesso sozinhos",
+      "description": "Ao entrar no sistema, o tour de boas-vindas não aparece mais\nautomaticamente e o administrador não é mais levado ao primeiro acesso\nguiado. O tour continua disponível quando você pede para repetir.",
+      "date": "2026-12-09T19:43:46-03:00"
+    },
+    {
       "version": "1.0.542",
       "type": "feat",
       "scope": "implantacao",
