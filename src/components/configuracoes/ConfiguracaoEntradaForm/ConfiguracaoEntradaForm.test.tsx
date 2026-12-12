@@ -100,6 +100,59 @@ describe("ConfiguracaoEntradaForm", () => {
     expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
   });
 
+  it("mostra Gorjeta digital desligada por padrão, com a frase do efeito", () => {
+    renderizar();
+    expect(chave("Gorjeta digital")).toHaveAttribute("aria-checked", "false");
+    expect(chave("Gorjeta digital")).toHaveAccessibleDescription(/gorjeta ao operador pelo recibo da saída/);
+  });
+
+  it("ligar a gorjeta digital habilita Salvar e envia gorjetaDigital: true, preservando o resto", async () => {
+    servico.updateConfiguracao.mockResolvedValue(undefined);
+    renderizar({ ...PADRAO, servicos: true, recebimentoDigital: true, entradaDiretoCamera: false });
+    await userEvent.click(chave("Gorjeta digital"));
+    expect(screen.getByText("Alterações não salvas")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() =>
+      expect(servico.updateConfiguracao).toHaveBeenCalledWith({ modelo: true, cor: true, prisma: false, servicos: true, recebimentoDigital: true, gorjetaDigital: true, entradaDiretoCamera: false }),
+    );
+    expect(await screen.findByText("Configuração salva.")).toBeInTheDocument();
+    expect(chave("Gorjeta digital")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("desligar a gorjeta digital ligada envia false", async () => {
+    servico.updateConfiguracao.mockResolvedValue(undefined);
+    renderizar({ ...PADRAO, gorjetaDigital: true });
+    expect(chave("Gorjeta digital")).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(chave("Gorjeta digital"));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(servico.updateConfiguracao).toHaveBeenCalledWith(expect.objectContaining({ gorjetaDigital: false })));
+  });
+
+  it("salvar outra opção mantém a gorjeta digital ligada", async () => {
+    servico.updateConfiguracao.mockResolvedValue(undefined);
+    renderizar({ ...PADRAO, gorjetaDigital: true });
+    await userEvent.click(chave("Prisma obrigatório"));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(servico.updateConfiguracao).toHaveBeenCalledWith(expect.objectContaining({ prisma: true, gorjetaDigital: true })));
+  });
+
+  it("sem permissão de edição, a gorjeta digital fica só para leitura", () => {
+    renderizar({ ...PADRAO, gorjetaDigital: true }, false);
+    expect(chave("Gorjeta digital")).toBeDisabled();
+  });
+
+  it("avisa que falta conectar a conta de recebimento, sem impedir de ligar a gorjeta", async () => {
+    renderWithProviders(<ConfiguracaoEntradaForm initial={PADRAO} podeEditar semContaConectada />);
+    expect(screen.getByText(/conecte uma conta em Receber pagamento online/)).toBeInTheDocument();
+    expect(chave("Gorjeta digital")).toBeEnabled();
+  });
+
+  it("não mostra o aviso da conta quando ela está conectada ou não se sabe", () => {
+    renderizar();
+    expect(screen.queryByText(/conecte uma conta/)).not.toBeInTheDocument();
+  });
+
   it("ligar Serviços habilita Salvar e envia servicos: true", async () => {
     servico.updateConfiguracao.mockResolvedValue(undefined);
     renderizar({ ...PADRAO, entradaDiretoCamera: false });

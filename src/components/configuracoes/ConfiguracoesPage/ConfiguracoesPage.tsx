@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ConfiguracaoEntradaForm } from "@/components/configuracoes/ConfiguracaoEntradaForm";
 import { RecebimentoOnline } from "@/components/configuracoes/RecebimentoOnline";
 import { useConfiguracao } from "@/components/configuracoes/useConfiguracao";
+import { useConexao } from "@/components/configuracoes/useRecebimento";
 import { retornoParaImplantacao } from "@/lib/implantacao";
 import { ErroSemPermissao } from "@/components/layout/ErroSemPermissao";
 import { Button } from "@/components/ui/Button";
@@ -27,6 +28,9 @@ export function ConfiguracoesPage() {
   useEffect(() => {
     if (destino) router.replace(destino);
   }, [destino, router]);
+  // Só quem gerencia o recebimento consulta a conexão (para os demais a API responderia 403).
+  const conexao = useConexao(podeConectar);
+  const semContaConectada = conexao.data?.conectado === false;
   const { configuracao, carregada, carregando, erro, refetch, isFetching } = useConfiguracao();
 
   return (
@@ -39,7 +43,7 @@ export function ConfiguracoesPage() {
       </TitleGroup>
 
       {carregada ? (
-        <ConfiguracaoEntradaForm initial={configuracao} podeEditar={podeEditar} />
+        <ConfiguracaoEntradaForm initial={configuracao} podeEditar={podeEditar} semContaConectada={semContaConectada} />
       ) : carregando ? (
         <SkeletonCard role="status" aria-busy="true" aria-label="Carregando as configurações">
           {Array.from({ length: LINHAS_DO_ESQUELETO }, (_, indice) => (

@@ -10,9 +10,10 @@ import { CONFIGURACAO_QUERY_KEY } from "./useConfiguracao";
 
 export const CONEXAO_QUERY_KEY = ["recebimento", "conexao"] as const;
 
-export function useConexao() {
+// `habilitada` falso (perfil sem a área de recebimento) não consulta a API: ela responderia 403.
+export function useConexao(habilitada = true) {
   // Sempre relê ao abrir: a conexão muda fora do app, no provedor.
-  return useQuery({ queryKey: CONEXAO_QUERY_KEY, queryFn: getConexao, refetchOnMount: "always", refetchOnWindowFocus: false });
+  return useQuery({ queryKey: CONEXAO_QUERY_KEY, queryFn: getConexao, enabled: habilitada, refetchOnMount: "always", refetchOnWindowFocus: false });
 }
 
 export function useIniciarConexao() {

@@ -9,6 +9,9 @@ vi.mock("@/lib/api/services/configuracao", () => servico);
 const sessao = vi.hoisted(() => ({ atual: { user: { name: "Ana", perfil: 1 }, isLoading: false } }));
 vi.mock("@/contexts/CurrentUserContext", () => ({ useCurrentUser: () => sessao.atual }));
 
+const recebimento = vi.hoisted(() => ({ getConexao: vi.fn() }));
+vi.mock("@/lib/api/services/recebimento", () => recebimento);
+
 vi.mock("@/components/configuracoes/RecebimentoOnline", () => ({ RecebimentoOnline: () => null }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
@@ -20,6 +23,7 @@ const GRAVADA = { modelo: true, cor: true, prisma: false, servicos: false, receb
 beforeEach(() => {
   vi.clearAllMocks();
   sessao.atual = { user: { name: "Ana", perfil: 1 }, isLoading: false };
+  recebimento.getConexao.mockResolvedValue({ conectado: true, provedor: 1, provedoresDisponiveis: [1] });
 });
 
 describe("ConfiguracoesPage", () => {
@@ -43,6 +47,28 @@ describe("ConfiguracoesPage", () => {
     renderWithProviders(<ConfiguracoesPage />);
     expect(await screen.findByRole("switch", { name: "Modelo obrigatório" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
+  });
+
+  it("avisa na gorjeta que falta conectar a conta de recebimento", async () => {
+    servico.getConfiguracao.mockResolvedValue(GRAVADA);
+    recebimento.getConexao.mockResolvedValue({ conectado: false, provedor: null, provedoresDisponiveis: [1] });
+    renderWithProviders(<ConfiguracoesPage />);
+    expect(await screen.findByText(/conecte uma conta em Receber pagamento online/)).toBeInTheDocument();
+  });
+
+  it("não mostra o aviso da conta quando ela está conectada", async () => {
+    servico.getConfiguracao.mockResolvedValue(GRAVADA);
+    renderWithProviders(<ConfiguracoesPage />);
+    await screen.findByRole("switch", { name: "Gorjeta digital" });
+    expect(screen.queryByText(/conecte uma conta/)).not.toBeInTheDocument();
+  });
+
+  it("perfil sem a área de recebimento não consulta a conexão", async () => {
+    sessao.atual = { user: { name: "Beto", perfil: 4 }, isLoading: false };
+    servico.getConfiguracao.mockResolvedValue(GRAVADA);
+    renderWithProviders(<ConfiguracoesPage />);
+    await screen.findByRole("switch", { name: "Gorjeta digital" });
+    expect(recebimento.getConexao).not.toHaveBeenCalled();
   });
 
   it("no 403 avisa da permissão e não oferece nova tentativa", async () => {

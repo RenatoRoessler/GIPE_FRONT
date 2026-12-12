@@ -12,7 +12,7 @@ export interface ConfiguracaoOpcoes {
   servicos: boolean;
   // Recebimento digital: com true o cliente pode pagar por Pix pelo comprovante (exige a conta de recebimento conectada).
   recebimentoDigital: boolean;
-  // O cliente pode dar gorjeta ao operador pelo recibo. Sem tela ainda: só é preservada.
+  // O cliente pode dar gorjeta ao operador pelo recibo da saída (o Pix exige a conta de recebimento conectada).
   gorjetaDigital: boolean;
   // A entrada do pátio abre direto a câmera.
   entradaDiretoCamera: boolean;
