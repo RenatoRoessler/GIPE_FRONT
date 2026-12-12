@@ -14,6 +14,7 @@ import type { SaidaBusca, SaidaBuscaTipo, SaidaConsulta, SaidaPayload, SaidaRegi
 import { api } from "../client";
 import { ApiError } from "../errors";
 import { toNumber, toText } from "./mapperUtils";
+import { fromGorjetaRecibo } from "./gorjeta.mapper";
 import { fromPagamentoDigital, fromPagamentoPixPedido } from "./pagamentoPix.mapper";
 import { fromServicosDoComprovante } from "./servico.mapper";
 
@@ -105,7 +106,8 @@ export async function consultarSituacaoComprovante(token: string): Promise<Situa
 export async function consultarRecibo(token: string): Promise<ReciboCliente> {
   try {
     const { data } = await api.get<ReciboCliente>("/Patio/recibo/cliente", { params: { token } });
-    return data;
+    // O bloco da gorjeta vem sem schema: é lido de forma tolerante e, sem os dados mínimos, some.
+    return data && typeof data === "object" && "gorjeta" in data ? { ...data, gorjeta: fromGorjetaRecibo(data.gorjeta) } : data;
   } catch (error) {
     if (error instanceof ApiError && (error.kind === "not_found" || error.kind === "validation")) {
       throw new ApiError("not_found", "Recibo não encontrado.", 404);

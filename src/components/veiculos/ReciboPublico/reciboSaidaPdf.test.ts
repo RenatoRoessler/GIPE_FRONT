@@ -43,6 +43,17 @@ describe("criarReciboSaidaPdf", () => {
     expect(conteudo.indexOf("(murel) Tj")).toBeLessThan(conteudo.indexOf(`(${recibo.razaoSocial}) Tj`));
   });
 
+  it("não leva a gorjeta para o PDF: o bloco existe só na página", async () => {
+    const gorjeta = { operador: "Marcos", sugestoes: [1, 2, 5], valorMinimo: 1, valorMaximo: 100, disponivel: true, gorjetaId: 9, valor: 2, status: 1 as const };
+    const sem = (await criarReciboSaidaPdf(recibo, LINK)).output();
+    const com = (await criarReciboSaidaPdf({ ...recibo, gorjeta }, LINK)).output();
+
+    expect(com).not.toMatch(/gorjeta|Marcos/i);
+    // Mesmo conteúdo, exceto pelo carimbo de data e pelo identificador do arquivo, que mudam a cada geração.
+    const semData = (texto: string) => texto.replace(/\/CreationDate \([^)]*\)/, "").replace(/\/ID \[[^\]]*\]/, "");
+    expect(semData(com)).toBe(semData(sem));
+  });
+
   it("aceita campos vazios sem quebrar", async () => {
     const doc = await criarReciboSaidaPdf(
       { ...recibo, telefone: null, endereco: null, modelo: null, cor: null, descricaoFormaPagamento: null },

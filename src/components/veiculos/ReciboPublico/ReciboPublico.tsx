@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatDateTime } from "@/components/caixa/format";
 import { NotaFiscalModal } from "@/components/notas/NotaFiscalModal";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +14,7 @@ import { consultarRecibo } from "@/lib/api/services/patio";
 import { formatCNPJ } from "@/lib/cnpj";
 import { formatBRL } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
+import { useAgoraServidor } from "../ComprovantePublico/useAgoraServidor";
 import type { ReciboCliente } from "@/types/veiculo";
 import {
   ActionButton,
@@ -29,6 +30,10 @@ import {
 } from "../ComprovantePublico/ComprovantePublico.styles";
 import { formatPermanencia } from "../ComprovantePublico/format";
 import { valorDoRecibo } from "./format";
+import { gorjetaPaga, gorjetaPendente, intervaloDeConsultaGorjetaMs } from "./gorjeta";
+import { GorjetaPixTela } from "./GorjetaPixTela";
+import { GorjetaRecibo } from "./GorjetaRecibo";
+import { useGorjeta, type GorjetaEmAndamento } from "./useGorjeta";
 import { baixarReciboSaidaPdf } from "./reciboSaidaPdf";
 import {
   Ledger,
@@ -101,7 +106,7 @@ function Carregando() {
   );
 }
 
-function Recibo({ recibo, token }: { recibo: ReciboCliente; token: string }) {
+function Recibo({ recibo, token, gorjeta }: { recibo: ReciboCliente; token: string; gorjeta: GorjetaEmAndamento }) {
   const veiculo = [recibo.modelo, recibo.cor].filter(Boolean).join(" · ");
   const telefoneDigits = recibo.telefone?.replace(/\D/g, "") ?? "";
   const valor = valorDoRecibo(recibo.valor);
@@ -178,6 +183,7 @@ function Recibo({ recibo, token }: { recibo: ReciboCliente; token: string }) {
           {mensalista && <StatusBadge tone="info">Mensalista</StatusBadge>}
         </Total>
       </Slip>
+      <GorjetaRecibo gorjeta={recibo.gorjeta} gerando={gorjeta.gerando} erro={gorjeta.erro} onEscolher={gorjeta.escolher} onLimparErro={gorjeta.limparErro} />
       <ReciboActions>
         <ActionButton type="button" onClick={() => void baixarPdf()} disabled={baixando}>
           <ActionIcon>
@@ -216,13 +222,59 @@ function Recibo({ recibo, token }: { recibo: ReciboCliente; token: string }) {
   );
 }
 
+// Tela do Pix da gorjeta: o recibo não traz a hora do servidor, então a contagem de validade usa a do aparelho.
+function TelaGorjetaPix({ recibo, gorjeta, consultaFalhando }: { recibo: ReciboCliente; gorjeta: GorjetaEmAndamento; consultaFalhando: boolean }) {
+  const agoraMs = useAgoraServidor(0, 1_000);
+  const { pedido } = gorjeta;
+  if (!pedido || !recibo.gorjeta) {
+    return null;
+  }
+  return (
+    <Page>
+      <GorjetaPixTela
+        operador={recibo.gorjeta.operador}
+        placa={recibo.placa}
+        pedido={pedido}
+        agoraServidorMs={agoraMs}
+        gerando={gorjeta.gerando}
+        erroAoGerar={gorjeta.erro === null || gorjeta.erro === "sem-conta" ? null : gorjeta.erro === "indisponivel" ? "indisponivel" : "falha"}
+        consultaFalhando={consultaFalhando}
+        onVoltar={gorjeta.voltar}
+        onGerarNovo={() => gorjeta.escolher(pedido.valor)}
+      />
+    </Page>
+  );
+}
+
 export function ReciboPublico({ token }: ReciboPublicoProps) {
+  const gorjeta = useGorjeta(token);
+  const naTelaPix = gorjeta.tela === "pix";
+
+  // Sem gorjeta pendente a página não se atualiza sozinha, como antes. Com ela, consulta o recibo até ficar paga (mais
+  // espaçado fora da tela do Pix ou se o servidor limitar as consultas) e de novo ao voltar para a aba.
   const { data, error, isPending, refetch, isFetching } = useQuery({
     queryKey: ["recibo", token],
     queryFn: () => consultarRecibo(token),
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: (query) => gorjetaPendente(query.state.data?.gorjeta),
+    refetchInterval: (query) =>
+      intervaloDeConsultaGorjetaMs({
+        pendente: gorjetaPendente(query.state.data?.gorjeta),
+        limitado: query.state.error instanceof ApiError && query.state.error.kind === "rate_limited",
+        naTelaPix,
+      }),
+    refetchIntervalInBackground: false,
     staleTime: 0,
   });
+
+  // Pagamento confirmado: a tela do Pix cede lugar ao recibo, que passa a mostrar o agradecimento.
+  const paga = gorjetaPaga(data?.gorjeta);
+  const { voltar } = gorjeta;
+  useEffect(() => {
+    if (paga && naTelaPix) {
+      voltar();
+      window.scrollTo(0, 0);
+    }
+  }, [paga, naTelaPix, voltar]);
 
   if (isPending) {
     return <Carregando />;
@@ -245,5 +297,9 @@ export function ReciboPublico({ token }: ReciboPublicoProps) {
     );
   }
 
-  return <Recibo recibo={data} token={token} />;
+  if (naTelaPix && !paga && gorjeta.pedido) {
+    return <TelaGorjetaPix recibo={data} gorjeta={gorjeta} consultaFalhando={error !== null} />;
+  }
+
+  return <Recibo recibo={data} token={token} gorjeta={gorjeta} />;
 }

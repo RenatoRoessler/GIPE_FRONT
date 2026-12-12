@@ -154,6 +154,22 @@ describe("consultarRecibo", () => {
     expect(api.get).toHaveBeenCalledWith("/Patio/recibo/cliente", { params: { token: "ABCD1234EF" } });
   });
 
+  it("lê o bloco da gorjeta do recibo", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { ...recibo, gorjeta: { operador: "Marcos", sugestoes: [1, 2, 5], valorMinimo: 1, valorMaximo: 100, disponivel: true, gorjetaId: null, valor: null, status: null } },
+    });
+    await expect(consultarRecibo("ABCD1234EF")).resolves.toMatchObject({
+      gorjeta: { operador: "Marcos", sugestoes: [1, 2, 5], disponivel: true, status: null },
+    });
+  });
+
+  it("deixa a gorjeta nula quando o bloco vem nulo ou sem os dados mínimos", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { ...recibo, gorjeta: null } });
+    await expect(consultarRecibo("ABCD1234EF")).resolves.toMatchObject({ gorjeta: null });
+    vi.mocked(api.get).mockResolvedValue({ data: { ...recibo, gorjeta: { disponivel: true } } });
+    await expect(consultarRecibo("ABCD1234EF")).resolves.toMatchObject({ gorjeta: null });
+  });
+
   it.each([
     ["not_found", 404],
     ["validation", 400],

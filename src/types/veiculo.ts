@@ -139,6 +139,33 @@ export type ReciboCliente = {
   notaFiscalSolicitada: boolean;
   // [A CONFIRMAR com o back] O exemplo não traz o campo; sem ele, valor zero é tratado como sem cobrança.
   mensalista?: boolean;
+  // Gorjeta digital ao operador. Ausente ou nula quando a empresa não a oferece (e o cliente não escolheu nenhuma).
+  gorjeta?: GorjetaRecibo | null;
+};
+
+// 1 = Pendente, 2 = Paga (definido pelo back).
+export type GorjetaStatus = 1 | 2;
+
+// Bloco `gorjeta` do recibo: o que o cliente pode escolher e, havendo escolha, em que pé ela está. Valores em reais.
+export type GorjetaRecibo = {
+  // Primeiro nome de quem deu a saída.
+  operador: string;
+  // Valores sugeridos (padrão 1, 2 e 5); o front soma "Outro".
+  sugestoes: number[];
+  valorMinimo: number;
+  valorMaximo: number;
+  // Ainda pode escolher: dentro do prazo e sem gorjeta paga.
+  disponivel: boolean;
+  gorjetaId: number | null;
+  valor: number | null;
+  status: GorjetaStatus | null;
+};
+
+// Resposta de POST /Gorjeta/cliente. `pedido` nulo = a empresa não tem conta de recebimento conectada (sem Pix).
+// Reaproveita o pedido de Pix do ticket (sem `cobreAte` e `idPix`) para alimentar a mesma tela de pagamento.
+export type GorjetaEscolhida = {
+  gorjetaId: number | null;
+  pedido: PagamentoPixPedido | null;
 };
 
 // GET /Patio/comprovante/cliente?token=...
