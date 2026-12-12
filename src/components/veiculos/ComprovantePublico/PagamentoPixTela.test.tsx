@@ -53,6 +53,15 @@ describe("PagamentoPixTela", () => {
     expect(screen.getByText("Aguardando pagamento")).toBeInTheDocument();
   });
 
+  it("aceita título, rótulo, legenda e nome do botão de voltar próprios", () => {
+    renderizar({ titulo: "Gorjeta por Pix", rotulo: "Para o Marcos", legenda: "Recibo da placa SUX7J06", rotuloVoltar: "Voltar ao recibo", empresa: undefined, placa: undefined });
+    expect(screen.getByRole("heading", { name: "Gorjeta por Pix" })).toHaveFocus();
+    expect(screen.getByText("Para o Marcos")).toBeInTheDocument();
+    expect(screen.getByText("Recibo da placa SUX7J06")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voltar ao recibo" })).toBeInTheDocument();
+    expect(screen.queryByText(/saída liberada até/)).not.toBeInTheDocument();
+  });
+
   it("sem horário de cobertura, não fala em liberação", () => {
     renderizar({ pedido: { ...pedido, cobreAte: null } });
     expect(screen.queryByText(/saída liberada até/)).not.toBeInTheDocument();

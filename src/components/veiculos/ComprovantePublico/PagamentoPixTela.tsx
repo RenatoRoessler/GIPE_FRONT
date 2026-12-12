@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatTime } from "@/components/caixa/format";
 import { Button } from "@/components/ui/Button";
 import { QrCode } from "@/components/ui/QrCode";
@@ -30,8 +30,14 @@ import {
 import type { ErroPix } from "./usePagamentoPix";
 
 export interface PagamentoPixTelaProps {
-  empresa: string;
-  placa: string;
+  // Usados só nos textos padrão (rótulo e legenda do ticket); quem passa `rotulo` e `legenda` não precisa deles.
+  empresa?: string;
+  placa?: string;
+  // Título da tela, rótulo acima do valor, legenda abaixo dele e nome acessível do botão de voltar. Padrão: o do ticket.
+  titulo?: string;
+  rotulo?: string;
+  legenda?: ReactNode;
+  rotuloVoltar?: string;
   pedido: PagamentoPixPedido;
   // "Agora" do servidor, para a contagem de validade.
   agoraServidorMs: number;
@@ -64,7 +70,21 @@ function selecionar(elemento: HTMLElement | null) {
   selecao.addRange(faixa);
 }
 
-export function PagamentoPixTela({ empresa, placa, pedido, agoraServidorMs, gerando, erroAoGerar, consultaFalhando, onVoltar, onGerarNovo }: PagamentoPixTelaProps) {
+export function PagamentoPixTela({
+  empresa,
+  placa,
+  titulo: tituloDaTela = "Pagar com Pix",
+  rotulo = empresa,
+  legenda,
+  rotuloVoltar = "Voltar ao ticket",
+  pedido,
+  agoraServidorMs,
+  gerando,
+  erroAoGerar,
+  consultaFalhando,
+  onVoltar,
+  onGerarNovo,
+}: PagamentoPixTelaProps) {
   const titulo = useRef<HTMLHeadingElement>(null);
   const codigo = useRef<HTMLDivElement>(null);
   const [copia, setCopia] = useState<Copia>("inicial");
@@ -99,22 +119,26 @@ export function PagamentoPixTela({ empresa, placa, pedido, agoraServidorMs, gera
   return (
     <Corpo>
       <BarraTopo>
-        <BotaoVoltar type="button" onClick={onVoltar} aria-label="Voltar ao ticket">
+        <BotaoVoltar type="button" onClick={onVoltar} aria-label={rotuloVoltar}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </BotaoVoltar>
         <TituloTela ref={titulo} tabIndex={-1}>
-          Pagar com Pix
+          {tituloDaTela}
         </TituloTela>
       </BarraTopo>
 
       <Cartao $centro aria-label="Valor do Pix">
-        <Rotulo>{empresa}</Rotulo>
+        <Rotulo>{rotulo}</Rotulo>
         <ValorPix>{formatBRL(pedido.valor)}</ValorPix>
         <Legenda>
-          Placa <strong>{placa}</strong>
-          {pedido.cobreAte && <> · saída liberada até {formatTime(pedido.cobreAte)}</>}
+          {legenda ?? (
+            <>
+              Placa <strong>{placa}</strong>
+              {pedido.cobreAte && <> · saída liberada até {formatTime(pedido.cobreAte)}</>}
+            </>
+          )}
         </Legenda>
         <ContagemValidade segundos={segundos} />
       </Cartao>
