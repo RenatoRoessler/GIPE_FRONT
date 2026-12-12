@@ -2,6 +2,22 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.552",
+      "type": "feat",
+      "scope": "recibo",
+      "title": "permite dar gorjeta ao operador pelo recibo da saída",
+      "description": "O cliente que abre o recibo pelo QR code escolhe um valor sugerido ou outro\nvalor, paga por Pix e vê o agradecimento assim que o pagamento é confirmado.\nQuem recarrega a página com a gorjeta pendente retoma o mesmo pagamento. O\nbloco não aparece na impressão nem no PDF.",
+      "date": "2026-12-12T11:31:55-03:00"
+    },
+    {
+      "version": "1.0.551",
+      "type": "feat",
+      "scope": "configuracoes",
+      "title": "permite ligar e desligar a gorjeta digital",
+      "description": "Nova seção Gorjeta em Configurações: o estacionamento decide se o cliente\npode dar gorjeta ao operador pelo recibo da saída. Avisa quando a conta de\nrecebimento ainda não foi conectada. Salvar a configuração passa a gravar o\nvalor escolhido, sem desligar a gorjeta sem querer.",
+      "date": "2026-12-12T11:31:55-03:00"
+    },
+    {
       "version": "1.0.547",
       "type": "feat",
       "scope": "onboarding",
