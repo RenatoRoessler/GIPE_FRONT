@@ -104,14 +104,14 @@ export function contaDoValor(consulta: SaidaConsulta): LinhaConta[] | null {
   const servicos = emReais(consulta.valorServicos) ?? 0;
   let devido: LinhaConta[];
   if (!(servicos > 0)) {
-    devido = [{ rotulo: "Permanência", valor: total }];
+    devido = [{ rotulo: "Valor total", valor: total }];
   } else if (permanencia !== null && valoresIguais(permanencia + servicos, total)) {
     devido = [
       { rotulo: "Permanência", valor: permanencia },
       { rotulo: "Serviços", valor: servicos },
     ];
   } else {
-    devido = [{ rotulo: "Total", valor: total }];
+    devido = [{ rotulo: "Valor total", valor: total }];
   }
   return [...devido, { rotulo: "Pago antecipado", valor: antecipado.valor, desconto: true }];
 }

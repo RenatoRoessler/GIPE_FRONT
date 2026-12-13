@@ -189,7 +189,7 @@ describe("getFormaAntecipadaLabel", () => {
 describe("contaDoValor", () => {
   it("explica o valor: permanência menos o pago antecipado", () => {
     expect(contaDoValor(base)).toEqual([
-      { rotulo: "Permanência", valor: 10 },
+      { rotulo: "Valor total", valor: 10 },
       { rotulo: "Pago antecipado", valor: 5, desconto: true },
     ]);
   });
@@ -205,18 +205,18 @@ describe("contaDoValor", () => {
 
   it("com serviços que não somam ao total, mostra uma linha de total", () => {
     const conta = contaDoValor({ ...base, valor: 25, valorCalculado: 30, valorPermanencia: 5, valorServicos: 20 });
-    expect(conta?.[0]).toEqual({ rotulo: "Total", valor: 30 });
+    expect(conta?.[0]).toEqual({ rotulo: "Valor total", valor: 30 });
   });
 
   it("sem valorCalculado, o devido é o valor a cobrar mais o pago antecipado", () => {
     const conta = contaDoValor({ ...base, valorCalculado: null });
-    expect(conta?.[0]).toEqual({ rotulo: "Permanência", valor: 10 });
+    expect(conta?.[0]).toEqual({ rotulo: "Valor total", valor: 10 });
   });
 
   it("totalmente pago: a conta fecha em zero", () => {
     const conta = contaDoValor({ ...base, valor: 0, valorAntecipado: 10 });
     expect(conta).toEqual([
-      { rotulo: "Permanência", valor: 10 },
+      { rotulo: "Valor total", valor: 10 },
       { rotulo: "Pago antecipado", valor: 10, desconto: true },
     ]);
   });

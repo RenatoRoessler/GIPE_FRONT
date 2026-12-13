@@ -122,7 +122,7 @@ describe("ResumoSaida: pagamento antecipado", () => {
     expect(bloco).toHaveTextContent(/R\$\s*5,00 · Pix/);
 
     const conta = screen.getByLabelText("Como o valor foi calculado");
-    expect(within(conta).getByText("Permanência").nextElementSibling).toHaveTextContent(/R\$\s*10,00/);
+    expect(within(conta).getByText("Valor total").nextElementSibling).toHaveTextContent(/R\$\s*10,00/);
     expect(within(conta).getByText("Pago antecipado").nextElementSibling).toHaveTextContent(/R\$\s*5,00/);
 
     expect(screen.getByText("Valor a cobrar agora")).toBeInTheDocument();
