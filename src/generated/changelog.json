@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.554",
+      "type": "fix",
+      "scope": "saida",
+      "title": "chama de \"Valor total\" a linha da conta sem serviços",
+      "description": "Na confirmação de saída com pagamento antecipado, a primeira linha da\nconta mostrava \"Permanência\" mesmo quando era o valor total devido, o\nque confundia. Agora aparece \"Valor total\"; com serviços, continuam as\nlinhas separadas de permanência e serviços.",
+      "date": "2026-12-13T15:33:53-03:00"
+    },
+    {
       "version": "1.0.552",
       "type": "feat",
       "scope": "recibo",
