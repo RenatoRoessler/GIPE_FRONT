@@ -9,4 +9,5 @@ export const ErrorBanner = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.danger};
   color: ${({ theme }) => theme.colors.danger};
   font-size: ${({ theme }) => theme.fontSizes.sm};
+  white-space: pre-line;
 `;

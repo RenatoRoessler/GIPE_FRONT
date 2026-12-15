@@ -56,16 +56,18 @@ function nonEmpty(value: unknown): string | undefined {
   return typeof value === "string" && value ? value : undefined;
 }
 
-// Ordem: message -> detail -> errors[0].message -> erros[0].mensagem.
+// Mensagens de `errors` (lista de itens): o back manda aí o motivo real, uma por linha. Os itens duplicados saem.
+function messagesFromErrors(errors: ApiErrorBody["errors"]): string | undefined {
+  if (!Array.isArray(errors)) return undefined;
+  const messages = [...new Set(errors.map((item) => nonEmpty(item?.message)).filter((text): text is string => text !== undefined))];
+  return messages.length > 0 ? messages.join("\n") : undefined;
+}
+
+// Ordem: message -> errors[].message -> detail -> erros[0].mensagem. O `detail` vem genérico ("Um ou mais erros
+// ocorreram") quando há `errors`, por isso o motivo detalhado vale mais que ele.
 function messageFromBody(body: ApiErrorBody | undefined): string | undefined {
   if (!body) return undefined;
-  const firstError = Array.isArray(body.errors) ? body.errors[0] : undefined;
-  return (
-    nonEmpty(body.message) ??
-    nonEmpty(body.detail) ??
-    nonEmpty(firstError?.message) ??
-    nonEmpty(body.erros?.[0]?.mensagem)
-  );
+  return nonEmpty(body.message) ?? messagesFromErrors(body.errors) ?? nonEmpty(body.detail) ?? nonEmpty(body.erros?.[0]?.mensagem);
 }
 
 // Converte qualquer falha em ApiError, sem carregar config/headers do request (podem conter o token).

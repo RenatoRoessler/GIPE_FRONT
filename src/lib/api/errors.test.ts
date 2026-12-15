@@ -40,11 +40,26 @@ describe("normalizeError", () => {
     expect(error.message).toBe("Os dados enviados são inválidos.");
   });
 
-  it("prefere message > detail > errors > erros", () => {
+  it("prefere message > errors > detail > erros", () => {
     const body = { message: "a", detail: "b", errors: [{ message: "c" }], erros: [{ mensagem: "d" }] };
     expect(normalizeError(axiosError(400, body)).message).toBe("a");
-    expect(normalizeError(axiosError(400, { ...body, message: "" })).message).toBe("b");
-    expect(normalizeError(axiosError(400, { ...body, message: "", detail: "" })).message).toBe("c");
+    expect(normalizeError(axiosError(400, { ...body, message: "" })).message).toBe("c");
+    expect(normalizeError(axiosError(400, { ...body, message: "", errors: [] })).message).toBe("b");
+    expect(normalizeError(axiosError(400, { ...body, message: "", errors: [], detail: "" })).message).toBe("d");
+  });
+
+  it("mostra o motivo de cada item de `errors`, não o `detail` genérico", () => {
+    const body = {
+      detail: "Um ou mais erros ocorreram",
+      errors: [
+        { code: "BUSINESS_ERROR", message: 'Conflita com a tabela "teste preço 1" (id 24).' },
+        { code: "BUSINESS_ERROR", message: 'Conflita com a tabela "Final de Semana" (id 22).' },
+        { code: "BUSINESS_ERROR", message: 'Conflita com a tabela "Final de Semana" (id 22).' },
+      ],
+    };
+    const error = normalizeError(axiosError(400, body));
+    expect(error.message).toBe('Conflita com a tabela "teste preço 1" (id 24).\nConflita com a tabela "Final de Semana" (id 22).');
+    expect(error.details).toEqual(body.errors);
   });
 
   it("classifica 429 como rate_limited com mensagem própria", () => {

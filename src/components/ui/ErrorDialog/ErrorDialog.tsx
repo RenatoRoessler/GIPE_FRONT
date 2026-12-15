@@ -1,8 +1,14 @@
 "use client";
 
+import styled from "styled-components";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Text } from "@/components/ui/Text";
+
+// A mensagem pode vir com várias linhas (uma por erro do back).
+const Mensagem = styled(Text)`
+  white-space: pre-line;
+`;
 
 export interface ErrorDialogProps {
   title: string;
@@ -37,7 +43,7 @@ export function ErrorDialog({ title, message, onClose, closeLabel = "Entendi", a
         </>
       }
     >
-      <Text>{message}</Text>
+      <Mensagem>{message}</Mensagem>
     </Modal>
   );
 }
