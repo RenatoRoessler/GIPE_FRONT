@@ -1,5 +1,1 @@
-implemetnar metodo de Gorjeta
-
-acessar o swaager para ver o backend http://localhost:5000/swagger
-
-implementar no recibo de saida
+refazer a tela de gestão de preços, deve ser igual ao prototipo [text](../../../../Users/renat/Downloads/murel-precos-mockup.html)
