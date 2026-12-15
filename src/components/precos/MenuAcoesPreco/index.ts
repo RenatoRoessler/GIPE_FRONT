@@ -1,0 +1,1 @@
+export { MenuAcoesPreco } from "./MenuAcoesPreco";

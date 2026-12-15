@@ -65,9 +65,8 @@ const shared = {
     keyboardMaxWidth: "560px",
     // Folga no fim do conteúdo, no celular, para o botão flutuante não cobrir o último item.
     fabClearance: "88px",
-    // Barra fixa do módulo de preços (simulador e resumo do cadastro), com uma linha de conteúdo, e largura da miniplaca da esteira.
+    // Barra fixa do cadastro de preços (resumo ao vivo), com uma linha de conteúdo.
     dockHeight: "72px",
-    placaMiniWidth: "168px",
     // Coluna do app do cliente (área do mensalista).
     appClienteWidth: "390px",
   },
@@ -131,6 +130,8 @@ type ThemeColors = {
   cliente: { avulso: string; mensal: string; conveniado: string };
   // Forma de pagamento (caixa).
   pagamento: { dinheiro: string; pix: string; credito: string; debito: string };
+  // Tipo de regra de preço (gestão de preços): faixa de cor e ponto do tipo. O nome do tipo sempre aparece em texto também.
+  tipoRegra: { padrao: string; convenio: string; promocional: string; evento: string };
 };
 
 type ThemeTypography = {
@@ -206,6 +207,7 @@ export const lightTheme: AppTheme = {
     borderStrong: "#737D91",
     cliente,
     pagamento,
+    tipoRegra: { padrao: "#E0A800", convenio: "#2F63E0", promocional: "#17795A", evento: "#7A4FD6" },
   },
   shadows: {
     sm: "0 1px 2px rgba(14, 23, 41, 0.08)",
@@ -254,6 +256,7 @@ export const darkTheme: AppTheme = {
     borderStrong: "#6B80A4",
     cliente,
     pagamento,
+    tipoRegra: { padrao: "#FFC20E", convenio: "#5BD1E6", promocional: "#3CCB7F", evento: "#B48CFF" },
   },
   shadows: {
     sm: "0 1px 2px rgba(0, 0, 0, 0.3)",

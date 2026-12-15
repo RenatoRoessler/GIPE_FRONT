@@ -1,74 +1,45 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BackButton } from "@/components/ui/BackButton";
 import { Button } from "@/components/ui/Button";
-import { ErrorBanner } from "@/components/ui/ErrorBanner";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Tabs } from "@/components/ui/Tabs";
 import { Text } from "@/components/ui/Text";
-import { getSituacao } from "@/lib/api/services/preco.mapper";
-import { TIPO_CATEGORIA, type PrecoView } from "@/types/preco";
-import { FaixasPreview } from "../FaixasPreview";
-import { formatBRL, formatMinutos, formatVigencia, getCategoriaLabel, getTipoRegraLabel } from "../format";
+import { Toast } from "@/components/ui/Toast";
+import type { PrecoView } from "@/types/preco";
+import { InfoPreco } from "../InfoPreco";
+import { MenuAcoesPreco } from "../MenuAcoesPreco";
 import { PrecoSemana } from "../PrecoSemana";
+import { situacaoDoPreco, tipoDoPreco } from "../filtros";
+import { getTipoRegraLabel } from "../format";
+import { useEncerrarVigencia } from "../PrecosCockpit/useEncerrarVigencia";
 import { SITUACAO_BADGE } from "../situacao";
 import { SimuladorCobranca } from "../SimuladorCobranca";
-import {
-  Cabecalho,
-  Conteudo,
-  Detalhe,
-  EditarLink,
-  Estado,
-  Fatos,
-  FatosEmColunas,
-  Identificacao,
-  Meta,
-  SimuladorLateral,
-  SkeletonBloco,
-  Tarifa,
-  TipoNome,
-  Titulo,
-  VoltarArea,
-} from "./PrecoDetalhe.styles";
+import { TarifaPreco } from "../TarifaPreco";
+import { Abas, Acoes, Cabecalho, Detalhe, EditarLink, Estado, Identificacao, Meta, SkeletonBloco, Tipo, Titulo, VoltarArea } from "./PrecoDetalhe.styles";
 
-export type AbaDetalhe = "tarifa" | "horarios" | "informacoes";
+export type AbaDetalhe = "tarifa" | "semana" | "simular" | "info";
 
 const ABAS = [
   { id: "tarifa", label: "Tarifa" },
-  { id: "horarios", label: "Horários" },
-  { id: "informacoes", label: "Informações" },
+  { id: "semana", label: "Semana" },
+  { id: "simular", label: "Simular" },
+  { id: "info", label: "Info" },
 ];
 
 export const TABELA_INEXISTENTE_MESSAGE = "Esta tabela de preço não existe mais.";
+export const VIGENCIA_ENCERRADA_MESSAGE = "Vigência encerrada.";
+export const ENCERRAR_ERRO_MESSAGE = "Não foi possível encerrar a vigência. Tente novamente.";
 
 export interface PrecoDetalheProps {
-  estado: "pronto" | "carregando" | "erro" | "inexistente";
+  estado: "pronto" | "carregando" | "inexistente";
   preco?: PrecoView | null;
-  mensagemErro?: string;
-  onTentarNovamente?: () => void;
-  // Leva à primeira tabela da lista quando a escolhida deixou de existir.
-  onIrParaPrimeira?: () => void;
-  // Nos estados de erro e de tabela inexistente: volta para a lista.
+  // Volta para a lista (botão "Tabelas de preço").
   onVoltar?: () => void;
-}
-
-function categoriasTexto(preco: PrecoView): string {
-  if (preco.categorias.length === 0) {
-    return "—";
-  }
-  if (preco.categorias.includes(TIPO_CATEGORIA.Todas)) {
-    return getCategoriaLabel(TIPO_CATEGORIA.Todas);
-  }
-  return preco.categorias.map(getCategoriaLabel).join(", ");
-}
-
-// Percentuais da conveniada usados nos degraus: um só valor vira selo na placa; vários viram texto.
-function descontosConveniada(preco: PrecoView): number[] {
-  return [...new Set(preco.faixas.map((faixa) => faixa.percentualConveniada).filter((p): p is number => p !== null && p > 0))].sort(
-    (a, b) => a - b,
-  );
 }
 
 function Esqueleto() {
@@ -80,35 +51,19 @@ function Esqueleto() {
       </SkeletonBloco>
       <Skeleton height="44px" />
       <Skeleton height="220px" />
-      <Skeleton height="140px" />
     </Detalhe>
   );
 }
 
-export function PrecoDetalhe({ estado, preco, mensagemErro, onTentarNovamente, onIrParaPrimeira, onVoltar }: Readonly<PrecoDetalheProps>) {
-  // A aba escolhida vale para qualquer tabela: ao trocar de tabela, continua na mesma aba.
+export function PrecoDetalhe({ estado, preco, onVoltar }: Readonly<PrecoDetalheProps>) {
+  const router = useRouter();
+  const encerrar = useEncerrarVigencia();
   const [aba, setAba] = useState<AbaDetalhe>("tarifa");
+  const [confirmando, setConfirmando] = useState(false);
+  const [aviso, setAviso] = useState<{ mensagem: string; variant: "success" | "error" } | null>(null);
 
   if (estado === "carregando") {
     return <Esqueleto />;
-  }
-
-  if (estado === "erro") {
-    return (
-      <Estado>
-        {onVoltar && (
-          <VoltarArea>
-            <BackButton onClick={onVoltar}>Preços</BackButton>
-          </VoltarArea>
-        )}
-        <ErrorBanner role="alert">Não foi possível carregar a tabela de preço. {mensagemErro}</ErrorBanner>
-        {onTentarNovamente && (
-          <Button type="button" variant="secondary" onClick={onTentarNovamente}>
-            Tentar novamente
-          </Button>
-        )}
-      </Estado>
-    );
   }
 
   if (estado === "inexistente" || !preco) {
@@ -116,121 +71,82 @@ export function PrecoDetalhe({ estado, preco, mensagemErro, onTentarNovamente, o
       <Estado>
         {onVoltar && (
           <VoltarArea>
-            <BackButton onClick={onVoltar}>Preços</BackButton>
+            <BackButton onClick={onVoltar}>Tabelas de preço</BackButton>
           </VoltarArea>
         )}
         <Text variant="muted">{TABELA_INEXISTENTE_MESSAGE}</Text>
-        {onIrParaPrimeira && (
-          <Button type="button" variant="secondary" onClick={onIrParaPrimeira}>
-            Ver a primeira da lista
+        {onVoltar && (
+          <Button type="button" variant="secondary" onClick={onVoltar}>
+            Ver as tabelas
           </Button>
         )}
       </Estado>
     );
   }
 
-  const situacao = SITUACAO_BADGE[getSituacao(preco.ativo, preco.inicioVigencia, preco.fimVigencia, new Date())];
-  const descontos = descontosConveniada(preco);
+  const agora = new Date();
+  const situacaoChave = situacaoDoPreco(preco, agora);
+  const situacao = SITUACAO_BADGE[situacaoChave];
+  const tipo = tipoDoPreco(preco);
+
+  function confirmarEncerramento() {
+    setConfirmando(false);
+    if (!preco) {
+      return;
+    }
+    encerrar.mutate(preco, {
+      onSuccess: () => setAviso({ mensagem: VIGENCIA_ENCERRADA_MESSAGE, variant: "success" }),
+      onError: () => setAviso({ mensagem: ENCERRAR_ERRO_MESSAGE, variant: "error" }),
+    });
+  }
 
   return (
     <Detalhe aria-labelledby={`detalhe-titulo-${preco.rotatividadeId}`}>
+      {aviso && <Toast message={aviso.mensagem} variant={aviso.variant} onDismiss={() => setAviso(null)} />}
+      {onVoltar && (
+        <VoltarArea>
+          <BackButton onClick={onVoltar}>Tabelas de preço</BackButton>
+        </VoltarArea>
+      )}
+
       <Cabecalho>
         <Identificacao>
           <Titulo id={`detalhe-titulo-${preco.rotatividadeId}`}>{preco.descricao}</Titulo>
           <Meta>
-            <TipoNome>{getTipoRegraLabel(preco.tipoRegra)}</TipoNome>
+            <Tipo $tipo={tipo}>{getTipoRegraLabel(preco.tipoRegra)}</Tipo>
             <StatusBadge tone={situacao.tone}>{situacao.label}</StatusBadge>
-            <span>{formatVigencia(preco.inicioVigencia, preco.fimVigencia)}</span>
           </Meta>
         </Identificacao>
-        <EditarLink href={`/precos/${preco.rotatividadeId}/editar`} aria-label={`Editar ${preco.descricao}`}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 20h9" />
-            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-          </svg>
-          Editar
-        </EditarLink>
+        <Acoes>
+          <EditarLink href={`/precos/${preco.rotatividadeId}/editar`} aria-label={`Editar ${preco.descricao}`}>
+            Editar
+          </EditarLink>
+          <MenuAcoesPreco
+            onDuplicar={() => router.push(`/precos/novo?copiarDe=${preco.rotatividadeId}`)}
+            onEncerrar={situacaoChave === "vigente" && !encerrar.isPending ? () => setConfirmando(true) : undefined}
+          />
+        </Acoes>
       </Cabecalho>
 
-      <Conteudo>
+      <Abas>
         <Tabs tabs={ABAS} value={aba} onChange={(id) => setAba(id as AbaDetalhe)} aria-label="Detalhes da tabela de preço" variant="segmentada">
-          {aba === "tarifa" && (
-            <Tarifa>
-              <FaixasPreview
-                size="md"
-                semTitulo
-                faixas={preco.faixas}
-                diaria={{ periodo: preco.periodoDiaria, valor: preco.valorDiaria, adicional: preco.valorAdicionalDiaria }}
-                conveniadaPercentual={descontos.length === 1 ? descontos[0] : null}
-              />
-              <Fatos>
-                <div>
-                  <dt>Tolerância de entrada</dt>
-                  <dd>{preco.toleranciaEntradaMinutos} min</dd>
-                </div>
-                <div>
-                  <dt>Tolerância de alteração de faixa</dt>
-                  <dd>{preco.toleranciaAlteracaoFaixaMinutos} min</dd>
-                </div>
-                <div>
-                  <dt>Categorias</dt>
-                  <dd>{categoriasTexto(preco)}</dd>
-                </div>
-                {descontos.length > 1 && (
-                  <div>
-                    <dt>Desconto da conveniada</dt>
-                    <dd>
-                      {descontos[0]}% a {descontos.at(-1)}%, conforme o degrau
-                    </dd>
-                  </div>
-                )}
-              </Fatos>
-            </Tarifa>
-          )}
-
-          {aba === "horarios" && <PrecoSemana regras={preco.regras} />}
-
-          {aba === "informacoes" && (
-            <FatosEmColunas>
-              <div>
-                <dt>Tipo de regra</dt>
-                <dd>{getTipoRegraLabel(preco.tipoRegra)}</dd>
-              </div>
-              <div>
-                <dt>Vigência</dt>
-                <dd>{formatVigencia(preco.inicioVigencia, preco.fimVigencia)}</dd>
-              </div>
-              <div>
-                <dt>Situação</dt>
-                <dd>{situacao.label}</dd>
-              </div>
-              <div>
-                <dt>Período da diária</dt>
-                <dd>{formatMinutos(preco.periodoDiaria)}</dd>
-              </div>
-              <div>
-                <dt>Valor da diária</dt>
-                <dd>{formatBRL(preco.valorDiaria)}</dd>
-              </div>
-              <div>
-                <dt>Valor adicional</dt>
-                <dd>{formatBRL(preco.valorAdicionalDiaria)}</dd>
-              </div>
-              {preco.empresaConveniadaId !== null && (
-                <div>
-                  <dt>Empresa conveniada</dt>
-                  <dd>{preco.empresaConveniadaId}</dd>
-                </div>
-              )}
-            </FatosEmColunas>
-          )}
+          {aba === "tarifa" && <TarifaPreco preco={preco} />}
+          {aba === "semana" && <PrecoSemana regras={preco.regras} />}
+          {aba === "simular" && <SimuladorCobranca key={preco.rotatividadeId} preco={preco} />}
+          {aba === "info" && <InfoPreco preco={preco} agora={agora} />}
         </Tabs>
+      </Abas>
 
-        {/* No celular o simulador é a barra fixa (DockSimulador); aqui ele só aparece em telas maiores. */}
-        <SimuladorLateral>
-          <SimuladorCobranca key={preco.rotatividadeId} preco={preco} />
-        </SimuladorLateral>
-      </Conteudo>
+      {confirmando && (
+        <ConfirmDialog
+          title="Encerrar vigência"
+          message={`A tabela "${preco.descricao}" deixa de valer agora. Entradas novas passam a usar outra tabela.`}
+          confirmLabel="Encerrar vigência"
+          cancelLabel="Cancelar"
+          onConfirm={confirmarEncerramento}
+          onCancel={() => setConfirmando(false)}
+        />
+      )}
     </Detalhe>
   );
 }

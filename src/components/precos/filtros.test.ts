@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { PrecoView } from "@/types/preco";
-import { contarPrecos, filtrarPrecos, normalizarTexto, parseFiltroSituacao } from "./filtros";
+import { filtrarPrecos, parseFiltroSituacao, parseFiltroTipo, resolverTipo, tiposDisponiveis } from "./filtros";
 
 const AGORA = new Date(2026, 9, 17, 12, 0, 0);
 
-function preco(descricao: string, extra: Partial<PrecoView> = {}): PrecoView {
+function preco(id: number, descricao: string, extra: Partial<PrecoView> = {}): PrecoView {
   return {
-    rotatividadeId: 1,
+    rotatividadeId: id,
     empresaConveniadaId: null,
     descricao,
     tipoRegra: 1,
@@ -25,81 +25,73 @@ function preco(descricao: string, extra: Partial<PrecoView> = {}): PrecoView {
   };
 }
 
-const VIGENTE = preco("Tarifa padrão rotativo");
-const AGENDADA = preco("Black Friday", { inicioVigencia: "2026-11-27T00:00:00", fimVigencia: "2026-11-30T00:00:00" });
-const ENCERRADA = preco("Tarifa verão 2025", { inicioVigencia: "2025-12-01T00:00:00", fimVigencia: "2026-06-05T00:00:00" });
-const INATIVA = preco("Promoção noturna", { ativo: false });
-const TODAS = [VIGENTE, AGENDADA, ENCERRADA, INATIVA];
+const PADRAO = preco(1, "Padrão");
+const CONVENIO = preco(2, "Convênio", { tipoRegra: 2 });
+const EVENTO_AGENDADO = preco(3, "Show", { tipoRegra: 4, inicioVigencia: "2026-12-19T16:00:00", fimVigencia: "2026-12-19T23:59:00" });
+const PADRAO_ENCERRADO = preco(4, "Inverno", { fimVigencia: "2026-08-31T00:00:00" });
+const DO_SISTEMA = preco(5, "Do sistema", { tipoRegra: null });
+const INATIVA = preco(6, "Inativa", { ativo: false });
+const TODAS = [PADRAO, CONVENIO, EVENTO_AGENDADO, PADRAO_ENCERRADO, DO_SISTEMA, INATIVA];
 
-describe("normalizarTexto", () => {
-  it("ignora caixa, acento e espaços nas pontas", () => {
-    expect(normalizarTexto("  PROMOÇÃO Noturna ")).toBe("promocao noturna");
-    expect(normalizarTexto("Convênio")).toBe("convenio");
+describe("parseFiltroSituacao", () => {
+  it("aceita as situações conhecidas e usa vigente no resto", () => {
+    expect(parseFiltroSituacao("agendada")).toBe("agendada");
+    expect(parseFiltroSituacao("inativa")).toBe("inativa");
+    expect(parseFiltroSituacao("todas")).toBe("vigente");
+    expect(parseFiltroSituacao(null)).toBe("vigente");
   });
 });
 
-describe("parseFiltroSituacao", () => {
-  it.each(["todas", "vigente", "agendada", "encerrada", "inativa"])("aceita %s", (valor) => {
-    expect(parseFiltroSituacao(valor)).toBe(valor);
+describe("parseFiltroTipo", () => {
+  it("aceita os tipos conhecidos e devolve nulo no resto", () => {
+    expect(parseFiltroTipo("evento")).toBe("evento");
+    expect(parseFiltroTipo("outros")).toBe("outros");
+    expect(parseFiltroTipo("xpto")).toBeNull();
+    expect(parseFiltroTipo(null)).toBeNull();
+  });
+});
+
+describe("tiposDisponiveis", () => {
+  it("conta só os tipos que têm tabela na situação, na ordem dos chips", () => {
+    expect(tiposDisponiveis(TODAS, "vigente", AGORA)).toEqual([
+      { tipo: "padrao", rotulo: "Padrão", total: 1 },
+      { tipo: "convenio", rotulo: "Convênio", total: 1 },
+      { tipo: "outros", rotulo: "Outros", total: 1 },
+    ]);
+    expect(tiposDisponiveis(TODAS, "agendada", AGORA)).toEqual([{ tipo: "evento", rotulo: "Evento", total: 1 }]);
+    expect(tiposDisponiveis(TODAS, "encerrada", AGORA)).toEqual([{ tipo: "padrao", rotulo: "Padrão", total: 1 }]);
   });
 
-  it.each([null, undefined, "", "qualquer", "VIGENTE"])("cai em todas para %j", (valor) => {
-    expect(parseFiltroSituacao(valor)).toBe("todas");
+  it("vem vazio quando nenhuma tabela tem a situação", () => {
+    expect(tiposDisponiveis([PADRAO], "agendada", AGORA)).toEqual([]);
+  });
+});
+
+describe("resolverTipo", () => {
+  const disponiveis = tiposDisponiveis(TODAS, "vigente", AGORA);
+
+  it("mantém o tipo desejado quando ele existe", () => {
+    expect(resolverTipo("convenio", disponiveis)).toBe("convenio");
+  });
+
+  it("passa ao primeiro disponível quando o desejado não existe ou não foi pedido", () => {
+    expect(resolverTipo("evento", disponiveis)).toBe("padrao");
+    expect(resolverTipo(null, disponiveis)).toBe("padrao");
+  });
+
+  it("devolve nulo sem tipos disponíveis", () => {
+    expect(resolverTipo("padrao", [])).toBeNull();
   });
 });
 
 describe("filtrarPrecos", () => {
-  it("sem busca nem situação devolve tudo, na mesma ordem", () => {
-    expect(filtrarPrecos(TODAS, { q: "", situacao: "todas" }, AGORA)).toEqual(TODAS);
+  it("filtra por tipo e situação", () => {
+    expect(filtrarPrecos(TODAS, { tipo: "padrao", situacao: "vigente" }, AGORA)).toEqual([PADRAO]);
+    expect(filtrarPrecos(TODAS, { tipo: "evento", situacao: "agendada" }, AGORA)).toEqual([EVENTO_AGENDADO]);
+    expect(filtrarPrecos(TODAS, { tipo: "outros", situacao: "vigente" }, AGORA)).toEqual([DO_SISTEMA]);
   });
 
-  it("busca por parte da descrição sem diferenciar caixa nem acento", () => {
-    expect(filtrarPrecos(TODAS, { q: "promocao", situacao: "todas" }, AGORA)).toEqual([INATIVA]);
-    expect(filtrarPrecos(TODAS, { q: "TARIFA", situacao: "todas" }, AGORA)).toEqual([VIGENTE, ENCERRADA]);
-  });
-
-  it("busca só com espaços equivale a sem busca", () => {
-    expect(filtrarPrecos(TODAS, { q: "   ", situacao: "todas" }, AGORA)).toEqual(TODAS);
-  });
-
-  it("busca sem resultado devolve lista vazia", () => {
-    expect(filtrarPrecos(TODAS, { q: "zzz", situacao: "todas" }, AGORA)).toEqual([]);
-  });
-
-  it.each([
-    ["vigente", [VIGENTE]],
-    ["agendada", [AGENDADA]],
-    ["encerrada", [ENCERRADA]],
-    ["inativa", [INATIVA]],
-  ] as const)("filtra a situação %s", (situacao, esperado) => {
-    expect(filtrarPrecos(TODAS, { q: "", situacao }, AGORA)).toEqual(esperado);
-  });
-
-  it("combina busca e situação", () => {
-    expect(filtrarPrecos(TODAS, { q: "tarifa", situacao: "encerrada" }, AGORA)).toEqual([ENCERRADA]);
-    expect(filtrarPrecos(TODAS, { q: "black", situacao: "vigente" }, AGORA)).toEqual([]);
-  });
-
-  it("usa o instante informado para decidir a situação", () => {
-    const depois = new Date(2026, 10, 28, 12, 0, 0);
-    expect(filtrarPrecos(TODAS, { q: "black", situacao: "vigente" }, depois)).toEqual([AGENDADA]);
-  });
-});
-
-describe("contarPrecos", () => {
-  it("conta tabelas quando não há filtro de situação", () => {
-    expect(contarPrecos(7, "todas")).toBe("7 tabelas");
-    expect(contarPrecos(1, "todas")).toBe("1 tabela");
-    expect(contarPrecos(0, "todas")).toBe("0 tabelas");
-  });
-
-  it.each([
-    [3, "vigente", "3 vigentes"],
-    [1, "vigente", "1 vigente"],
-    [2, "agendada", "2 agendadas"],
-    [1, "encerrada", "1 encerrada"],
-    [4, "inativa", "4 inativas"],
-  ] as const)("com %i em %s diz %s", (total, situacao, texto) => {
-    expect(contarPrecos(total, situacao)).toBe(texto);
+  it("sem tipo, devolve todas da situação", () => {
+    expect(filtrarPrecos(TODAS, { tipo: null, situacao: "inativa" }, AGORA)).toEqual([INATIVA]);
   });
 });

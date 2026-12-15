@@ -235,3 +235,16 @@ export function toPrecoFormValues(view: PrecoView): PrecoFormValues {
     categorias: view.categorias,
   };
 }
+
+// Cópia para um novo cadastro: mesmos dados, nome com " (cópia)". A API recusa duas tabelas empatadas
+// (mesmo tipo, vigência, categoria e regras sobrepostas), então a cópia abre o formulário para o usuário ajustar antes de salvar.
+export function copiarPreco(view: PrecoView): PrecoFormValues {
+  const values = toPrecoFormValues(view);
+  return { ...values, info: { ...values.info, descricao: `${view.descricao} (cópia)` } };
+}
+
+// Mesmos dados da tabela, com o fim da vigência no instante informado (formato do datetime-local).
+export function encerrarVigencia(view: PrecoView, agora: Date): PrecoFormValues {
+  const values = toPrecoFormValues(view);
+  return { ...values, info: { ...values.info, fimVigencia: toLocalIso(agora).slice(0, 16) } };
+}

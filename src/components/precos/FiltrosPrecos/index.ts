@@ -1,0 +1,1 @@
+export { FiltrosPrecos } from "./FiltrosPrecos";

@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { Link } from "@/components/ui/Link";
@@ -10,8 +11,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Text } from "@/components/ui/Text";
 import { ApiError } from "@/lib/api/errors";
 import { createPreco, getPreco, updatePreco } from "@/lib/api/services/preco";
-import { getSituacao, toPrecoFormValues } from "@/lib/api/services/preco.mapper";
-import type { PrecoFormValues } from "@/types/preco";
+import { copiarPreco, getSituacao, toPrecoFormValues } from "@/lib/api/services/preco.mapper";
+import type { PrecoFormValues, PrecoView } from "@/types/preco";
 import { novoPrecoFormValues } from "../novoPreco";
 import { Cabecalho, Page, StateBox, TitleGroup } from "./PrecoWizard.styles";
 import { PrecoWizardForm } from "./PrecoWizardForm";
@@ -36,11 +37,22 @@ function NovoPrecoWizard() {
   return <PrecoWizardForm title="Novo preço" initial={initial} onSave={createPreco} savedFlag="criado" />;
 }
 
-export function PrecoWizard({ id }: PrecoWizardProps) {
-  return id === undefined ? <NovoPrecoWizard /> : <EditPrecoWizard id={id} />;
+function parseCopiarDe(value: string | null): number | null {
+  return value !== null && /^\d+$/.test(value) && Number(value) >= 1 ? Number(value) : null;
 }
 
-function EditPrecoWizard({ id }: { id: number }) {
+// `?copiarDe=<id>` abre o cadastro já preenchido com os dados de outra tabela (a ação "Duplicar" da Gestão de Preços).
+function NovoOuCopia() {
+  const copiarDe = parseCopiarDe(useSearchParams().get("copiarDe"));
+  return copiarDe === null ? <NovoPrecoWizard /> : <CopiaPrecoWizard id={copiarDe} />;
+}
+
+export function PrecoWizard({ id }: PrecoWizardProps) {
+  return id === undefined ? <NovoOuCopia /> : <EditPrecoWizard id={id} />;
+}
+
+// Carrega a tabela de `id` para preencher o formulário; mostra o carregamento e os erros no lugar dele.
+function PrecoCarregado({ id, titulo, children }: { id: number; titulo: string; children: (preco: PrecoView) => ReactNode }) {
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["preco", id],
     queryFn: () => getPreco(id),
@@ -56,7 +68,7 @@ function EditPrecoWizard({ id }: { id: number }) {
           <BackButton disabled>Preços</BackButton>
           <TitleGroup>
             <Text variant="heading" as="h1">
-              Editar preço
+              {titulo}
             </Text>
           </TitleGroup>
         </Cabecalho>
@@ -91,19 +103,36 @@ function EditPrecoWizard({ id }: { id: number }) {
     );
   }
 
-  const initial: PrecoFormValues = toPrecoFormValues(data);
+  return <>{children(data)}</>;
+}
 
+function CopiaPrecoWizard({ id }: { id: number }) {
   return (
-    <PrecoWizardForm
-      mode="edit"
-      title="Editar preço"
-      nome={data.descricao}
-      situacao={getSituacao(data.ativo, data.inicioVigencia, data.fimVigencia, new Date())}
-      initial={initial}
-      onSave={(values) => updatePreco(id, values)}
-      savedFlag="atualizado"
-      invalidateKeys={[["preco", id]]}
-      savedPrecoId={id}
-    />
+    <PrecoCarregado id={id} titulo="Novo preço">
+      {(preco) => <PrecoWizardForm title="Novo preço" initial={copiarPreco(preco)} onSave={createPreco} savedFlag="criado" />}
+    </PrecoCarregado>
+  );
+}
+
+function EditPrecoWizard({ id }: { id: number }) {
+  return (
+    <PrecoCarregado id={id} titulo="Editar preço">
+      {(preco) => {
+        const initial: PrecoFormValues = toPrecoFormValues(preco);
+        return (
+          <PrecoWizardForm
+            mode="edit"
+            title="Editar preço"
+            nome={preco.descricao}
+            situacao={getSituacao(preco.ativo, preco.inicioVigencia, preco.fimVigencia, new Date())}
+            initial={initial}
+            onSave={(values) => updatePreco(id, values)}
+            savedFlag="atualizado"
+            invalidateKeys={[["preco", id]]}
+            savedPrecoId={id}
+          />
+        );
+      }}
+    </PrecoCarregado>
   );
 }

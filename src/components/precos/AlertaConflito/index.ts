@@ -1,0 +1,1 @@
+export { AlertaConflito } from "./AlertaConflito";

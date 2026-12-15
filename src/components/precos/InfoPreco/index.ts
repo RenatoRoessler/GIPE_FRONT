@@ -1,0 +1,1 @@
+export { InfoPreco } from "./InfoPreco";

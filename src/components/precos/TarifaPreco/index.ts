@@ -1,0 +1,1 @@
+export { TarifaPreco } from "./TarifaPreco";

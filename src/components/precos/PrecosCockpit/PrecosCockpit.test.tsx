@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { renderWithProviders } from "@/test/render";
 import { TIPO_CATEGORIA, type PrecoView } from "@/types/preco";
@@ -43,20 +43,11 @@ vi.mock("next/navigation", async () => {
   };
 });
 
-vi.mock("@/lib/api/services/preco", () => ({ listAllPrecos: vi.fn() }));
+vi.mock("@/lib/api/services/preco", () => ({ listAllPrecos: vi.fn(), updatePreco: vi.fn() }));
+vi.mock("@/lib/api/services/conveniada", () => ({ listConveniadas: vi.fn().mockResolvedValue([]) }));
 
 import { listAllPrecos } from "@/lib/api/services/preco";
-import { PrecosCockpit } from "./PrecosCockpit";
-
-// jsdom não implementa <dialog>: a folha só "abre" (e fica acessível) depois de showModal.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function showModal() {
-    this.setAttribute("open", "");
-  };
-  HTMLDialogElement.prototype.close = function close() {
-    this.removeAttribute("open");
-  };
-});
+import { PrecosCockpit, SAVED_MESSAGES } from "./PrecosCockpit";
 
 function preco(id: number, descricao: string, extra: Partial<PrecoView> = {}): PrecoView {
   return {
@@ -79,324 +70,176 @@ function preco(id: number, descricao: string, extra: Partial<PrecoView> = {}): P
   };
 }
 
-const INATIVA = { ativo: false };
-const AGENDADA = { inicioVigencia: "2099-01-01T00:00:00" };
-const ENCERRADA = { fimVigencia: "2021-01-01T00:00:00" };
+const dia = (diaSemana: number) => ({ diaSemana, horaInicio: null, horaFim: null, dataInicio: null, dataFim: null, ativo: true });
 
-// Ordem da API: a primeira vigente é "Tarifa padrão rotativo" (id 2), não o primeiro item.
-const TABELAS = [
-  preco(1, "Noturno 22h às 6h", INATIVA),
-  preco(2, "Tarifa padrão rotativo"),
-  preco(3, "Motos", { categorias: [TIPO_CATEGORIA.Moto] }),
-  preco(4, "Convênio Shopping Central", { tipoRegra: 2 }),
-  preco(5, "Black Friday", AGENDADA),
-  preco(6, "Tarifa verão 2025", ENCERRADA),
-];
-
-function mais(quantidade: number): PrecoView[] {
-  return Array.from({ length: quantidade }, (_, index) => preco(100 + index, `Tabela extra ${index + 1}`));
-}
-
-async function tela(tabelas: PrecoView[] = TABELAS) {
-  vi.mocked(listAllPrecos).mockResolvedValue(tabelas);
-  const view = renderWithProviders(<PrecosCockpit />);
-  await screen.findByRole("list", { name: "Escolher tabela de preço" });
-  return view;
-}
-
-// A esteira está sempre à mostra; a lista completa só existe (acessível) com a folha aberta.
-const esteira = () => screen.getByRole("list", { name: "Escolher tabela de preço" });
-const placa = (nome: string) => within(esteira()).getByRole("button", { name: new RegExp(nome) });
-const placas = () => within(esteira()).getAllByRole("button");
-const detalhe = () => screen.getByRole("article");
-const tituloDoDetalhe = () => within(detalhe()).getByRole("heading", { level: 2 });
-const folha = () => screen.getByRole("dialog", { name: "Todas as tabelas" });
-const itensDaLista = () => within(within(folha()).getByRole("list", { name: "Tabelas de preço" })).getAllByRole("button");
-
-async function abrirLista(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: /Buscar ou ver todas as tabelas/ }));
-}
+const FINAL_DE_SEMANA = preco(1, "Final de Semana", { regras: [dia(1), dia(7)] });
+const SEMANA = preco(2, "Dias úteis", { regras: [dia(2), dia(3)] });
+const FARMACIA = preco(3, "Convênio Farmácia", { tipoRegra: 2, regras: [dia(2)] });
+const SHOW = preco(4, "Show Arena", { tipoRegra: 4, inicioVigencia: "2099-12-19T16:00:00", fimVigencia: "2099-12-19T23:59:00", regras: [dia(7)] });
+const TABELAS = [FINAL_DE_SEMANA, SEMANA, FARMACIA, SHOW];
 
 beforeEach(() => {
-  vi.mocked(listAllPrecos).mockReset();
   nav.push.mockReset();
   nav.replace.mockReset();
   nav.set("/precos");
+  vi.mocked(listAllPrecos).mockReset().mockResolvedValue(TABELAS);
 });
 
-describe("PrecosCockpit: esteira e detalhe", () => {
-  it("abre com a esteira e o detalhe, com a primeira vigente selecionada", async () => {
-    await tela();
+function irPara(url: string) {
+  act(() => nav.set(url));
+}
+
+describe("PrecosCockpit: lista", () => {
+  it("mostra as vigentes do primeiro tipo, com chips de tipo e a situação em texto", async () => {
+    renderWithProviders(<PrecosCockpit />);
+
+    expect(await screen.findByRole("button", { name: /Final de Semana/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Dias úteis/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Convênio Farmácia/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Padrão · 2" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Convênio · 1" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Vigentes" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("heading", { level: 1, name: "Gestão de Preços" })).toBeInTheDocument();
-    expect(placas()).toHaveLength(6);
-    expect(tituloDoDetalhe()).toHaveTextContent("Tarifa padrão rotativo");
-    expect(placa("Tarifa padrão rotativo")).toHaveAttribute("aria-current", "true");
-    expect(placa("Noturno")).not.toHaveAttribute("aria-current");
-    // A seleção padrão não vai para o endereço.
-    expect(nav.get().get("preco")).toBeNull();
   });
 
-  it("cada miniplaca mostra tipo e situação em texto", async () => {
-    await tela();
-    expect(placa("Convênio Shopping Central")).toHaveTextContent("Convênio");
-    expect(placa("Black Friday")).toHaveTextContent("Agendada");
-    expect(placa("Tarifa verão 2025")).toHaveTextContent("Encerrada");
-    expect(placa("Noturno")).toHaveTextContent("Inativa");
-  });
-
-  it("tocar numa miniplaca troca de tabela, substituindo a entrada do histórico e sem abrir a edição", async () => {
+  it("trocar o tipo mostra só as regras dele e grava no endereço", async () => {
     const user = userEvent.setup();
-    await tela();
-    await user.click(placa("Motos"));
+    renderWithProviders(<PrecosCockpit />);
+    await screen.findByRole("button", { name: /Final de Semana/ });
 
-    expect(tituloDoDetalhe()).toHaveTextContent("Motos");
-    expect(placa("Motos")).toHaveAttribute("aria-current", "true");
-    expect(nav.get().get("preco")).toBe("3");
-    expect(nav.push).not.toHaveBeenCalled();
-    expect(nav.replace).toHaveBeenCalledWith("/precos?preco=3", { scroll: false });
-    expect(JSON.stringify(nav.replace.mock.calls)).not.toContain("editar");
+    await user.click(screen.getByRole("button", { name: "Convênio · 1" }));
+
+    expect(screen.getByRole("button", { name: /Convênio Farmácia/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Final de Semana/ })).not.toBeInTheDocument();
+    expect(nav.replace).toHaveBeenCalledWith("/precos?tipo=convenio", { scroll: false });
   });
 
-  it("o detalhe oferece Editar como link para a edição, na primeira tela", async () => {
-    await tela();
-    expect(within(detalhe()).getByRole("link", { name: /^Editar/ })).toHaveAttribute("href", "/precos/2/editar");
-    expect(within(detalhe()).getByRole("tab", { name: "Tarifa" })).toHaveAttribute("aria-selected", "true");
-  });
-
-  it("anuncia a tabela escolhida em região de status", async () => {
+  it("trocar a situação mostra as regras dela e só os tipos que existem nela", async () => {
     const user = userEvent.setup();
-    await tela();
-    await user.click(placa("Motos"));
-    expect(screen.getByText("Motos selecionada")).toBeInTheDocument();
+    renderWithProviders(<PrecosCockpit />);
+    await screen.findByRole("button", { name: /Final de Semana/ });
+
+    await user.click(screen.getByRole("button", { name: "Agendadas" }));
+
+    expect(screen.getByRole("button", { name: /Show Arena/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Evento · 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Padrão ·/ })).not.toBeInTheDocument();
   });
 
-  it("Novo preço abre o cadastro", async () => {
+  it("situação sem nenhuma regra avisa", async () => {
     const user = userEvent.setup();
-    await tela();
-    await user.click(screen.getByRole("button", { name: "Novo preço" }));
+    renderWithProviders(<PrecosCockpit />);
+    await screen.findByRole("button", { name: /Final de Semana/ });
+
+    await user.click(screen.getByRole("button", { name: "Inativas" }));
+
+    expect(screen.getByText("Nenhuma regra com essa situação.")).toBeInTheDocument();
+  });
+
+  it("avisa do conflito quando duas Padrão vigentes valem no mesmo dia e destaca os dias", async () => {
+    vi.mocked(listAllPrecos).mockResolvedValue([FINAL_DE_SEMANA, preco(5, "Sábado especial", { regras: [dia(7)] })]);
+    renderWithProviders(<PrecosCockpit />);
+
+    const alerta = await screen.findByText("Conflito de preços");
+    expect(alerta.parentElement).toHaveTextContent("Final de Semana e Sábado especial valem ao mesmo tempo em sábado.");
+    expect(screen.getAllByRole("img", { name: /Em conflito: Sábado/ })).toHaveLength(2);
+  });
+
+  it("sem conflito não mostra o aviso", async () => {
+    renderWithProviders(<PrecosCockpit />);
+    await screen.findByRole("button", { name: /Final de Semana/ });
+    expect(screen.queryByText("Conflito de preços")).not.toBeInTheDocument();
+  });
+
+  it("+ Nova regra abre o cadastro", async () => {
+    renderWithProviders(<PrecosCockpit />);
+    await screen.findByRole("button", { name: /Final de Semana/ });
+
+    await userEvent.click(screen.getByRole("button", { name: "+ Nova regra" }));
+
     expect(nav.push).toHaveBeenCalledWith("/precos/novo", undefined);
-  });
-
-  it("abre já na tabela do endereço, mesmo fora da primeira vigente", async () => {
-    nav.set("/precos?preco=5");
-    await tela();
-    expect(tituloDoDetalhe()).toHaveTextContent("Black Friday");
-    expect(placa("Black Friday")).toHaveAttribute("aria-current", "true");
-  });
-
-  it("a tabela do endereço que está fora da página atual aparece na frente da esteira", async () => {
-    nav.set("/precos?preco=500");
-    await tela([...mais(20), preco(500, "Tabela distante")]);
-    expect(placas()[0]).toHaveTextContent("Tabela distante");
-    expect(placas()[0]).toHaveAttribute("aria-current", "true");
-    expect(placas()).toHaveLength(21);
-  });
-
-  it("o dock do simulador acompanha a tabela e zera ao trocar", async () => {
-    const user = userEvent.setup();
-    await tela();
-    expect(screen.getByRole("region", { name: "Simulador de cobrança" })).toHaveTextContent("Carro médio");
-    await user.click(placa("Motos"));
-    expect(screen.getByRole("region", { name: "Simulador de cobrança" })).toHaveTextContent("Moto");
-  });
-});
-
-describe("PrecosCockpit: lista completa", () => {
-  it("o botão de busca abre a folha com todas as tabelas, criando uma entrada no histórico", async () => {
-    const user = userEvent.setup();
-    await tela();
-    await abrirLista(user);
-    expect(nav.push).toHaveBeenCalledWith("/precos?lista=1", { scroll: false });
-    expect(itensDaLista()).toHaveLength(6);
-    expect(within(folha()).getByText("6 tabelas")).toBeInTheDocument();
-  });
-
-  it("o nome do botão de busca diz quantas tabelas há no filtro atual", async () => {
-    await tela();
-    expect(screen.getByRole("button", { name: "Buscar ou ver todas as tabelas (6)" })).toBeInTheDocument();
-  });
-
-  it("escolher na lista fecha a folha e mostra a tabela", async () => {
-    const user = userEvent.setup();
-    await tela();
-    await abrirLista(user);
-    await user.click(within(folha()).getByRole("button", { name: /Motos/ }));
-    expect(nav.get().get("lista")).toBeNull();
-    expect(nav.get().get("preco")).toBe("3");
-    expect(tituloDoDetalhe()).toHaveTextContent("Motos");
-  });
-
-  it("a busca reduz a lista, a contagem acompanha e vai para o endereço depois do debounce", async () => {
-    const user = userEvent.setup();
-    await tela();
-    await abrirLista(user);
-    await user.type(within(folha()).getByRole("searchbox", { name: "Buscar tabela de preço" }), "tarifa");
-    expect(itensDaLista().map((botao) => botao.textContent)).toEqual([
-      expect.stringContaining("Tarifa padrão rotativo"),
-      expect.stringContaining("Tarifa verão 2025"),
-    ]);
-    expect(within(folha()).getByText("2 tabelas")).toBeInTheDocument();
-    await waitFor(() => expect(nav.get().get("q")).toBe("tarifa"));
-  });
-
-  it("filtra por situação e busca e situação funcionam juntas", async () => {
-    const user = userEvent.setup();
-    await tela();
-    await abrirLista(user);
-    await user.click(within(folha()).getByRole("radio", { name: "Vigente" }));
-    expect(itensDaLista()).toHaveLength(3);
-    expect(within(folha()).getByText("3 vigentes")).toBeInTheDocument();
-    expect(nav.get().get("situacao")).toBe("vigente");
-    await user.type(within(folha()).getByRole("searchbox"), "tarifa");
-    expect(itensDaLista()).toHaveLength(1);
-  });
-
-  it("sem resultado mostra a mensagem e Limpar busca restaura a lista", async () => {
-    const user = userEvent.setup();
-    await tela();
-    await abrirLista(user);
-    await user.type(within(folha()).getByRole("searchbox"), "zzz");
-    expect(within(folha()).getByText("Nenhuma tabela encontrada.")).toBeInTheDocument();
-    await user.click(within(folha()).getByRole("button", { name: "Limpar busca" }));
-    expect(within(folha()).getByRole("searchbox")).toHaveValue("");
-    expect(await within(folha()).findAllByRole("button", { name: /Motos/ })).toHaveLength(1);
-  });
-
-  it("pagina de 20 em 20 e a esteira mostra a página atual", async () => {
-    const user = userEvent.setup();
-    await tela([...TABELAS, ...mais(19)]);
-    expect(placas()).toHaveLength(20);
-    await abrirLista(user);
-    expect(within(folha()).getByText("Mostrando 1–20 de 25")).toBeInTheDocument();
-    await user.click(within(folha()).getByRole("button", { name: "Próxima" }));
-    expect(nav.get().get("pagina")).toBe("2");
-    expect(within(folha()).getByText("Mostrando 21–25 de 25")).toBeInTheDocument();
-    expect(placas()).toHaveLength(5);
-  });
-
-  it("página fora do intervalo volta para a última existente", async () => {
-    nav.set("/precos?pagina=9");
-    await tela([...TABELAS, ...mais(19)]);
-    await waitFor(() => expect(nav.get().get("pagina")).toBe("2"));
-  });
-
-  it("a seleção padrão olha só a página atual", async () => {
-    nav.set("/precos?pagina=2");
-    await tela([...mais(20), preco(500, "Última vigente")]);
-    expect(tituloDoDetalhe()).toHaveTextContent("Última vigente");
   });
 });
 
 describe("PrecosCockpit: estados", () => {
-  it("carregando mostra o esqueleto da esteira e do detalhe", () => {
+  it("carregando mostra o esqueleto", () => {
     vi.mocked(listAllPrecos).mockReturnValue(new Promise(() => {}));
     renderWithProviders(<PrecosCockpit />);
     expect(screen.getByRole("status", { name: "Carregando preços" })).toBeInTheDocument();
-    expect(screen.getByRole("status", { name: "Carregando tabela de preço" })).toBeInTheDocument();
   });
 
-  it("erro mostra a mensagem e Tentar novamente refaz a busca", async () => {
-    const user = userEvent.setup();
+  it("erro mostra a mensagem e Tentar novamente busca de novo", async () => {
     vi.mocked(listAllPrecos).mockRejectedValueOnce(new ApiError("network"));
     renderWithProviders(<PrecosCockpit />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar os preços. Não foi possível conectar ao servidor.");
 
-    vi.mocked(listAllPrecos).mockResolvedValue(TABELAS);
-    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
-    expect(await screen.findByRole("list", { name: "Escolher tabela de preço" })).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar os preços.");
+    await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+    expect(await screen.findByRole("button", { name: /Final de Semana/ })).toBeInTheDocument();
     expect(listAllPrecos).toHaveBeenCalledTimes(2);
   });
 
-  it("no 403 avisa da permissão e não oferece nova tentativa", async () => {
-    vi.mocked(listAllPrecos).mockRejectedValueOnce(new ApiError("forbidden"));
-    renderWithProviders(<PrecosCockpit />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Você não tem permissão para acessar esta página.");
-    expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
-  });
-
-  it("vazio mostra a mensagem e Novo preço", async () => {
-    const user = userEvent.setup();
+  it("sem tabelas cadastradas oferece Nova regra", async () => {
     vi.mocked(listAllPrecos).mockResolvedValue([]);
     renderWithProviders(<PrecosCockpit />);
+
     expect(await screen.findByText("Nenhuma tabela de preço cadastrada.")).toBeInTheDocument();
-    await user.click(screen.getAllByRole("button", { name: "Novo preço" })[1]);
+    await userEvent.click(screen.getByRole("button", { name: "Nova regra" }));
     expect(nav.push).toHaveBeenCalledWith("/precos/novo", undefined);
   });
+});
 
-  it("filtro do endereço sem resultado mostra a mensagem e Limpar busca", async () => {
+describe("PrecosCockpit: detalhe", () => {
+  it("tocar numa regra abre o detalhe e Tabelas de preço volta à lista com os filtros", async () => {
     const user = userEvent.setup();
-    nav.set("/precos?q=zzz");
-    vi.mocked(listAllPrecos).mockResolvedValue(TABELAS);
     renderWithProviders(<PrecosCockpit />);
-    expect(await screen.findByText("Nenhuma tabela encontrada.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Limpar busca" }));
-    expect(await screen.findByRole("list", { name: "Escolher tabela de preço" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Convênio · 1" }));
+
+    await user.click(screen.getByRole("button", { name: /Convênio Farmácia/ }));
+
+    expect(nav.push).toHaveBeenCalledWith("/precos?preco=3&tipo=convenio", { scroll: false });
+    expect(await screen.findByRole("heading", { level: 2, name: "Convênio Farmácia" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Editar Convênio Farmácia" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1, name: "Gestão de Preços" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Tabelas de preço/ }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Gestão de Preços" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Convênio · 1" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("tabela removida mostra o aviso e leva à primeira da lista", async () => {
-    const user = userEvent.setup();
-    nav.set("/precos?preco=999");
-    await tela();
-    expect(screen.getByText("Esta tabela de preço não existe mais.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Ver a primeira da lista" }));
-    expect(nav.get().get("preco")).toBe("1");
-    expect(tituloDoDetalhe()).toHaveTextContent("Noturno 22h às 6h");
-  });
-});
+  it("o endereço com a tabela abre direto o detalhe, mesmo fora do filtro da lista", async () => {
+    irPara("/precos?preco=4");
+    renderWithProviders(<PrecosCockpit />);
 
-describe("PrecosCockpit: depois de salvar", () => {
-  it("avisa que a tabela foi atualizada e mantém a tabela do endereço", async () => {
-    nav.set("/precos?preco=3&salvo=atualizado");
-    await tela();
-    expect(screen.getByText("Tabela de preço atualizada.")).toBeInTheDocument();
-    expect(tituloDoDetalhe()).toHaveTextContent("Motos");
+    expect(await screen.findByRole("heading", { level: 2, name: "Show Arena" })).toBeInTheDocument();
+    expect(screen.getByText("Agendada")).toBeInTheDocument();
   });
 
-  it("depois de criar, avisa e seleciona a tabela de maior id", async () => {
-    nav.set("/precos?salvo=criado");
-    await tela([...TABELAS, preco(77, "Tabela recém-criada")]);
-    expect(screen.getByText("Tabela de preço criada.")).toBeInTheDocument();
-    await waitFor(() => expect(tituloDoDetalhe()).toHaveTextContent("Tabela recém-criada"));
-    expect(nav.get().get("preco")).toBe("77");
+  it("tabela do endereço que não existe avisa e volta à lista", async () => {
+    irPara("/precos?preco=99");
+    renderWithProviders(<PrecosCockpit />);
+
+    expect(await screen.findByText("Esta tabela de preço não existe mais.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Ver as tabelas" }));
+
+    expect(await screen.findByRole("button", { name: /Final de Semana/ })).toBeInTheDocument();
   });
 
-  it("o aviso some do endereço quando o toast é dispensado", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      nav.set("/precos?preco=3&salvo=atualizado");
-      await tela();
-      await act(async () => void (await vi.advanceTimersByTimeAsync(4100)));
-      expect(nav.get().get("salvo")).toBeNull();
-      expect(nav.get().get("preco")).toBe("3");
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-});
+  it("depois de criar, abre a tabela de maior id e mostra o aviso", async () => {
+    irPara("/precos?salvo=criado");
+    renderWithProviders(<PrecosCockpit />);
 
-describe("PrecosCockpit: link compartilhável", () => {
-  it("reabrir o endereço leva à mesma tabela, busca, filtro e lista aberta", async () => {
-    nav.set("/precos?preco=6&q=tarifa&situacao=encerrada&lista=1");
-    await tela();
-    expect(tituloDoDetalhe()).toHaveTextContent("Tarifa verão 2025");
-    expect(within(folha()).getByRole("searchbox")).toHaveValue("tarifa");
-    expect(within(folha()).getByRole("radio", { name: "Encerrada" })).toBeChecked();
-    expect(itensDaLista()).toHaveLength(1);
+    expect(await screen.findByRole("heading", { level: 2, name: "Show Arena" })).toBeInTheDocument();
+    expect(screen.getByText(SAVED_MESSAGES.criado)).toBeInTheDocument();
   });
 
-  it("parâmetros inválidos no endereço são ignorados", async () => {
-    nav.set("/precos?preco=abc&situacao=xxx&pagina=-1&lista=2");
-    await tela();
-    expect(placas()).toHaveLength(6);
-    expect(tituloDoDetalhe()).toHaveTextContent("Tarifa padrão rotativo");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
+  it("depois de atualizar, mostra o aviso na tabela aberta", async () => {
+    irPara("/precos?salvo=atualizado&preco=2");
+    renderWithProviders(<PrecosCockpit />);
 
-  it("trocar de tabela não refaz a busca na API", async () => {
-    const user = userEvent.setup();
-    await tela();
-    await user.click(placa("Motos"));
-    await user.click(placa("Black Friday"));
-    expect(listAllPrecos).toHaveBeenCalledTimes(1);
+    const detalhe = await screen.findByRole("article");
+    expect(within(detalhe).getByRole("heading", { level: 2, name: "Dias úteis" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(SAVED_MESSAGES.atualizado)).toBeInTheDocument());
   });
 });

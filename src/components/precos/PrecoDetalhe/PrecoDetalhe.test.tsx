@@ -1,9 +1,34 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import { renderWithTheme } from "@/test/render";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api/errors";
+import { renderWithProviders } from "@/test/render";
 import { TIPO_CATEGORIA, TIPO_REGRA, type PrecoView } from "@/types/preco";
-import { PrecoDetalhe, TABELA_INEXISTENTE_MESSAGE, type PrecoDetalheProps } from "./PrecoDetalhe";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
+vi.mock("@/lib/api/services/preco", () => ({ updatePreco: vi.fn(), listAllPrecos: vi.fn() }));
+vi.mock("@/lib/api/services/conveniada", () => ({
+  listConveniadas: vi.fn().mockResolvedValue([{ empresaConveniadaId: 4, nomeFantasia: "Farmácia Vida", razaoSocial: "Farmácia Vida LTDA" }]),
+}));
+
+import { updatePreco } from "@/lib/api/services/preco";
+import { ENCERRAR_ERRO_MESSAGE, PrecoDetalhe, TABELA_INEXISTENTE_MESSAGE, VIGENCIA_ENCERRADA_MESSAGE, type PrecoDetalheProps } from "./PrecoDetalhe";
+
+// jsdom não implementa <dialog>: o diálogo só "abre" (e fica acessível) depois de showModal.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.removeAttribute("open");
+  };
+});
+
+beforeEach(() => {
+  push.mockReset();
+  vi.mocked(updatePreco).mockReset().mockResolvedValue(undefined);
+});
 
 function preco(extra: Partial<PrecoView> = {}): PrecoView {
   return {
@@ -30,213 +55,162 @@ function preco(extra: Partial<PrecoView> = {}): PrecoView {
 }
 
 function renderDetalhe(props: Partial<PrecoDetalheProps> = {}) {
-  renderWithTheme(<PrecoDetalhe estado="pronto" preco={preco()} {...props} />);
+  return renderWithProviders(<PrecoDetalhe estado="pronto" preco={preco()} {...props} />);
 }
 
 const aba = (nome: string) => screen.getByRole("tab", { name: nome });
 
 describe("PrecoDetalhe: cabeçalho", () => {
-  it("mostra título, tipo, situação e vigência", () => {
+  it("mostra nome, tipo e situação", () => {
     renderDetalhe();
     expect(screen.getByRole("heading", { level: 2, name: "Tarifa padrão rotativo" })).toBeInTheDocument();
     expect(screen.getByText("Padrão")).toBeInTheDocument();
     expect(screen.getByText("Vigente")).toBeInTheDocument();
-    expect(screen.getByText("06/06/2026 → sem fim")).toBeInTheDocument();
   });
 
   it("Editar é um link para a edição da tabela", () => {
     renderDetalhe();
-    const editar = screen.getByRole("link", { name: "Editar Tarifa padrão rotativo" });
-    expect(editar).toHaveAttribute("href", "/precos/7/editar");
+    expect(screen.getByRole("link", { name: "Editar Tarifa padrão rotativo" })).toHaveAttribute("href", "/precos/7/editar");
   });
 
-  it("tipo desconhecido aparece como traço", () => {
-    renderDetalhe({ preco: preco({ tipoRegra: null }) });
-    expect(screen.getByText("—")).toBeInTheDocument();
-  });
-
-  it("não mostra o botão Voltar sem onVoltar", () => {
-    renderDetalhe();
-    expect(screen.queryByRole("button", { name: /Preços/ })).not.toBeInTheDocument();
-  });
-
-  it("com a tabela pronta não há Voltar, mesmo com onVoltar: trocar de tabela é pela esteira", () => {
-    renderDetalhe({ onVoltar: vi.fn() });
-    expect(screen.queryByRole("button", { name: /Preços/ })).not.toBeInTheDocument();
-  });
-
-  it("Editar fica na mesma linha do título, dentro do cabeçalho", () => {
-    renderDetalhe();
-    const cabecalho = screen.getByRole("banner");
-    expect(cabecalho).toContainElement(screen.getByRole("heading", { level: 2 }));
-    expect(cabecalho).toContainElement(screen.getByRole("link", { name: /Editar/ }));
+  it("Tabelas de preço chama onVoltar", async () => {
+    const onVoltar = vi.fn();
+    renderDetalhe({ onVoltar });
+    await userEvent.click(screen.getByRole("button", { name: /Tabelas de preço/ }));
+    expect(onVoltar).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("PrecoDetalhe: abas", () => {
-  it("oferece Tarifa, Horários e Informações, com Tarifa aberta", () => {
+  it("tem as quatro abas e abre em Tarifa", () => {
     renderDetalhe();
-    expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["Tarifa", "Horários", "Informações"]);
+    expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["Tarifa", "Semana", "Simular", "Info"]);
     expect(aba("Tarifa")).toHaveAttribute("aria-selected", "true");
   });
 
-  it("Tarifa mostra a placa, a diária, as tolerâncias e as categorias", () => {
+  it("Tarifa mostra tolerâncias, degraus, diária e adicional", () => {
     renderDetalhe();
-    const placa = screen.getByLabelText("Pré-visualização da tabela tarifária");
-    expect(placa).toHaveAttribute("data-size", "md");
-    expect(within(placa).getByText(/Diária de 12 h/)).toBeInTheDocument();
-    expect(screen.getByText("Tolerância de entrada").nextSibling).toHaveTextContent("10 min");
-    expect(screen.getByText("Tolerância de alteração de faixa").nextSibling).toHaveTextContent("5 min");
-    expect(screen.getByText("Categorias").nextSibling).toHaveTextContent("Todas");
+    expect(screen.getByText("Tolerância de entrada").parentElement).toHaveTextContent("10 min");
+    expect(screen.getByText("Troca de faixa").parentElement).toHaveTextContent("5 min");
+    expect(screen.getByText("Todas as categorias")).toBeInTheDocument();
+    expect(screen.getByText("Até 1 h").parentElement).toHaveTextContent("R$ 10,00");
+    expect(screen.getByText("Até 2 h").parentElement).toHaveTextContent("R$ 16,00");
+    expect(screen.getByText("Diária de 12 h").parentElement).toHaveTextContent("R$ 35,00");
+    expect(screen.getByText(/por hora extra/)).toHaveTextContent("R$ 1,00");
   });
 
-  it("lista as categorias pelo nome quando não é 'Todas'", () => {
-    renderDetalhe({ preco: preco({ categorias: [TIPO_CATEGORIA.Moto, TIPO_CATEGORIA.Caminhao] }) });
-    expect(screen.getByText("Categorias").nextSibling).toHaveTextContent("Moto, Caminhão");
-  });
-
-  it("mostra traço quando não há categoria", () => {
-    renderDetalhe({ preco: preco({ categorias: [] }) });
-    expect(screen.getByText("Categorias").nextSibling).toHaveTextContent("—");
-  });
-
-  it("um só percentual da conveniada vira selo na placa", () => {
+  it("Tarifa de convênio mostra o valor cheio e o do conveniado", () => {
     renderDetalhe({
       preco: preco({
         tipoRegra: TIPO_REGRA.Convenio,
-        faixas: [
-          { minutosLimite: 60, valor: 10, percentualConveniada: 30 },
-          { minutosLimite: 120, valor: 16, percentualConveniada: 30 },
-        ],
+        faixas: [{ minutosLimite: 60, valor: 10, percentualConveniada: 30 }],
       }),
     });
-    expect(screen.getByText("Conveniada −30%")).toBeInTheDocument();
+    expect(screen.getByText("Cheio")).toBeInTheDocument();
+    expect(screen.getByText("Conveniado")).toBeInTheDocument();
+    expect(screen.getByText("R$ 10,00")).toBeInTheDocument();
+    expect(screen.getByText("R$ 7,00")).toBeInTheDocument();
   });
 
-  it("percentuais diferentes aparecem como faixa de desconto, sem selo", () => {
-    renderDetalhe({
-      preco: preco({
-        faixas: [
-          { minutosLimite: 60, valor: 10, percentualConveniada: 10 },
-          { minutosLimite: 120, valor: 16, percentualConveniada: 30 },
-        ],
-      }),
-    });
-    expect(screen.queryByText(/Conveniada −/)).not.toBeInTheDocument();
-    expect(screen.getByText("Desconto da conveniada").nextSibling).toHaveTextContent("10% a 30%, conforme o degrau");
-  });
-
-  it("Horários mostra a semana inteira", async () => {
-    const user = userEvent.setup();
+  it("Semana mostra os sete dias", async () => {
     renderDetalhe();
-    await user.click(aba("Horários"));
+    await userEvent.click(aba("Semana"));
     expect(screen.getByRole("list", { name: "Horários de cobrança por dia da semana" })).toBeInTheDocument();
     expect(screen.getByText("06:00–22:00")).toBeInTheDocument();
-    expect(screen.getAllByText("Sem cobrança")).toHaveLength(6);
   });
 
-  it("Informações mostra os dados cadastrais", async () => {
-    const user = userEvent.setup();
+  it("Simular mostra o simulador com o aviso de estimativa", async () => {
     renderDetalhe();
-    await user.click(aba("Informações"));
-    expect(screen.getByText("Tipo de regra").nextSibling).toHaveTextContent("Padrão");
-    expect(screen.getByText("Vigência").nextSibling).toHaveTextContent("06/06/2026 → sem fim");
-    expect(screen.getByText("Situação").nextSibling).toHaveTextContent("Vigente");
-    expect(screen.getByText("Período da diária").nextSibling).toHaveTextContent("12 h");
-    expect(screen.getByText("Valor da diária").nextSibling).toHaveTextContent(/R\$\s35,00/);
-    expect(screen.getByText("Valor adicional").nextSibling).toHaveTextContent(/R\$\s1,00/);
+    await userEvent.click(aba("Simular"));
+    expect(screen.getByRole("heading", { name: "Simular cobrança" })).toBeInTheDocument();
+    expect(screen.getByText("Estimativa. O valor real é calculado no momento da saída.")).toBeInTheDocument();
   });
 
-  it("empresa conveniada fica oculta enquanto vazia e aparece quando existe", async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderWithTheme(<PrecoDetalhe estado="pronto" preco={preco()} />);
-    await user.click(aba("Informações"));
-    expect(screen.queryByText("Empresa conveniada")).not.toBeInTheDocument();
-    unmount();
-
-    renderWithTheme(<PrecoDetalhe estado="pronto" preco={preco({ empresaConveniadaId: 12 })} />);
-    await user.click(aba("Informações"));
-    expect(screen.getByText("Empresa conveniada").nextSibling).toHaveTextContent("12");
-  });
-
-  it("a aba escolhida continua ao trocar de tabela", async () => {
-    const user = userEvent.setup();
-    const { rerender } = renderWithTheme(<PrecoDetalhe estado="pronto" preco={preco()} />);
-    await user.click(aba("Horários"));
-    rerender(<PrecoDetalhe estado="pronto" preco={preco({ rotatividadeId: 8, descricao: "Motos" })} />);
-    expect(screen.getByRole("heading", { level: 2, name: "Motos" })).toBeInTheDocument();
-    expect(aba("Horários")).toHaveAttribute("aria-selected", "true");
-  });
-
-  it("navega entre as abas pelas setas", async () => {
-    const user = userEvent.setup();
-    renderDetalhe();
-    aba("Tarifa").focus();
-    await user.keyboard("{ArrowRight}");
-    expect(aba("Horários")).toHaveAttribute("aria-selected", "true");
+  it("Info mostra os dados cadastrais e a empresa conveniada pelo nome", async () => {
+    renderDetalhe({ preco: preco({ tipoRegra: TIPO_REGRA.Convenio, empresaConveniadaId: 4 }) });
+    await userEvent.click(aba("Info"));
+    expect(screen.getByText("Tipo de regra").parentElement).toHaveTextContent("Convênio");
+    expect(screen.getByText("Vigência").parentElement).toHaveTextContent("06/06/2026 → sem fim");
+    expect(screen.getByText("Dias e horários").parentElement).toHaveTextContent("Seg 06:00–22:00");
+    expect(screen.getByText("Categorias permitidas").parentElement).toHaveTextContent("Todas as categorias");
+    expect(await screen.findByText("Farmácia Vida")).toBeInTheDocument();
   });
 });
 
-describe("PrecoDetalhe: simulador", () => {
-  // No jsdom as media queries não valem e o simulador lateral (escondido no celular) conta como oculto.
-  it("fica ao lado das abas (em telas maiores), em todas elas", async () => {
-    const user = userEvent.setup();
+describe("PrecoDetalhe: menu de ações", () => {
+  it("Duplicar abre o cadastro preenchido com a tabela", async () => {
     renderDetalhe();
-    for (const nome of ["Tarifa", "Horários", "Informações"]) {
-      await user.click(aba(nome));
-      expect(screen.getByRole("heading", { name: "Simular cobrança", hidden: true })).toBeInTheDocument();
-    }
+    await userEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    await userEvent.click(screen.getByRole("button", { name: "Duplicar" }));
+    expect(push).toHaveBeenCalledWith("/precos/novo?copiarDe=7");
   });
 
-  it("recomeça do padrão ao trocar de tabela", () => {
-    const { rerender } = renderWithTheme(<PrecoDetalhe estado="pronto" preco={preco()} />);
-    const minutos = () => screen.getByLabelText("Permanência (minutos)", { selector: "input" });
-    fireEvent.change(minutos(), { target: { value: "45" } });
-    rerender(<PrecoDetalhe estado="pronto" preco={preco({ rotatividadeId: 8 })} />);
-    expect(minutos()).toHaveValue("150");
+  it("Encerrar vigência só existe para tabela vigente", async () => {
+    renderDetalhe({ preco: preco({ fimVigencia: "2026-08-31T00:00:00" }) });
+    await userEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    expect(screen.getByRole("button", { name: "Duplicar" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Encerrar vigência" })).not.toBeInTheDocument();
+  });
+
+  it("Esc fecha o menu", async () => {
+    renderDetalhe();
+    const botao = screen.getByRole("button", { name: "Mais ações" });
+    await userEvent.click(botao);
+    expect(botao).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(botao).toHaveAttribute("aria-expanded", "false");
+    expect(botao).toHaveFocus();
+  });
+});
+
+describe("PrecoDetalhe: encerrar vigência", () => {
+  async function pedirEncerramento() {
+    const user = userEvent.setup();
+    renderDetalhe();
+    await user.click(screen.getByRole("button", { name: "Mais ações" }));
+    await user.click(screen.getByRole("button", { name: "Encerrar vigência" }));
+    return user;
+  }
+
+  it("pede confirmação e, ao confirmar, grava o fim da vigência com os demais dados", async () => {
+    const user = await pedirEncerramento();
+    expect(updatePreco).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Encerrar vigência" }));
+
+    await waitFor(() => expect(updatePreco).toHaveBeenCalledTimes(1));
+    const [id, valores] = vi.mocked(updatePreco).mock.calls[0];
+    expect(id).toBe(7);
+    expect(valores.info.descricao).toBe("Tarifa padrão rotativo");
+    expect(valores.info.fimVigencia).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    expect(await screen.findByText(VIGENCIA_ENCERRADA_MESSAGE)).toBeInTheDocument();
+  });
+
+  it("cancelar não grava nada", async () => {
+    const user = await pedirEncerramento();
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(updatePreco).not.toHaveBeenCalled();
+  });
+
+  it("falha ao gravar avisa o usuário", async () => {
+    vi.mocked(updatePreco).mockRejectedValue(new ApiError("server", "Erro no servidor.", 500));
+    const user = await pedirEncerramento();
+    await user.click(screen.getByRole("button", { name: "Encerrar vigência" }));
+    expect(await screen.findByText(ENCERRAR_ERRO_MESSAGE)).toBeInTheDocument();
   });
 });
 
 describe("PrecoDetalhe: estados", () => {
-  it("carregando mostra o esqueleto anunciado", () => {
-    renderWithTheme(<PrecoDetalhe estado="carregando" />);
-    expect(screen.getByRole("status", { name: "Carregando tabela de preço" })).toHaveAttribute("aria-busy", "true");
-    expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
+  it("carregando mostra o esqueleto", () => {
+    renderWithProviders(<PrecoDetalhe estado="carregando" />);
+    expect(screen.getByRole("status", { name: "Carregando tabela de preço" })).toBeInTheDocument();
   });
 
-  it("erro mostra a mensagem e Tentar novamente refaz", () => {
-    const onTentarNovamente = vi.fn();
-    renderWithTheme(<PrecoDetalhe estado="erro" mensagemErro="Sem conexão." onTentarNovamente={onTentarNovamente} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível carregar a tabela de preço. Sem conexão.");
-    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
-    expect(onTentarNovamente).toHaveBeenCalledTimes(1);
-  });
-
-  it("tabela inexistente avisa e leva à primeira da lista", () => {
-    const onIrParaPrimeira = vi.fn();
-    renderWithTheme(<PrecoDetalhe estado="inexistente" onIrParaPrimeira={onIrParaPrimeira} />);
-    expect(screen.getByText(TABELA_INEXISTENTE_MESSAGE)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Ver a primeira da lista" }));
-    expect(onIrParaPrimeira).toHaveBeenCalledTimes(1);
-  });
-
-  it("tabela inexistente sem primeira não oferece o botão", () => {
-    renderWithTheme(<PrecoDetalhe estado="inexistente" />);
-    expect(screen.queryByRole("button", { name: "Ver a primeira da lista" })).not.toBeInTheDocument();
-  });
-
-  it("nos estados de erro e de inexistente o celular ainda pode voltar", () => {
+  it("tabela que não existe mais avisa e oferece o caminho de volta", async () => {
     const onVoltar = vi.fn();
-    const { unmount } = renderWithTheme(<PrecoDetalhe estado="erro" mensagemErro="x" onVoltar={onVoltar} />);
-    fireEvent.click(screen.getByRole("button", { name: /Preços/ }));
-    unmount();
-    renderWithTheme(<PrecoDetalhe estado="inexistente" onVoltar={onVoltar} />);
-    fireEvent.click(screen.getByRole("button", { name: /Preços/ }));
-    expect(onVoltar).toHaveBeenCalledTimes(2);
-  });
-
-  it("pronto sem tabela cai no estado de inexistente", () => {
-    renderWithTheme(<PrecoDetalhe estado="pronto" preco={null} />);
+    renderWithProviders(<PrecoDetalhe estado="inexistente" onVoltar={onVoltar} />);
     expect(screen.getByText(TABELA_INEXISTENTE_MESSAGE)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Ver as tabelas" }));
+    expect(onVoltar).toHaveBeenCalledTimes(1);
   });
 });

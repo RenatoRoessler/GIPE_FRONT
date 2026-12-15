@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrecoView } from "@/types/preco";
-import { resumoPreco } from "./resumoPreco";
+import { resumoCartao } from "./resumoPreco";
 
 function preco(extra: Partial<PrecoView> = {}): PrecoView {
   return {
@@ -23,9 +23,9 @@ function preco(extra: Partial<PrecoView> = {}): PrecoView {
   };
 }
 
-describe("resumoPreco", () => {
+describe("resumoCartao", () => {
   it("mostra o primeiro degrau (o de menor tempo) e a diária", () => {
-    const resumo = resumoPreco(
+    const resumo = resumoCartao(
       preco({
         valorDiaria: 100,
         faixas: [
@@ -34,19 +34,33 @@ describe("resumoPreco", () => {
         ],
       }),
     );
-    expect(resumo).toBe("R$ 15,00 até 1 h · diária R$ 100,00");
+
+    expect(resumo.destaque).toBe("R$ 15,00");
+    expect(resumo.detalhe).toBe("até 1 h · R$ 100,00 diária");
   });
 
-  it("omite a diária quando ela é zero", () => {
-    expect(resumoPreco(preco({ faixas: [{ minutosLimite: 90, valor: 12, percentualConveniada: null }] }))).toBe("R$ 12,00 até 1 h 30 min");
+  it("sem diária, só o degrau", () => {
+    const resumo = resumoCartao(preco({ faixas: [{ minutosLimite: 90, valor: 20, percentualConveniada: null }] }));
+
+    expect(resumo).toEqual({ destaque: "R$ 20,00", detalhe: "até 1 h 30 min" });
   });
 
-  it("sem degraus mostra só a diária, ou 'Sem valores' quando também não há diária", () => {
-    expect(resumoPreco(preco({ valorDiaria: 80 }))).toBe("Só diária R$ 80,00");
-    expect(resumoPreco(preco())).toBe("Sem valores");
+  it("sem degraus, mostra a diária ou 'Sem valores'", () => {
+    expect(resumoCartao(preco({ valorDiaria: 80 }))).toEqual({ destaque: "R$ 80,00 diária", detalhe: null });
+    expect(resumoCartao(preco())).toEqual({ destaque: "Sem valores", detalhe: null });
   });
 
-  it("não quebra com tipo de regra desconhecido", () => {
-    expect(resumoPreco(preco({ tipoRegra: null }))).toBe("Sem valores");
+  it("convênio com desconto destaca o maior percentual", () => {
+    const resumo = resumoCartao(
+      preco({
+        tipoRegra: 2,
+        faixas: [
+          { minutosLimite: 60, valor: 15, percentualConveniada: 20 },
+          { minutosLimite: 120, valor: 25, percentualConveniada: 30 },
+        ],
+      }),
+    );
+
+    expect(resumo).toEqual({ destaque: "30% de desconto", detalhe: "R$ 15,00 até 1 h" });
   });
 });

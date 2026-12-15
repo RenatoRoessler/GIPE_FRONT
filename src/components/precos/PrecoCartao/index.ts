@@ -1,0 +1,1 @@
+export { PrecoCartao } from "./PrecoCartao";
