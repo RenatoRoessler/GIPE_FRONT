@@ -8,6 +8,8 @@ import { formatMinutos } from "../format";
 import { Section, SectionTitle } from "../shared/FormSection.styles";
 
 const MAX_VALOR = 9999;
+// "9.999,99": tamanho máximo do valor digitado (diária e adicional).
+const MAX_DIGITOS_VALOR = 8;
 const MAX_TOLERANCIA = 120;
 
 export const PrecoCobrancaFields = withForm({
@@ -44,28 +46,14 @@ export const PrecoCobrancaFields = withForm({
             <GridItem>
               <form.AppField name="valorDiaria">
                 {(field) => (
-                  <field.StepperField
-                    label="Valor da diária"
-                    min={0}
-                    max={MAX_VALOR}
-                    step={1}
-                    decimals={2}
-                    disabled={disabled}
-                  />
+                  <field.MoneyField label="Valor da diária" min={0} max={MAX_VALOR} passo={1} maxLength={MAX_DIGITOS_VALOR} disabled={disabled} />
                 )}
               </form.AppField>
             </GridItem>
             <GridItem>
               <form.AppField name="valorAdicionalDiaria">
                 {(field) => (
-                  <field.StepperField
-                    label="Valor adicional da diária"
-                    min={0}
-                    max={MAX_VALOR}
-                    step={1}
-                    decimals={2}
-                    disabled={disabled}
-                  />
+                  <field.MoneyField label="Valor adicional da diária" min={0} max={MAX_VALOR} passo={1} maxLength={MAX_DIGITOS_VALOR} disabled={disabled} />
                 )}
               </form.AppField>
               <Text variant="muted">Cobrado por hora depois do período da diária.</Text>
@@ -79,14 +67,7 @@ export const PrecoCobrancaFields = withForm({
             <GridItem>
               <form.AppField name="toleranciaEntradaMinutos">
                 {(field) => (
-                  <field.StepperField
-                    label="Tolerância de entrada"
-                    min={0}
-                    max={MAX_TOLERANCIA}
-                    step={1}
-                    format={formatMinutos}
-                    disabled={disabled}
-                  />
+                  <field.MinutesField label="Tolerância de entrada" min={0} max={MAX_TOLERANCIA} passo={1} porExtenso={formatMinutos} disabled={disabled} />
                 )}
               </form.AppField>
               <Text variant="muted">Minutos iniciais sem cobrança.</Text>
@@ -94,14 +75,7 @@ export const PrecoCobrancaFields = withForm({
             <GridItem>
               <form.AppField name="toleranciaAlteracaoFaixaMinutos">
                 {(field) => (
-                  <field.StepperField
-                    label="Tolerância de alteração de faixa"
-                    min={0}
-                    max={MAX_TOLERANCIA}
-                    step={1}
-                    format={formatMinutos}
-                    disabled={disabled}
-                  />
+                  <field.MinutesField label="Tolerância de alteração de faixa" min={0} max={MAX_TOLERANCIA} passo={1} porExtenso={formatMinutos} disabled={disabled} />
                 )}
               </form.AppField>
               <Text variant="muted">Minutos extras antes de passar para o degrau seguinte.</Text>

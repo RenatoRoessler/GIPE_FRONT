@@ -21,6 +21,50 @@ export const Box = styled.div<{ $hasError: boolean; $disabled: boolean }>`
   }
 `;
 
+// Com botões − e +: o campo no meio e um botão de cada lado, alinhados ao centro.
+export const Linha = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space[2]}px;
+
+  ${Box} {
+    flex: 1;
+    min-width: 0;
+  }
+`;
+
+export const BotaoPasso = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: ${({ theme }) => theme.layout.touchTarget};
+  height: ${({ theme }) => theme.layout.touchTarget};
+  border: none;
+  border-radius: ${({ theme }) => theme.radii.lg};
+  box-shadow: inset 0 0 0 1.5px ${({ theme }) => theme.colors.borderStrong};
+  background-color: transparent;
+  color: ${({ theme }) => theme.colors.text};
+  font-size: ${({ theme }) => theme.fontSizes.lg};
+  font-weight: ${({ theme }) => theme.fontWeights.bold};
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: ${({ theme }) => theme.colors.primarySoft};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.focus};
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    color: ${({ theme }) => theme.colors.textMuted};
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+`;
+
 export const Prefixo = styled.span`
   font-size: ${({ theme }) => theme.fontSizes.lg};
   font-weight: ${({ theme }) => theme.fontWeights.bold};

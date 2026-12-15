@@ -92,7 +92,9 @@ describe("PrecoSecoes", () => {
     expect(screen.queryByText("Alterado")).not.toBeInTheDocument();
 
     await userEvent.click(cabecalho("Quanto cobra"));
-    await userEvent.click(screen.getByRole("button", { name: "Aumentar valor da diária" }));
+    const diaria = screen.getByLabelText("Valor da diária");
+    await userEvent.clear(diaria);
+    await userEvent.type(diaria, "101,00");
 
     const item = cabecalho("Quanto cobra");
     expect(screen.getAllByText("Alterado")).toHaveLength(1);

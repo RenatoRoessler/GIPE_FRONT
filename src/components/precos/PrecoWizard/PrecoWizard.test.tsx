@@ -6,7 +6,8 @@ import { renderWithProviders } from "@/test/render";
 import { TIPO_CATEGORIA, TIPO_REGRA, type PrecoView } from "@/types/preco";
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
+const busca = vi.hoisted(() => ({ params: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }), useSearchParams: () => busca.params }));
 vi.mock("@/lib/api/services/preco", () => ({ getPreco: vi.fn(), createPreco: vi.fn(), updatePreco: vi.fn() }));
 
 vi.mock("@/lib/api/services/conveniada", () => ({
@@ -203,7 +204,9 @@ describe("PrecoWizard: edição", () => {
     renderWithProviders(<PrecoWizard id={7} />);
     await screen.findByLabelText("Descrição");
     await abrirSecao(user, "Quanto cobra");
-    await user.click(screen.getByRole("button", { name: "Aumentar valor da diária" }));
+    const diaria = screen.getByLabelText("Valor da diária");
+    await user.clear(diaria);
+    await user.type(diaria, "36,00");
 
     expect(cabecalho("Quanto cobra")).toHaveTextContent("Valor da diária: R$ 35,00 → R$ 36,00");
     await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
@@ -236,7 +239,45 @@ describe("PrecoWizard: edição", () => {
   });
 });
 
+describe("PrecoWizard: copiar uma tabela", () => {
+  beforeEach(() => {
+    busca.params = new URLSearchParams("copiarDe=7");
+  });
+
+  it("abre o cadastro novo preenchido com os dados da tabela e '(cópia)' no nome", async () => {
+    renderWithProviders(<PrecoWizard />);
+
+    expect(await screen.findByLabelText("Descrição")).toHaveValue(`${TABELA.descricao} (cópia)`);
+    expect(getPreco).toHaveBeenCalledWith(7);
+    expect(screen.getByRole("heading", { name: "Novo preço" })).toBeInTheDocument();
+  });
+
+  it("salva como tabela nova", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<PrecoWizard />);
+    await screen.findByLabelText("Descrição");
+
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(createPreco).toHaveBeenCalledTimes(1));
+    expect(updatePreco).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith("/precos?salvo=criado");
+  });
+
+  it("tabela de origem que não existe mostra o aviso e o caminho de volta", async () => {
+    vi.mocked(getPreco).mockRejectedValue(new ApiError("not_found", "Tabela de preço não encontrada.", 404));
+    renderWithProviders(<PrecoWizard />);
+
+    expect(await screen.findByText("Tabela de preço não encontrada.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Voltar para a listagem" })).toBeInTheDocument();
+  });
+});
+
 describe("PrecoWizard: cadastro", () => {
+  beforeEach(() => {
+    busca.params = new URLSearchParams();
+  });
+
   async function renderCadastro() {
     const user = userEvent.setup();
     renderWithProviders(
@@ -555,16 +596,45 @@ describe("PrecoWizard: cadastro", () => {
     expect(status()).toHaveTextContent(/Faltam: Informe o valor da diária/);
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
 
-    // Vazio aparece como traço; o primeiro toque leva ao mínimo (R$ 0,00) e os − / + andam de R$ 1,00 em R$ 1,00.
+    // O valor da diária se digita: a máscara aceita só dígitos e vírgula, com até 2 casas.
+    const diaria = screen.getByLabelText("Valor da diária");
+    await user.type(diaria, "a1.250,555");
+    expect(diaria).toHaveValue("1.250,55");
+    await user.clear(diaria);
+    await user.type(diaria, "70,5");
+    expect(diaria).toHaveValue("70,5");
+    // E os botões − e + andam de R$ 1,00 em R$ 1,00.
     await user.click(screen.getByRole("button", { name: "Aumentar valor da diária" }));
-    expect(screen.getByRole("spinbutton", { name: "Valor da diária" })).toHaveAttribute("aria-valuenow", "0");
-    await user.click(screen.getByRole("button", { name: "Aumentar valor da diária" }));
-    expect(screen.getByRole("spinbutton", { name: "Valor da diária" })).toHaveAttribute("aria-valuenow", "1");
+    expect(diaria).toHaveValue("71,50");
     expect(status()).toHaveTextContent("Faltam: Informe o valor adicional");
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Aumentar valor adicional da diária" }));
     expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
+  });
+
+  it("o adicional e as tolerâncias se digitam e também têm − e +", async () => {
+    const user = await renderCadastro();
+    await abrirSecao(user, "Quanto cobra");
+
+    const adicional = screen.getByLabelText("Valor adicional da diária");
+    await user.clear(adicional);
+    await user.type(adicional, "2,5");
+    await user.click(screen.getByRole("button", { name: "Aumentar valor adicional da diária" }));
+    expect(adicional).toHaveValue("3,50");
+
+    const entrada = screen.getByLabelText("Tolerância de entrada");
+    await user.clear(entrada);
+    await user.type(entrada, "90");
+    expect(screen.getAllByText("= 1 h 30 min")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Aumentar tolerância de entrada" }));
+    expect(entrada).toHaveValue("91");
+
+    const faixa = screen.getByLabelText("Tolerância de alteração de faixa");
+    await user.clear(faixa);
+    await user.type(faixa, "999");
+    expect(faixa).toHaveValue("120");
+    expect(screen.getByRole("button", { name: "Aumentar tolerância de alteração de faixa" })).toBeDisabled();
   });
 
   it("cancelar o cadastro não altera o endereço da lista além de voltar", async () => {
