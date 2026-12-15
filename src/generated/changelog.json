@@ -2,6 +2,30 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.559",
+      "type": "feat",
+      "scope": "precos",
+      "title": "permite digitar os valores da diária e das tolerâncias",
+      "description": "O valor da diária, o valor adicional e as duas tolerâncias só mudavam pelos\nbotões − e +. Agora cada campo aceita digitação (R$ com máscara nos valores\ne minutos inteiros nas tolerâncias, com o tempo por extenso) e mantém os\nbotões − e + ao lado.",
+      "date": "2026-12-15T18:14:04-03:00"
+    },
+    {
+      "version": "1.0.558",
+      "type": "feat",
+      "scope": "precos",
+      "title": "refaz a Gestão de Preços conforme o novo protótipo",
+      "description": "A tela passa a ter uma lista de regras e, ao tocar em uma, o detalhe.\n- Lista: filtro por tipo (Padrão, Convênio, Evento...) com contagem e por\n  situação (vigentes, agendadas, encerradas, inativas), cartões com dias,\n  valor e categorias, e aviso quando duas tabelas Padrão vigentes valem ao\n  mesmo tempo no mesmo dia.\n- Detalhe: abas Tarifa, Semana, Simular e Info, com o botão Editar e o menu\n  de ações.\n- Encerrar vigência: encerra a tabela vigente agora, com confirmação.\n- Duplicar: abre o cadastro já preenchido com os dados da tabela e\n  \"(cópia)\" no nome, para ajustar antes de salvar.\n\nSai a busca por texto e a paginação, que o protótipo não tem.",
+      "date": "2026-12-15T18:14:04-03:00"
+    },
+    {
+      "version": "1.0.557",
+      "type": "fix",
+      "scope": "erros",
+      "title": "mostra o motivo que o servidor informa ao falhar uma ação",
+      "description": "Quando o servidor recusava um pedido (por exemplo, ao salvar uma tabela de\npreço que conflita com outra), o aviso mostrava só \"Um ou mais erros\nocorreram\". Agora aparecem os motivos de cada erro enviado, um por linha,\nsem repetir mensagens iguais.",
+      "date": "2026-12-15T18:14:03-03:00"
+    },
+    {
       "version": "1.0.554",
       "type": "fix",
       "scope": "saida",
