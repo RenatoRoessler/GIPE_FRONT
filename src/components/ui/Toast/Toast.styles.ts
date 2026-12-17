@@ -1,6 +1,6 @@
 "use client";
 
-import styled, { css, keyframes } from "styled-components";
+import styled, { keyframes } from "styled-components";
 
 export type ToastVariant = "success" | "error";
 
@@ -15,6 +15,7 @@ const slideIn = keyframes`
   }
 `;
 
+// Pílula escura e compacta, com um ponto na cor do estado; some sozinha em instantes.
 export const ToastWrapper = styled.div<{ $variant: ToastVariant }>`
   position: fixed;
   top: ${({ theme }) => theme.space[4]}px;
@@ -24,27 +25,28 @@ export const ToastWrapper = styled.div<{ $variant: ToastVariant }>`
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.space[2]}px;
-  padding: ${({ theme }) => theme.space[3]}px ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radii.md};
+  width: max-content;
+  max-width: calc(100vw - ${({ theme }) => theme.space[4] * 2}px);
+  padding: ${({ theme }) => theme.space[2]}px ${({ theme }) => theme.space[3]}px;
+  border-radius: ${({ theme }) => theme.radii.full};
+  border: 1px solid ${({ theme }) => theme.colors.borderStrong};
+  background-color: ${({ theme }) => theme.colors.surfaceInverse};
+  color: ${({ theme }) => theme.colors.onSurfaceInverse};
   box-shadow: ${({ theme }) => theme.shadows.md};
   font-size: ${({ theme }) => theme.fontSizes.sm};
-  font-weight: ${({ theme }) => theme.fontWeights.medium};
-  width: calc(100vw - ${({ theme }) => theme.space[4] * 2}px);
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
   animation: ${slideIn} 0.2s ease;
 
-  ${({ $variant, theme }) =>
-    $variant === "success"
-      ? css`
-          background-color: ${theme.colors.success};
-          color: ${theme.colors.onSuccess};
-        `
-      : css`
-          background-color: ${theme.colors.danger};
-          color: ${theme.colors.onDanger};
-        `}
+  &::before {
+    content: "";
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: ${({ $variant, theme }) => ($variant === "success" ? theme.colors.success : theme.colors.danger)};
+  }
 
   @media (min-width: ${({ theme }) => theme.breakpoints.sm}) {
-    width: max-content;
     max-width: 360px;
   }
 `;

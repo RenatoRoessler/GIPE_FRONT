@@ -14,7 +14,7 @@ export function Toast({
   message,
   variant = "success",
   onDismiss,
-  duration = 4000,
+  duration = 2000,
 }: ToastProps) {
   useEffect(() => {
     const timer = setTimeout(onDismiss, duration);
