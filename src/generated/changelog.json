@@ -2,6 +2,22 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.562",
+      "type": "feat",
+      "scope": "avisos",
+      "title": "deixa os avisos mais discretos e some mais rápido",
+      "description": "Os avisos (toasts) passam a ser uma pílula escura e compacta, com um\nponto verde ou vermelho indicando sucesso ou erro, no mesmo estilo do\naviso do pátio. A duração padrão cai de 4 s para 2 s.",
+      "date": "2026-12-17T14:43:19-03:00"
+    },
+    {
+      "version": "1.0.561",
+      "type": "feat",
+      "scope": "entrada",
+      "title": "remove o botão Imprimir e põe o telefone em linha própria",
+      "description": "No comprovante exibido após registrar a entrada, o botão Imprimir e o\nconteúdo de impressão oculto deixam de existir; o cabeçalho da empresa\npassa a mostrar o telefone em uma linha separada do CNPJ.",
+      "date": "2026-12-17T14:25:28-03:00"
+    },
+    {
       "version": "1.0.559",
       "type": "feat",
       "scope": "precos",
