@@ -2,6 +2,22 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.565",
+      "type": "feat",
+      "scope": "comprovante",
+      "title": "refaz o ticket do cliente conforme o novo modelo",
+      "description": "O ticket aberto pelo QR code agora tem três telas: ainda não pagou,\npagou e está no prazo, e pagou e passou do prazo. Cada uma mostra o\nvalor, o horário limite ou o que falta pagar, o QR code de saída, os\ndados do veículo e as ações, sobre fundo de giz com cartões brancos.\n\nDepois de pago, o PDF baixado passa a ser o recibo do Pix e a tela\nseparada de confirmação deixa de existir.",
+      "date": "2026-12-17T15:39:06-03:00"
+    },
+    {
+      "version": "1.0.564",
+      "type": "feat",
+      "scope": "patio",
+      "title": "simplifica o título do ticket e destaca o botão de fechar",
+      "description": "O ticket aberto a partir do Pátio passa a se chamar apenas \"Ticket Nº\n<número>\", alinhado à esquerda. O botão de fechar dos popups ganha um\ncírculo de fundo e cor de texto normal, para ficar mais fácil de achar.",
+      "date": "2026-12-17T15:39:06-03:00"
+    },
+    {
       "version": "1.0.562",
       "type": "feat",
       "scope": "avisos",
