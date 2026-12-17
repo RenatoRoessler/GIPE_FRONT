@@ -96,7 +96,7 @@ describe("ComprovantePublico: pagamento por Pix", () => {
     vi.mocked(consultarComprovante).mockResolvedValue(comprovante);
     renderizar({ advanceTimers: true });
     await screen.findByRole("heading", { name: "Estacionamento Central" });
-    expect(screen.queryByLabelText("Pagamento antecipado")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /com Pix/ })).not.toBeInTheDocument();
     expect(solicitarPagamentoPix).not.toHaveBeenCalled();
   });
 
@@ -111,8 +111,7 @@ describe("ComprovantePublico: pagamento por Pix", () => {
   it("com o pagamento disponível, mostra o bloco de Pix com o valor atual, sem chamar o pagamento ainda", async () => {
     vi.mocked(consultarComprovante).mockResolvedValue({ ...comprovante, pagamentoDigital: { disponivel: true } });
     renderizar({ advanceTimers: true });
-    const bloco = await screen.findByLabelText("Pagamento antecipado");
-    expect(within(bloco).getByRole("button", { name: /Pagar R\$\s*12,50 com Pix/ })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: /Pagar R\$\s*12,50 com Pix/ })).toBeEnabled();
     expect(solicitarPagamentoPix).not.toHaveBeenCalled();
   });
 
@@ -155,9 +154,10 @@ describe("ComprovantePublico: pagamento por Pix", () => {
     expect(vi.mocked(consultarComprovante).mock.calls.length).toBeGreaterThan(antes);
 
     await avancar(8_200);
-    expect(await screen.findByRole("heading", { name: "Pago · saída liberada" })).toBeInTheDocument();
-    expect(screen.getByText("E2E123")).toBeInTheDocument();
-    expect(screen.getByLabelText("QR code de saída")).toHaveTextContent("227SUSYV");
+    expect(await screen.findByText("Saia até")).toBeInTheDocument();
+    expect(screen.getByText("12:26")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "QR code de saída do veículo" })).toBeInTheDocument();
+    expect(screen.getByText("227SUSYV")).toBeInTheDocument();
 
     // Pago, a consulta automática para.
     const chamadas = vi.mocked(consultarComprovante).mock.calls.length;
@@ -168,7 +168,7 @@ describe("ComprovantePublico: pagamento por Pix", () => {
   it("sem Pix gerado, a página não se atualiza sozinha", async () => {
     servidorResponde(() => ({ pagamentoDigital: { disponivel: true } }));
     renderizar({ advanceTimers: true });
-    await screen.findByLabelText("Pagamento antecipado");
+    await screen.findByRole("button", { name: /Pagar .* com Pix/ });
     await avancar(60_000);
     expect(consultarComprovante).toHaveBeenCalledTimes(1);
   });
@@ -251,26 +251,46 @@ describe("ComprovantePublico: pagamento por Pix", () => {
     expect(screen.queryByText(/Muitas tentativas/)).not.toBeInTheDocument();
   });
 
-  it("reabrir um comprovante já pago abre direto na confirmação; 'Ver ticket' mostra o ticket com o selo e sem oferecer pagar de novo", async () => {
+  it("reabrir um comprovante já pago abre direto no ticket pago, no prazo, sem oferecer pagar de novo", async () => {
     vi.mocked(consultarComprovante).mockResolvedValue({ ...comprovante, pagamentoDigital: { ...PAGO } });
-    const { user } = renderizar({ advanceTimers: true });
+    renderizar({ advanceTimers: true });
 
-    expect(await screen.findByRole("heading", { name: "Pago · saída liberada" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Ver ticket" }));
-
-    expect(await screen.findByLabelText("Dados da entrada")).toBeInTheDocument();
-    expect(screen.getByText(/Pago por Pix/)).toBeInTheDocument();
-    expect(screen.getByText(/Saída liberada até 12:26/)).toBeInTheDocument();
+    expect(await screen.findByText("Pago")).toBeInTheDocument();
+    expect(screen.getByText("Saia até")).toBeInTheDocument();
+    expect(screen.getByText("12:26")).toBeInTheDocument();
+    expect(screen.getByText("Faltam 75 min")).toBeInTheDocument();
+    expect(screen.getByText(/Pix, hoje às 11:15/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /com Pix/ })).not.toBeInTheDocument();
     expect(solicitarPagamentoPix).not.toHaveBeenCalled();
   });
 
-  it("na confirmação, baixa o recibo do pagamento com os dados do Pix", async () => {
+  it("depois do prazo, mostra só o que falta pagar e oferece pagar a diferença", async () => {
+    vi.setSystemTime(new Date("2026-10-17T12:40:00"));
+    vi.mocked(consultarComprovante).mockResolvedValue({
+      ...comprovante,
+      dataHoraConsulta: "2026-10-17T12:40:00",
+      valorAtual: 17.5,
+      pagamentoDigital: { ...PAGO },
+    });
+    vi.mocked(solicitarPagamentoPix).mockResolvedValue(PEDIDO);
+    const { user } = renderizar({ advanceTimers: true });
+
+    expect(await screen.findByText("Prazo terminou às 12:26")).toBeInTheDocument();
+    const conta = screen.getByLabelText("Conta do ticket");
+    expect(within(conta).getByText("Total agora").nextElementSibling).toHaveTextContent(/R\$\s*17,50/);
+    expect(within(conta).getByText("Já pago no Pix").nextElementSibling).toHaveTextContent(/R\$\s*12,50/);
+    expect(within(conta).getAllByText(/R\$\s*5,00/)).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: /Pagar diferença de R\$\s*5,00/ }));
+    expect(solicitarPagamentoPix).toHaveBeenCalledWith("227SUSYV");
+  });
+
+  it("depois de pago, o PDF é o recibo do Pix, com os dados do pagamento", async () => {
     vi.mocked(consultarComprovante).mockResolvedValue({ ...comprovante, pagamentoDigital: { ...PAGO } });
     vi.mocked(baixarReciboPixPdf).mockResolvedValue();
     const { user } = renderizar({ advanceTimers: true });
 
-    await user.click(await screen.findByRole("button", { name: "Baixar recibo" }));
+    await user.click(await screen.findByRole("button", { name: "Baixar PDF" }));
     expect(baixarReciboPixPdf).toHaveBeenCalledWith(
       expect.objectContaining({ token: "227SUSYV", placa: "LWJ2686" }),
       { valor: 12.5, cobreAte: "2026-10-17T12:26:00", pagoEm: "2026-10-17T11:15:00", idPix: "E2E123" },

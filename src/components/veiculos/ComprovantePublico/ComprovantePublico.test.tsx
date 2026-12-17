@@ -48,15 +48,16 @@ describe("ComprovantePublico", () => {
     expect(consultarComprovante).toHaveBeenCalledWith("227SUSYV");
     expect(screen.getByText("Veículo no pátio")).toBeInTheDocument();
     expect(screen.getByText("Ticket Nº 7888")).toBeInTheDocument();
-    expect(screen.getByText("1h 05min")).toBeInTheDocument();
+    expect(screen.getByText("1h 05min no pátio")).toBeInTheDocument();
     expect(screen.getByText(/R\$\s*12,50/)).toBeInTheDocument();
     expect(screen.getByText("LWJ-2686")).toBeInTheDocument();
-    expect(screen.getByText("Fusca · teste")).toBeInTheDocument();
+    expect(screen.getByText("Fusca teste")).toBeInTheDocument();
     expect(screen.getByText("Carro pequeno")).toBeInTheDocument();
-    expect(screen.getByText(/Valor calculado em/)).toBeInTheDocument();
+    expect(screen.getByText(/Última atualização 11:11/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "QR code de saída do veículo" })).toBeInTheDocument();
     expect(screen.getByText("227SUSYV")).toBeInTheDocument();
-    expect(screen.queryByText(/66\.?326/)).not.toBeInTheDocument();
+    expect(screen.getByText("CNPJ 66.326.569/0001-50")).toBeInTheDocument();
+    expect(screen.getByText("Contato: (54) 99638-4949")).toBeInTheDocument();
   });
 
   it("com serviços, divide o valor em estadia e serviços e mostra o cartão de serviços", async () => {
@@ -91,7 +92,8 @@ describe("ComprovantePublico", () => {
     vi.mocked(consultarComprovante).mockResolvedValue({ ...comprovante, proximaFaixa: { dataHora: "2026-11-13T09:43:39.015683", valor: 365 } });
     renderWithProviders(<ComprovantePublico token="227SUSYV" />);
 
-    expect(await screen.findByText(/Próxima faixa às 09:43/)).toHaveTextContent(/R\$\s*365,00/);
+    expect(await screen.findByText(/Faltam \d+ min para mudar o valor/)).toBeInTheDocument();
+    expect(screen.getByText(/A partir das 09:43/)).toHaveTextContent(/R\$\s*365,00/);
   });
 
   it("sem próxima faixa, não mostra a linha", async () => {
@@ -99,7 +101,7 @@ describe("ComprovantePublico", () => {
     renderWithProviders(<ComprovantePublico token="227SUSYV" />);
 
     await screen.findByRole("heading", { name: "Estacionamento Central" });
-    expect(screen.queryByText(/Próxima faixa/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/para mudar o valor/)).not.toBeInTheDocument();
   });
 
   it("com a lista de serviços vazia, também fica como antes", async () => {
@@ -111,14 +113,13 @@ describe("ComprovantePublico", () => {
     expect(screen.queryByRole("region", { name: "Seus serviços" })).not.toBeInTheDocument();
   });
 
-  it("mostra a marca Murel no topo, acima do nome da empresa", async () => {
+  it("mostra a marca Murel no rodapé, depois de 'Ticket digital por'", async () => {
     vi.mocked(consultarComprovante).mockResolvedValue(comprovante);
     renderWithProviders(<ComprovantePublico token="227SUSYV" />);
 
-    const empresa = await screen.findByRole("heading", { name: "Estacionamento Central" });
-    const marca = screen.getByRole("img", { name: "Murel" });
-    expect(marca.compareDocumentPosition(empresa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText("murel")).toBeInTheDocument();
+    const rodape = await screen.findByText(/Ticket digital por/);
+    expect(within(rodape).getByRole("img", { name: "Murel" })).toBeInTheDocument();
+    expect(within(rodape).getByText("murel")).toBeInTheDocument();
   });
 
   it("baixa o recibo em PDF com os dados do comprovante", async () => {

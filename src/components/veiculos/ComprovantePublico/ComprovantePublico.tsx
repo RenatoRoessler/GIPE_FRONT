@@ -7,7 +7,6 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { ApiError } from "@/lib/api/errors";
 import { consultarComprovante, consultarSituacaoComprovante } from "@/lib/api/services/patio";
 import type { ComprovanteCliente } from "@/types/veiculo";
-import { PagamentoConfirmado } from "./PagamentoConfirmado";
 import { PagamentoPixTela } from "./PagamentoPixTela";
 import {
   diferencaRelogio,
@@ -17,7 +16,6 @@ import {
   telaEfetiva,
   type TelaPagamento,
 } from "./pagamentoPix";
-import { baixarReciboPixPdf } from "./reciboPixPdf";
 import { SaidaRegistrada } from "./SaidaRegistrada";
 import { Page } from "./ComprovanteBase";
 import { Ticket } from "./Ticket";
@@ -94,7 +92,6 @@ function Comprovante({ comprovante, pagamento, diferencaRelogioMs, consultaFalha
   const agoraServidorMs = useAgoraServidor(diferencaRelogioMs, tela === "pix" ? 1_000 : 30_000);
   useRolarAoTrocarDeTela(tela);
 
-  const digital = comprovante.pagamentoDigital;
   const { pedido } = pagamento;
 
   if (tela === "pix" && pedido) {
@@ -115,30 +112,8 @@ function Comprovante({ comprovante, pagamento, diferencaRelogioMs, consultaFalha
     );
   }
 
-  if (tela === "pago") {
-    const valorPago = digital?.valor ?? pedido?.valor ?? comprovante.valorAtual;
-    const cobreAte = digital?.cobreAte ?? pedido?.cobreAte ?? null;
-    const pagoEm = digital?.pagoEm ?? null;
-    const idPix = digital?.idPix ?? pedido?.idPix ?? null;
-    return (
-      <Page>
-        <PagamentoConfirmado
-          token={comprovante.token}
-          placa={comprovante.placa}
-          valor={valorPago}
-          cobreAte={cobreAte}
-          pagoEm={pagoEm}
-          idPix={idPix}
-          agoraServidorMs={agoraServidorMs}
-          onVerTicket={pagamento.verTicket}
-          onBaixarRecibo={() => baixarReciboPixPdf(comprovante, { valor: valorPago, cobreAte, pagoEm, idPix })}
-        />
-      </Page>
-    );
-  }
-
   return (
-    <Ticket comprovante={comprovante} pagamento={pagamento} pago={pago} />
+    <Ticket comprovante={comprovante} pagamento={pagamento} pago={pago} agoraServidorMs={agoraServidorMs} />
   );
 }
 

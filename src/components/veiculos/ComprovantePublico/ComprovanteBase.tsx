@@ -12,10 +12,11 @@ export function ActionIcon({ children }: { children: ReactNode }) {
   );
 }
 
-export function Page({ children }: { children: ReactNode }) {
+// `giz`: fundo de giz do ticket do cliente (cartões brancos por cima), em vez do branco das outras telas.
+export function Page({ children, giz = false }: { children: ReactNode; giz?: boolean }) {
   return (
-    <Screen>
-      <Column>{children}</Column>
+    <Screen $giz={giz}>
+      <Column $giz={giz}>{children}</Column>
     </Screen>
   );
 }
