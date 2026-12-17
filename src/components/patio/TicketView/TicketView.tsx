@@ -156,7 +156,7 @@ export function TicketView({ patioId }: TicketViewProps) {
   // As ações vão no rodapé fixo do popup; só o ticket carregado tem rodapé.
   const janela = (conteudo: React.ReactNode, codigo?: string, rodape?: React.ReactNode) => (
     <>
-      <Modal open title={codigo ? `Ticket Entrada - ${codigo}` : "Ticket Entrada"} titleAlign="center" size="lg" onClose={voltar} footer={rodape}>
+      <Modal open title={codigo ? `Ticket Nº ${codigo}` : "Ticket"} size="lg" onClose={voltar} footer={rodape}>
         {conteudo}
       </Modal>
       {modais}

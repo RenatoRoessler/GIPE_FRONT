@@ -322,7 +322,7 @@ describe("TicketView: popup", () => {
   it("abre como um diálogo com o título e o código do ticket", async () => {
     abrir();
 
-    const dialogo = await screen.findByRole("dialog", { name: "Ticket Entrada - 24024" });
+    const dialogo = await screen.findByRole("dialog", { name: "Ticket Nº 24024" });
     expect(within(dialogo).getByText("FLP3C88")).toBeInTheDocument();
   });
 });

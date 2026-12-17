@@ -123,12 +123,12 @@ export const CloseButton = styled.button`
   height: ${CLOSE_SIZE};
   border: none;
   border-radius: ${({ theme }) => theme.radii.full};
-  background-color: transparent;
-  color: ${({ theme }) => theme.colors.textMuted};
+  background-color: ${({ theme }) => theme.colors.surfaceMuted};
+  color: ${({ theme }) => theme.colors.text};
   cursor: pointer;
 
   &:hover {
-    background-color: ${({ theme }) => theme.colors.surface};
+    background-color: ${({ theme }) => theme.colors.border};
   }
 
   &:focus-visible {
