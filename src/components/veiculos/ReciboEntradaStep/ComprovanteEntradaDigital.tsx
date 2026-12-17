@@ -10,17 +10,17 @@ const QR_TAMANHO = 260;
 // Mesma composição do Comprovante Digital do pátio, mostrada logo após registrar a entrada.
 export function ComprovanteEntradaDigital({ data }: { data: ReciboEntradaData }) {
   const veiculo = [data.modelo ?? "—", data.cor].filter(Boolean).join(" · ");
-  const contato = [data.empresaCnpj && `CNPJ ${data.empresaCnpj}`, data.empresaTelefone && `Telefone ${data.empresaTelefone}`]
-    .filter(Boolean)
-    .join(" · ");
+  const cnpj = data.empresaCnpj ? `CNPJ ${data.empresaCnpj}` : "";
+  const telefone = data.empresaTelefone ? `Telefone ${data.empresaTelefone}` : "";
 
   return (
     <Digital aria-label="Comprovante digital de entrada">
-      {(data.empresaNome || data.empresaEndereco || contato) && (
+      {(data.empresaNome || data.empresaEndereco || cnpj || telefone) && (
         <DigitalEmpresa>
           {data.empresaNome && <b>{data.empresaNome}</b>}
           {data.empresaEndereco && <span>{data.empresaEndereco}</span>}
-          {contato && <span>{contato}</span>}
+          {cnpj && <span>{cnpj}</span>}
+          {telefone && <span>{telefone}</span>}
         </DigitalEmpresa>
       )}
       <DigitalTitulo>Comprovante Digital</DigitalTitulo>

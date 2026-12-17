@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { createPortal } from "react-dom";
 import { linkDoTicket } from "@/components/patio/ticketLink";
 import { EMPRESA_QUERY_KEY } from "@/components/empresa/MinhaEmpresa/EmpresaForm";
 import { Button } from "@/components/ui/Button";
@@ -9,9 +8,9 @@ import { getEmpresa } from "@/lib/api/services/empresa";
 import { formatCNPJ } from "@/lib/cnpj";
 import { formatPhone } from "@/lib/phone";
 import type { EntradaRegistrada } from "@/types/veiculo";
-import { Actions, PrintStyles, Success } from "../Recibo.styles";
+import { Actions, Success } from "../Recibo.styles";
 import { ComprovanteEntradaDigital } from "./ComprovanteEntradaDigital";
-import { ReciboEntradaConteudo, type ReciboEntradaData } from "./ReciboEntradaConteudo";
+import type { ReciboEntradaData } from "./ReciboEntradaConteudo";
 
 export interface ReciboEntradaStepProps {
   entrada: EntradaRegistrada;
@@ -68,17 +67,7 @@ export function ReciboEntradaStep({ entrada, onConcluir }: ReciboEntradaStepProp
         <Button type="button" variant="secondary" onClick={onConcluir}>
           Concluir
         </Button>
-        <Button type="button" onClick={() => window.print()}>
-          Imprimir
-        </Button>
       </Actions>
-      <PrintStyles />
-      {createPortal(
-        <div id="recibo-print-root">
-          <ReciboEntradaConteudo data={data} />
-        </div>,
-        document.body,
-      )}
     </>
   );
 }
