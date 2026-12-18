@@ -6,7 +6,7 @@ import styled, { css } from "styled-components";
 // no próprio layout, então ela some (a menos que `$mostrarNoDesktop`).
 export type DockCorte = "md" | "lg";
 
-export const Barra = styled.div<{ $mostrarNoDesktop: boolean; $corte: DockCorte }>`
+export const Barra = styled.div<{ $mostrarNoDesktop: boolean; $corte: DockCorte; $escondida?: boolean }>`
   position: fixed;
   right: 0;
   bottom: calc(${({ theme }) => theme.layout.bottomNavReserved} + env(safe-area-inset-bottom, 0px));
@@ -24,6 +24,8 @@ export const Barra = styled.div<{ $mostrarNoDesktop: boolean; $corte: DockCorte 
   html[data-teclado] & {
     display: none;
   }
+
+  ${({ $escondida }) => ($escondida ? "display: none;" : "")}
 
   ${({ $mostrarNoDesktop, $corte, theme }) =>
     !$mostrarNoDesktop &&

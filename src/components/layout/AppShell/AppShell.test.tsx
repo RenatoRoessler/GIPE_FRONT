@@ -1,5 +1,4 @@
 import { fireEvent, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { renderWithProviders, renderWithTheme } from "@/test/render";
 
@@ -65,15 +64,15 @@ describe("AppShell", () => {
     expect(screen.getByTestId("user-menu")).toBeInTheDocument();
   });
 
-  it("o botão de busca do cabeçalho e o Ctrl+K abrem a paleta de comandos", async () => {
-    const user = userEvent.setup();
+  it("o botão de busca do cabeçalho e o Ctrl+K abrem a paleta de comandos", () => {
     renderWithProviders(
       <AppShell>
         <p>Conteúdo da tela</p>
       </AppShell>,
     );
 
-    await user.click(screen.getByRole("button", { name: "Buscar ou ir para (Ctrl+K)" }));
+    // O botão só aparece nas telas grandes (CSS) e o jsdom não casa a media query: busca-se pelo rótulo, mesmo oculto.
+    fireEvent.click(screen.getByLabelText("Buscar ou ir para (Ctrl+K)"));
     expect(screen.getByRole("combobox", { name: "Buscar ou ir para" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });

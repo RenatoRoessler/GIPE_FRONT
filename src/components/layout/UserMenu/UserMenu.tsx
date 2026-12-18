@@ -5,6 +5,7 @@ import { useOnboardingTour } from "@/components/onboarding";
 import { Toast } from "@/components/ui/Toast";
 import { AlterarSenhaModal } from "@/components/usuarios/AlterarSenhaModal";
 import { useCurrentUser } from "@/contexts/CurrentUserContext";
+import { useThemeMode } from "@/contexts/ThemeModeContext";
 import { useToast } from "@/hooks/useToast";
 import { useLogout } from "@/hooks/useLogout";
 import { iniciais } from "@/lib/iniciais";
@@ -29,6 +30,7 @@ export function UserMenu() {
   const logout = useLogout();
   const { canInstall, showIosHint, install } = usePwaInstall();
   const { abrirTour } = useOnboardingTour();
+  const { mode, toggleThemeMode } = useThemeMode();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -91,6 +93,17 @@ export function UserMenu() {
             }}
           >
             Repetir tour
+          </DropdownItemButton>
+          {/* No celular o botão de tema sai do cabeçalho: mora aqui. */}
+          <DropdownItemButton
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setIsOpen(false);
+              toggleThemeMode();
+            }}
+          >
+            {mode === "dark" ? "Tema claro" : "Tema escuro"}
           </DropdownItemButton>
           {canInstall && (
             <InstallButton
