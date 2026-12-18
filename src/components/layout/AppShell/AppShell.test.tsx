@@ -1,8 +1,9 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { renderWithTheme } from "@/test/render";
+import { renderWithProviders, renderWithTheme } from "@/test/render";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/contexts/CurrentUserContext", () => ({ useCurrentUser: () => ({ user: { name: "Maria", perfil: 1 }, isLoading: false }) }));
 vi.mock("@/contexts/ThemeModeContext", () => ({ useThemeMode: () => ({ mode: "light", toggleThemeMode: vi.fn() }) }));
 vi.mock("@/components/layout/UserMenu", () => ({ UserMenu: () => <div data-testid="user-menu" /> }));
@@ -62,5 +63,20 @@ describe("AppShell", () => {
     expect(screen.getByRole("link", { name: "Murel — ir para o início" })).toHaveAttribute("href", "/");
     expect(screen.getByText("Olá, Maria")).toBeInTheDocument();
     expect(screen.getByTestId("user-menu")).toBeInTheDocument();
+  });
+
+  it("o botão de busca do cabeçalho e o Ctrl+K abrem a paleta de comandos", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <AppShell>
+        <p>Conteúdo da tela</p>
+      </AppShell>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Buscar ou ir para (Ctrl+K)" }));
+    expect(screen.getByRole("combobox", { name: "Buscar ou ir para" })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 });

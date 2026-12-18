@@ -1,0 +1,1 @@
+export { PaletaComandos } from "./PaletaComandos";
