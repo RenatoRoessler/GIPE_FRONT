@@ -279,7 +279,7 @@ export function TicketView({ patioId }: TicketViewProps) {
         <ServicosDoVeiculo idPatio={veiculo.patioId} placa={veiculo.placa} categoria={veiculo.categoria} onAviso={setAviso} onFolhaAberta={setFolhaServicos} />
       </Coluna>
     </Colunas>,
-    veiculo.codigoTicket !== null ? String(veiculo.codigoTicket) : `Seq. ${veiculo.sequencial}`,
+    veiculo.codigoTicket !== null ? String(veiculo.codigoTicket) : String(veiculo.sequencial),
     rodape,
   );
 }

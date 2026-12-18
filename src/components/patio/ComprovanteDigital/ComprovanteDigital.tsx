@@ -132,7 +132,7 @@ function Conteudo({ patioId }: ComprovanteDigitalProps) {
   }
 
   const link = linkDoTicket(token);
-  const ticket = veiculo.codigoTicket !== null ? `Ticket ${veiculo.codigoTicket}` : `Seq. ${veiculo.sequencial}`;
+  const ticket = veiculo.codigoTicket !== null ? `Ticket ${veiculo.codigoTicket}` : `Ticket ${veiculo.sequencial}`;
   const cor = corDoVeiculo(veiculo.cor).texto;
 
   return (
