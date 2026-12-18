@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.567",
+      "type": "fix",
+      "scope": "patio",
+      "title": "tira o \"Seq.\" do número do ticket",
+      "description": "Quando o veículo não tem código de ticket, o título do ticket e o\ncomprovante digital mostravam \"Seq. 9913\". Agora mostram só o número\n(ex.: \"Ticket Nº 9913\"), sem o prefixo.",
+      "date": "2026-12-18T08:12:57-03:00"
+    },
+    {
       "version": "1.0.565",
       "type": "feat",
       "scope": "comprovante",
