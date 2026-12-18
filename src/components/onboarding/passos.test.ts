@@ -80,9 +80,9 @@ describe("montarPassos: Fila e Catálogo de serviços", () => {
     }
   });
 
-  it("Administrador e Gerente têm o passo do catálogo, em Configurações, e não o da fila", () => {
+  it("Administrador e Gerente têm o passo do catálogo, em Cadastros, e não o da fila", () => {
     for (const perfil of [Administrador, Gerente]) {
-      expect(passo(perfil, "/servicos/catalogo")).toMatchObject({ titulo: "Catálogo de serviços", icone: "catalog", onde: "No menu, em Configurações." });
+      expect(passo(perfil, "/servicos/catalogo")).toMatchObject({ titulo: "Catálogo de serviços", icone: "catalog", onde: "No menu, em Cadastros." });
       expect(passo(perfil, "/servicos")).toBeUndefined();
     }
   });

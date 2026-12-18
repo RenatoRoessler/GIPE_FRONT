@@ -37,17 +37,18 @@ export function navItemKey(item: NavItem): string {
   return isNavAction(item) ? item.acao : item.href;
 }
 
-// Grupos do menu, na ordem em que aparecem. A ordem dos itens dentro de cada grupo é a de NAV_ITEMS.
+// Grupos do menu, na ordem em que aparecem: o que a pessoa está fazendo. A ordem dos itens dentro de cada grupo é a de NAV_ITEMS.
 export const GRUPOS_NAV = [
   { id: "operacao", titulo: "Operação" },
-  { id: "financeiro", titulo: "Financeiro" },
-  { id: "configuracoes", titulo: "Configurações" },
+  { id: "dinheiro", titulo: "Dinheiro" },
+  { id: "clientes", titulo: "Clientes" },
+  { id: "cadastros", titulo: "Cadastros" },
 ] as const;
 
 export type GrupoNavId = (typeof GRUPOS_NAV)[number]["id"];
 
-// NAV_ITEMS está na ordem do menu: a Visão Geral, que fica fora dos grupos e abre o menu, depois Operação, Financeiro
-// e Configurações e, no fim, os itens da conveniada (também sem grupo, mas de um perfil que não vê a Visão Geral).
+// NAV_ITEMS está na ordem do menu: a Visão Geral, que fica fora dos grupos e abre o menu, depois Operação, Dinheiro,
+// Clientes e Cadastros e, no fim, os itens da conveniada (também sem grupo, mas de um perfil que não vê a Visão Geral).
 export const NAV_ITEMS: NavItem[] = [
   { label: "Visão Geral", shortLabel: "Visão Geral", href: "/dashboard", icon: "dashboard", area: AREA.Inicio },
   { label: "Pátio", shortLabel: "Pátio", href: "/patio", icon: "yard", area: AREA.Patio, grupo: "operacao" },
@@ -55,18 +56,18 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Saída de Veículos", shortLabel: "Saída", acao: "saida", icon: "vehicleOut", area: AREA.Patio, grupo: "operacao" },
   { label: "Conferência de pátio", shortLabel: "Conferência", href: "/conferencia-patio", icon: "checklist", area: AREA.Patio, grupo: "operacao" },
   { label: "Fila de serviços", shortLabel: "Fila", href: "/servicos", icon: "services", area: AREA.ServicosFila, grupo: "operacao" },
-  { label: "Financeiro", shortLabel: "Financeiro", href: "/financeiro", icon: "finance", area: AREA.Financeiro, grupo: "financeiro" },
-  { label: "Caixa", shortLabel: "Caixa", href: "/caixa", icon: "cashier", area: AREA.Caixa, grupo: "financeiro" },
-  { label: "Faturas", shortLabel: "Faturas", href: "/faturas", icon: "bill", area: AREA.Faturas, grupo: "financeiro" },
-  { label: "Notas Fiscais", shortLabel: "Notas", href: "/notas-fiscais", icon: "invoice", area: AREA.NotasFiscais, grupo: "financeiro" },
-  { label: "Minha Empresa", shortLabel: "Empresa", href: "/minha-empresa", icon: "company", area: AREA.Empresa, grupo: "configuracoes" },
-  { label: "Configurações", shortLabel: "Config.", href: "/configuracoes", icon: "settings", area: AREA.Configuracoes, grupo: "configuracoes" },
-  { label: "Gestão de Preços", shortLabel: "Preços", href: "/precos", icon: "pricing", area: AREA.Precos, grupo: "configuracoes" },
-  { label: "Catálogo de serviços", shortLabel: "Catálogo", href: "/servicos/catalogo", icon: "catalog", area: AREA.ServicosCatalogoConsulta, grupo: "configuracoes" },
-  { label: "Quadros de Chaves", shortLabel: "Chaves", href: "/quadros-chaves", icon: "keys", area: AREA.QuadroChaves, grupo: "configuracoes" },
-  { label: "Mensalistas", shortLabel: "Mensalistas", href: "/mensalistas", icon: "members", area: AREA.Mensalistas, grupo: "configuracoes" },
-  { label: "Gestão de Usuários", shortLabel: "Usuários", href: "/usuarios", icon: "users", area: AREA.Usuarios, grupo: "configuracoes" },
-  { label: "Empresas conveniadas", shortLabel: "Conveniadas", href: "/empresas-conveniadas", icon: "agreement", area: AREA.Conveniadas, grupo: "configuracoes" },
+  { label: "Caixa", shortLabel: "Caixa", href: "/caixa", icon: "cashier", area: AREA.Caixa, grupo: "dinheiro" },
+  { label: "Financeiro", shortLabel: "Financeiro", href: "/financeiro", icon: "finance", area: AREA.Financeiro, grupo: "dinheiro" },
+  { label: "Faturas", shortLabel: "Faturas", href: "/faturas", icon: "bill", area: AREA.Faturas, grupo: "dinheiro" },
+  { label: "Notas Fiscais", shortLabel: "Notas", href: "/notas-fiscais", icon: "invoice", area: AREA.NotasFiscais, grupo: "dinheiro" },
+  { label: "Mensalistas", shortLabel: "Mensalistas", href: "/mensalistas", icon: "members", area: AREA.Mensalistas, grupo: "clientes" },
+  { label: "Empresas conveniadas", shortLabel: "Conveniadas", href: "/empresas-conveniadas", icon: "agreement", area: AREA.Conveniadas, grupo: "clientes" },
+  { label: "Gestão de Preços", shortLabel: "Preços", href: "/precos", icon: "pricing", area: AREA.Precos, grupo: "cadastros" },
+  { label: "Catálogo de serviços", shortLabel: "Catálogo", href: "/servicos/catalogo", icon: "catalog", area: AREA.ServicosCatalogoConsulta, grupo: "cadastros" },
+  { label: "Quadros de Chaves", shortLabel: "Chaves", href: "/quadros-chaves", icon: "keys", area: AREA.QuadroChaves, grupo: "cadastros" },
+  { label: "Gestão de Usuários", shortLabel: "Usuários", href: "/usuarios", icon: "users", area: AREA.Usuarios, grupo: "cadastros" },
+  { label: "Minha Empresa", shortLabel: "Empresa", href: "/minha-empresa", icon: "company", area: AREA.Empresa, grupo: "cadastros" },
+  { label: "Configurações", shortLabel: "Config.", href: "/configuracoes", icon: "settings", area: AREA.Configuracoes, grupo: "cadastros" },
   { label: "Carimbar ticket", shortLabel: "Carimbo", href: "/carimbo", icon: "stamp", area: AREA.Carimbo },
   { label: "Pátio da conveniada", shortLabel: "Pátio", href: "/patio-conveniada", icon: "stampedYard", area: AREA.PatioConveniada },
 ];

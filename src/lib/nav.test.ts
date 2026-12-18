@@ -42,17 +42,17 @@ describe("NAV_ITEMS", () => {
     expect(operacao[operacao.length - 1].label).toBe("Fila de serviços");
   });
 
-  it("o Catálogo de serviços é um link da área de consulta do catálogo, em Configurações logo depois da Gestão de Preços", () => {
+  it("o Catálogo de serviços é um link da área de consulta do catálogo, em Cadastros logo depois da Gestão de Preços", () => {
     expect(NAV_ITEMS.find((item) => item.label === "Catálogo de serviços")).toEqual({
       label: "Catálogo de serviços",
       shortLabel: "Catálogo",
       href: "/servicos/catalogo",
       icon: "catalog",
       area: "servicos.catalogo.consulta",
-      grupo: "configuracoes",
+      grupo: "cadastros",
     });
-    const configuracoes = NAV_ITEMS.filter((item) => item.grupo === "configuracoes").map((item) => item.label);
-    expect(configuracoes[configuracoes.indexOf("Gestão de Preços") + 1]).toBe("Catálogo de serviços");
+    const cadastros = NAV_ITEMS.filter((item) => item.grupo === "cadastros").map((item) => item.label);
+    expect(cadastros[cadastros.indexOf("Gestão de Preços") + 1]).toBe("Catálogo de serviços");
   });
 
   it("não sobrou o item antigo, de rótulo único, de Serviços", () => {
@@ -67,18 +67,18 @@ describe("NAV_ITEMS", () => {
       "Saída de Veículos",
       "Conferência de pátio",
       "Fila de serviços",
-      "Financeiro",
       "Caixa",
+      "Financeiro",
       "Faturas",
       "Notas Fiscais",
-      "Minha Empresa",
-      "Configurações",
+      "Mensalistas",
+      "Empresas conveniadas",
       "Gestão de Preços",
       "Catálogo de serviços",
       "Quadros de Chaves",
-      "Mensalistas",
       "Gestão de Usuários",
-      "Empresas conveniadas",
+      "Minha Empresa",
+      "Configurações",
       "Carimbar ticket",
       "Pátio da conveniada",
     ]);
@@ -96,10 +96,10 @@ describe("NAV_ITEMS", () => {
   });
 
   it("os itens de cada grupo ficam juntos, e os grupos seguem a ordem de GRUPOS_NAV", () => {
-    expect(GRUPOS_NAV.map((grupo) => grupo.titulo)).toEqual(["Operação", "Financeiro", "Configurações"]);
+    expect(GRUPOS_NAV.map((grupo) => grupo.titulo)).toEqual(["Operação", "Dinheiro", "Clientes", "Cadastros"]);
     const ordemDosGrupos = NAV_ITEMS.filter((item) => item.grupo !== undefined).map((item) => item.grupo);
     const semRepeticao = ordemDosGrupos.filter((grupo, indice) => grupo !== ordemDosGrupos[indice - 1]);
-    expect(semRepeticao).toEqual(["operacao", "financeiro", "configuracoes"]);
+    expect(semRepeticao).toEqual(["operacao", "dinheiro", "clientes", "cadastros"]);
   });
 
   it("Entrada e Saída são ações (abrem modal); os outros dezoito são links", () => {
@@ -162,7 +162,7 @@ describe("Notas Fiscais no menu", () => {
   const item = NAV_ITEMS.find((navItem) => navItem.label === "Notas Fiscais")!;
 
   it("é um link para /notas-fiscais, com ícone próprio", () => {
-    expect(item).toEqual({ label: "Notas Fiscais", shortLabel: "Notas", href: "/notas-fiscais", icon: "invoice", area: "notas-fiscais", grupo: "financeiro" });
+    expect(item).toEqual({ label: "Notas Fiscais", shortLabel: "Notas", href: "/notas-fiscais", icon: "invoice", area: "notas-fiscais", grupo: "dinheiro" });
   });
 
   it("fica ativo em /notas-fiscais e nas rotas filhas, não em rotas parecidas", () => {
@@ -176,9 +176,9 @@ describe("Notas Fiscais no menu", () => {
 describe("Financeiro no menu", () => {
   const item = NAV_ITEMS.find((navItem) => navItem.label === "Financeiro")!;
 
-  it("é um link para /financeiro, com ícone próprio, o primeiro item do grupo Financeiro", () => {
-    expect(item).toEqual({ label: "Financeiro", shortLabel: "Financeiro", href: "/financeiro", icon: "finance", area: "financeiro", grupo: "financeiro" });
-    expect(NAV_ITEMS.filter((navItem) => navItem.grupo === "financeiro")[0]).toBe(item);
+  it("é um link para /financeiro, com ícone próprio, o segundo item do grupo Dinheiro, depois do Caixa", () => {
+    expect(item).toEqual({ label: "Financeiro", shortLabel: "Financeiro", href: "/financeiro", icon: "finance", area: "financeiro", grupo: "dinheiro" });
+    expect(NAV_ITEMS.filter((navItem) => navItem.grupo === "dinheiro")[1]).toBe(item);
   });
 
   it("fica ativo em /financeiro e nas rotas filhas, não em rotas parecidas", () => {
@@ -209,15 +209,15 @@ describe("navItemsPermitidos", () => {
       "Entrada de Veículos",
       "Saída de Veículos",
       "Conferência de pátio",
-      "Financeiro",
       "Caixa",
+      "Financeiro",
       "Faturas",
       "Notas Fiscais",
-      "Configurações",
+      "Mensalistas",
       "Gestão de Preços",
       "Catálogo de serviços",
       "Quadros de Chaves",
-      "Mensalistas",
+      "Configurações",
     ]);
   });
 
@@ -274,7 +274,7 @@ describe("navItemsPorPrioridade", () => {
   const rotulos = (perfil: Parameters<typeof navItemsPorPrioridade>[0]) => navItemsPorPrioridade(perfil).map((item) => item.shortLabel);
 
   it("Pátio, Entrada, Saída e Caixa vêm primeiro e o resto segue a ordem do menu", () => {
-    expect(rotulos(1)).toEqual(["Pátio", "Entrada", "Saída", "Caixa", "Visão Geral", "Conferência", "Financeiro", "Faturas", "Notas", "Empresa", "Config.", "Preços", "Catálogo", "Chaves", "Mensalistas", "Usuários", "Conveniadas"]);
+    expect(rotulos(1)).toEqual(["Pátio", "Entrada", "Saída", "Caixa", "Visão Geral", "Conferência", "Financeiro", "Faturas", "Notas", "Mensalistas", "Conveniadas", "Preços", "Catálogo", "Chaves", "Usuários", "Empresa", "Config."]);
   });
 
   it("só traz o que o perfil pode abrir", () => {
@@ -309,7 +309,7 @@ describe("dividirItensDaBarra", () => {
   it("reserva o último espaço para o Mais quando falta lugar", () => {
     const { visiveis, excedentes } = dividirItensDaBarra(itens, 5);
     expect(rotulos(visiveis)).toEqual(["Pátio", "Entrada", "Saída", "Caixa"]);
-    expect(rotulos(excedentes)).toEqual(["Visão Geral", "Conferência", "Financeiro", "Faturas", "Notas", "Empresa", "Config.", "Preços", "Catálogo", "Chaves", "Mensalistas", "Usuários", "Conveniadas"]);
+    expect(rotulos(excedentes)).toEqual(["Visão Geral", "Conferência", "Financeiro", "Faturas", "Notas", "Mensalistas", "Conveniadas", "Preços", "Catálogo", "Chaves", "Usuários", "Empresa", "Config."]);
     expect(visiveis.length + 1).toBe(5);
   });
 
@@ -380,13 +380,13 @@ describe("ordenarPeloMenu", () => {
     const embaralhados = [item("Empresa"), item("Mensalistas"), item("Saída")];
     const copia = [...embaralhados];
 
-    expect(ordenarPeloMenu(embaralhados).map((item) => item.shortLabel)).toEqual(["Saída", "Empresa", "Mensalistas"]);
+    expect(ordenarPeloMenu(embaralhados).map((item) => item.shortLabel)).toEqual(["Saída", "Mensalistas", "Empresa"]);
     expect(embaralhados).toEqual(copia);
   });
 
   it("recoloca os excedentes da barra na ordem natural do menu", () => {
     const { excedentes } = dividirItensDaBarra(navItemsPorPrioridade(1), 5);
-    expect(ordenarPeloMenu(excedentes).map((item) => item.shortLabel)).toEqual(["Visão Geral", "Conferência", "Financeiro", "Faturas", "Notas", "Empresa", "Config.", "Preços", "Catálogo", "Chaves", "Mensalistas", "Usuários", "Conveniadas"]);
+    expect(ordenarPeloMenu(excedentes).map((item) => item.shortLabel)).toEqual(["Visão Geral", "Conferência", "Financeiro", "Faturas", "Notas", "Mensalistas", "Conveniadas", "Preços", "Catálogo", "Chaves", "Usuários", "Empresa", "Config."]);
   });
 });
 
@@ -424,21 +424,22 @@ describe("agruparItens", () => {
   const rotulos = (perfil: Parameters<typeof navItemsPermitidos>[0]) =>
     agruparItens(navItemsPermitidos(perfil)).map((grupo) => [grupo.titulo, grupo.itens.map((item) => item.label)]);
 
-  it("o Administrador tem a Visão Geral sem grupo e, depois, Operação, Financeiro e Configurações, com os itens na ordem do menu", () => {
+  it("o Administrador tem a Visão Geral sem grupo e, depois, Operação, Dinheiro, Clientes e Cadastros, com os itens na ordem do menu", () => {
     expect(rotulos(1)).toEqual([
       [null, ["Visão Geral"]],
       ["Operação", ["Pátio", "Entrada de Veículos", "Saída de Veículos", "Conferência de pátio"]],
-      ["Financeiro", ["Financeiro", "Caixa", "Faturas", "Notas Fiscais"]],
-      ["Configurações", ["Minha Empresa", "Configurações", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Mensalistas", "Gestão de Usuários", "Empresas conveniadas"]],
+      ["Dinheiro", ["Caixa", "Financeiro", "Faturas", "Notas Fiscais"]],
+      ["Clientes", ["Mensalistas", "Empresas conveniadas"]],
+      ["Cadastros", ["Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Gestão de Usuários", "Minha Empresa", "Configurações"]],
     ]);
   });
 
   it("grupo sem item permitido não aparece", () => {
     expect(rotulos(4)).toEqual([
       ["Operação", ["Pátio", "Entrada de Veículos", "Saída de Veículos", "Conferência de pátio", "Fila de serviços"]],
-      ["Financeiro", ["Caixa"]],
+      ["Dinheiro", ["Caixa"]],
     ]);
-    expect(rotulos(8)).toEqual([["Financeiro", ["Financeiro", "Faturas", "Notas Fiscais"]]]);
+    expect(rotulos(8)).toEqual([["Dinheiro", ["Financeiro", "Faturas", "Notas Fiscais"]]]);
   });
 
   it("os itens da conveniada ficam num bloco sem título", () => {
@@ -453,14 +454,14 @@ describe("agruparItens", () => {
   it("o bloco sem grupo vem antes dos grupos", () => {
     const grupos = agruparItens(NAV_ITEMS);
 
-    expect(grupos.map((grupo) => grupo.titulo)).toEqual([null, "Operação", "Financeiro", "Configurações"]);
+    expect(grupos.map((grupo) => grupo.titulo)).toEqual([null, "Operação", "Dinheiro", "Clientes", "Cadastros"]);
   });
 
   it("preserva a ordem recebida dentro de cada grupo e não repete nem perde item", () => {
     const invertidos = [...navItemsPermitidos(1)].reverse();
     const grupos = agruparItens(invertidos);
 
-    expect(grupos[2].itens.map((item) => item.label)).toEqual(["Notas Fiscais", "Faturas", "Caixa", "Financeiro"]);
+    expect(grupos[2].itens.map((item) => item.label)).toEqual(["Notas Fiscais", "Faturas", "Financeiro", "Caixa"]);
     expect(grupos.flatMap((grupo) => grupo.itens)).toHaveLength(invertidos.length);
   });
 

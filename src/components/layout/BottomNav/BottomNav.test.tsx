@@ -56,7 +56,7 @@ async function abrir() {
 }
 
 const nomesDaBarra = () => Array.from(screen.getByRole("navigation", { name: "Navegação principal" }).querySelectorAll("a, button")).map((item) => item.textContent);
-const TODOS_DO_PAINEL = ["Visão Geral", "Conferência de pátio", "Financeiro", "Faturas", "Notas Fiscais", "Minha Empresa", "Configurações", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Mensalistas", "Gestão de Usuários", "Empresas conveniadas"];
+const TODOS_DO_PAINEL = ["Visão Geral", "Conferência de pátio", "Financeiro", "Faturas", "Notas Fiscais", "Mensalistas", "Empresas conveniadas", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Gestão de Usuários", "Minha Empresa", "Configurações"];
 
 describe("BottomNav: itens da barra", () => {
   it("perfil operacional: Pátio, Caixa, Entrada, Saída e Mais, com a Entrada no centro", () => {
@@ -148,7 +148,7 @@ describe("BottomNav: menu estendido", () => {
     expect(painel()).toHaveAttribute("open");
     expect(maisButton()).toHaveAttribute("aria-expanded", "true");
     expect(within(painel()).getByRole("heading", { name: "Mais", ...opcoes })).toBeInTheDocument();
-    expect(itensDoPainel()).toEqual(["Visão Geral", "Conferência de pátio", "Financeiro", "Faturas", "Notas Fiscais", "Minha Empresa", "Configurações", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Mensalistas", "Gestão de Usuários", "Empresas conveniadas"]);
+    expect(itensDoPainel()).toEqual(["Visão Geral", "Conferência de pátio", "Financeiro", "Faturas", "Notas Fiscais", "Mensalistas", "Empresas conveniadas", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Gestão de Usuários", "Minha Empresa", "Configurações"]);
   });
 
   it("mostra o nome completo dos itens, não o rótulo curto", async () => {
@@ -166,7 +166,7 @@ describe("BottomNav: menu estendido", () => {
     barra.capacidade = 4;
     await abrir();
 
-    expect(itensDoPainel()).toEqual(["Conferência de pátio", "Financeiro", "Faturas", "Notas Fiscais", "Configurações", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Mensalistas"]);
+    expect(itensDoPainel()).toEqual(["Conferência de pátio", "Financeiro", "Faturas", "Notas Fiscais", "Mensalistas", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Configurações"]);
   });
 
   it("marca a tela atual no painel, e só ela", async () => {
@@ -241,16 +241,17 @@ describe("BottomNav: grupos no painel", () => {
 
     expect(itensDoPainel()[0]).toBe("Visão Geral");
 
-    expect(nomesDoGrupo("Financeiro")).toEqual(["Financeiro", "Faturas", "Notas Fiscais"]);
-    expect(nomesDoGrupo("Configurações")).toEqual(["Minha Empresa", "Configurações", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Mensalistas", "Gestão de Usuários", "Empresas conveniadas"]);
+    expect(nomesDoGrupo("Dinheiro")).toEqual(["Financeiro", "Faturas", "Notas Fiscais"]);
+    expect(nomesDoGrupo("Clientes")).toEqual(["Mensalistas", "Empresas conveniadas"]);
+    expect(nomesDoGrupo("Cadastros")).toEqual(["Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Gestão de Usuários", "Minha Empresa", "Configurações"]);
     expect(nomesDoGrupo("Operação")).toEqual(["Conferência de pátio"]);
   });
 
-  it("o Gerente vê em Configurações só o que pode abrir", async () => {
+  it("o Gerente vê em Cadastros só o que pode abrir", async () => {
     sessao.atual = { user: { name: "Gil", perfil: 2 }, isLoading: false };
     await abrir();
 
-    expect(nomesDoGrupo("Configurações")).toEqual(["Configurações", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Mensalistas"]);
+    expect(nomesDoGrupo("Cadastros")).toEqual(["Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Configurações"]);
   });
 
   it("a barra inferior não ganha título de grupo", () => {
@@ -305,7 +306,7 @@ describe("BottomNav: Fila e Catálogo de serviços", () => {
     expect(within(painel()).getByRole("link", { name: "Fila de serviços", ...opcoes })).toHaveAttribute("href", "/servicos");
   });
 
-  it("o Gerente tem o Catálogo de serviços no painel do Mais, em Configurações, e a fila não aparece", async () => {
+  it("o Gerente tem o Catálogo de serviços no painel do Mais, em Cadastros, e a fila não aparece", async () => {
     sessao.atual = { user: { name: "Gil", perfil: 2 }, isLoading: false };
     await abrir();
 

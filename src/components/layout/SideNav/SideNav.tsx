@@ -4,11 +4,10 @@ import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useId } from "react";
 import { NavIcon } from "@/components/layout/NavIcons";
-import { useVeiculoModais } from "@/components/veiculos/VeiculoModais";
 import { useCurrentUser } from "@/contexts/CurrentUserContext";
 import { getVersionLabel } from "@/lib/version";
 import { agruparItens, isNavAction, isNavItemActive, navItemKey, navItemsPermitidos } from "@/lib/nav";
-import { Aside, Grupos, ItemButton, ItemLink, Lista, Rotulo, TituloGrupo, TituloTexto, Traco, Versao } from "./SideNav.styles";
+import { Aside, Grupos, ItemLink, Lista, Rotulo, TituloGrupo, TituloTexto, Traco, Versao } from "./SideNav.styles";
 
 // Menu lateral das telas grandes: os itens que o perfil pode abrir, em grupos (Financeiro, Configurações e Operação).
 // Recolhido mostra só os ícones, com um traço entre os grupos; ao passar o mouse (ou focar um item pelo teclado) expande
@@ -16,10 +15,10 @@ import { Aside, Grupos, ItemButton, ItemLink, Lista, Rotulo, TituloGrupo, Titulo
 export function SideNav() {
   const pathname = usePathname();
   const { user, isLoading } = useCurrentUser();
-  const { abrirEntrada, abrirSaida } = useVeiculoModais();
   const idBase = useId();
   const versao = getVersionLabel();
-  const grupos = agruparItens(isLoading ? [] : navItemsPermitidos(user?.perfil));
+  // Entrada e Saída são da faixa do portão no cabeçalho (quem acessa o Pátio a vê); o menu lateral só leva às telas.
+  const grupos = agruparItens(isLoading ? [] : navItemsPermitidos(user?.perfil).filter((item) => !isNavAction(item)));
 
   return (
     <Aside aria-label="Menu lateral" aria-busy={isLoading}>
@@ -37,12 +36,7 @@ export function SideNav() {
               <Lista aria-labelledby={grupo.titulo ? tituloId : undefined}>
                 {grupo.itens.map((item) => (
                   <li key={navItemKey(item)}>
-                    {isNavAction(item) ? (
-                      <ItemButton type="button" $active={false} aria-haspopup="dialog" data-tour-id={navItemKey(item)} onClick={item.acao === "entrada" ? abrirEntrada : abrirSaida}>
-                        <NavIcon id={item.icon} width={22} height={22} aria-hidden="true" />
-                        <Rotulo>{item.label}</Rotulo>
-                      </ItemButton>
-                    ) : (
+                    {!isNavAction(item) && (
                       <ItemLink
                         as={NextLink}
                         href={item.href}

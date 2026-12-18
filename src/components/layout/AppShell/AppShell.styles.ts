@@ -19,6 +19,11 @@ export const Layout = styled.div`
     padding-bottom: var(--teclado-altura, 0px);
     padding-left: ${({ theme }) => theme.layout.sideNavWidth};
   }
+
+  /* Telas largas: o menu lateral fica expandido e fixo. */
+  @media (min-width: ${({ theme }) => theme.breakpoints.xl}) {
+    padding-left: ${({ theme }) => theme.layout.sideNavExpandedWidth};
+  }
 `;
 
 export const Main = styled.main`

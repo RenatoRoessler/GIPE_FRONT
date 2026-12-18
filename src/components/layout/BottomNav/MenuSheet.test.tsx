@@ -33,21 +33,22 @@ beforeEach(() => {
 });
 
 describe("MenuSheet: grupos", () => {
-  it("mostra a Visão Geral sem grupo e, depois, Operação, Financeiro e Configurações com os itens que não estão na barra", () => {
+  it("mostra a Visão Geral sem grupo e, depois, Operação, Dinheiro, Clientes e Cadastros com os itens que não estão na barra", () => {
     renderizar(doAdministrador());
 
     const nav = screen.getByRole("navigation", { name: "Outras telas", ...opcoes });
     expect(within(nav).getAllByRole("listitem", opcoes)[0]).toHaveTextContent("Visão Geral");
     expect(nomesDoGrupo("Operação")).toEqual(["Conferência de pátio"]);
-    expect(nomesDoGrupo("Financeiro")).toEqual(["Financeiro", "Faturas", "Notas Fiscais"]);
-    expect(nomesDoGrupo("Configurações")).toEqual(["Minha Empresa", "Configurações", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Mensalistas", "Gestão de Usuários", "Empresas conveniadas"]);
+    expect(nomesDoGrupo("Dinheiro")).toEqual(["Financeiro", "Faturas", "Notas Fiscais"]);
+    expect(nomesDoGrupo("Clientes")).toEqual(["Mensalistas", "Empresas conveniadas"]);
+    expect(nomesDoGrupo("Cadastros")).toEqual(["Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Gestão de Usuários", "Minha Empresa", "Configurações"]);
   });
 
   it("os títulos aparecem na ordem do menu e não são cabeçalhos", () => {
     renderizar(doAdministrador());
 
     const titulos = Array.from(document.querySelectorAll("section > p")).map((titulo) => titulo.textContent);
-    expect(titulos).toEqual(["Operação", "Financeiro", "Configurações"]);
+    expect(titulos).toEqual(["Operação", "Dinheiro", "Clientes", "Cadastros"]);
     expect(screen.queryAllByRole("heading", { level: 3, ...opcoes })).toHaveLength(0);
   });
 
@@ -60,11 +61,11 @@ describe("MenuSheet: grupos", () => {
   });
 
   it("grupo sem nenhum item no painel não aparece", () => {
-    const soConfiguracoes = doAdministrador().filter((item) => item.grupo === "configuracoes");
-    renderizar(soConfiguracoes);
+    const soCadastros = doAdministrador().filter((item) => item.grupo === "cadastros");
+    renderizar(soCadastros);
 
-    expect(screen.getByRole("list", { name: "Configurações", ...opcoes })).toBeInTheDocument();
-    expect(screen.queryByText("Financeiro")).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Cadastros", ...opcoes })).toBeInTheDocument();
+    expect(screen.queryByText("Dinheiro")).not.toBeInTheDocument();
     expect(screen.queryByText("Operação")).not.toBeInTheDocument();
   });
 
@@ -90,7 +91,7 @@ describe("MenuSheet: grupos", () => {
     renderizar(doAdministrador(), "/faturas/12");
     const user = userEvent.setup();
 
-    const faturas = grupo("Financeiro").getByRole("link", { name: /Faturas/, ...opcoes });
+    const faturas = grupo("Dinheiro").getByRole("link", { name: /Faturas/, ...opcoes });
     expect(faturas).toHaveAttribute("aria-current", "page");
     expect(grupo("Operação").queryByRole("link", { current: "page", ...opcoes })).not.toBeInTheDocument();
     await user.click(faturas);
@@ -117,6 +118,6 @@ describe("MenuSheet: cartão do usuário", () => {
   it("não muda a ordem nem os grupos dos itens", () => {
     renderizar(doAdministrador());
     expect(nomesDoGrupo("Operação")).toEqual(["Conferência de pátio"]);
-    expect(nomesDoGrupo("Configurações")).toEqual(["Minha Empresa", "Configurações", "Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Mensalistas", "Gestão de Usuários", "Empresas conveniadas"]);
+    expect(nomesDoGrupo("Cadastros")).toEqual(["Gestão de Preços", "Catálogo de serviços", "Quadros de Chaves", "Gestão de Usuários", "Minha Empresa", "Configurações"]);
   });
 });

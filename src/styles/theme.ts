@@ -45,6 +45,8 @@ const shared = {
     bottomNavReserved: `${BOTTOM_NAV_HEIGHT + BOTTOM_NAV_OVERHANG}px`,
     // Largura máxima do conteúdo da barra inferior e do menu estendido em telas grandes.
     contentMaxWidth: "1120px",
+    // Telas de lista (o Pátio): usam a largura do monitor, em vez do teto de leitura das telas de formulário e painel.
+    listMaxWidth: "1600px",
     // Menu lateral das telas grandes: recolhido (só ícones) e expandido (com os nomes).
     sideNavWidth: "72px",
     sideNavExpandedWidth: "240px",
@@ -74,6 +76,8 @@ const shared = {
     sm: "480px",
     md: "768px",
     lg: "1024px",
+    // Telas largas: o menu lateral fica expandido, com os nomes, em vez de recolhido.
+    xl: "1280px",
   },
 } as const;
 

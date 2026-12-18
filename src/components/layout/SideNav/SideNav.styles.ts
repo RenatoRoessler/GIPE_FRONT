@@ -95,6 +95,25 @@ export const Aside = styled.nav`
       }
     }
   }
+
+  /* Telas largas: o menu fica expandido, sempre com os nomes, e o conteúdo abre espaço para ele (ver AppShell). */
+  @media (min-width: ${({ theme }) => theme.breakpoints.xl}) {
+    width: ${({ theme }) => theme.layout.sideNavExpandedWidth};
+
+    &:hover,
+    &:focus-within {
+      box-shadow: none;
+    }
+
+    ${Rotulo},
+    ${TituloTexto} {
+      opacity: 1;
+    }
+
+    ${Traco} {
+      opacity: 0;
+    }
+  }
 `;
 
 // Grupos de itens: rola por dentro quando a altura da tela não comporta tudo, sem barra de rolagem visível.
