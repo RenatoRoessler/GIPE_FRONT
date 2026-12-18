@@ -33,10 +33,15 @@ const documento = () => screen.getByLabelText(/^(CPF|CNPJ)$/);
 const juridica = () => screen.getByRole("checkbox", { name: /Pessoa jurídica/ });
 const solicitar = () => screen.getByRole("button", { name: /Solicitar nota|Enviando/ });
 
-async function preencher(user: ReturnType<typeof userEvent.setup>, valores: { email?: string; documento?: string } = {}) {
+const nome = () => screen.getByLabelText(/^(Nome|Razão social)$/);
+
+async function preencher(user: ReturnType<typeof userEvent.setup>, valores: { email?: string; documento?: string; nome?: string } = {}) {
   await user.type(email(), valores.email ?? "maria@exemplo.com");
   if (valores.documento) {
     await user.type(documento(), valores.documento);
+  }
+  if (valores.nome) {
+    await user.type(nome(), valores.nome);
   }
 }
 
@@ -157,10 +162,53 @@ describe("NotaFiscalModal", () => {
     await preencher(user);
     await user.click(juridica());
     await user.type(documento(), "11222333000181");
+    await user.type(nome(), "Empresa Exemplo LTDA");
     await user.click(solicitar());
 
     await screen.findByRole("heading", { name: "Nota fiscal solicitada" });
-    expect(solicitarNotaFiscal).toHaveBeenCalledWith({ token: "ABCD1234EF", valor: 15100, email: "maria@exemplo.com", documento: "11.222.333/0001-81" });
+    expect(solicitarNotaFiscal).toHaveBeenCalledWith({
+      token: "ABCD1234EF",
+      valor: 15100,
+      email: "maria@exemplo.com",
+      documento: "11.222.333/0001-81",
+      nome: "Empresa Exemplo LTDA",
+    });
+  });
+
+  it("pessoa jurídica sem razão social mostra o erro e não envia", async () => {
+    const user = userEvent.setup();
+    abrir();
+
+    await preencher(user);
+    await user.click(juridica());
+    await user.type(documento(), "11222333000181");
+    await user.click(solicitar());
+
+    expect(await screen.findByText("Informe a razão social")).toBeInTheDocument();
+    expect(nome()).toHaveAttribute("aria-invalid", "true");
+    expect(solicitarNotaFiscal).not.toHaveBeenCalled();
+  });
+
+  it("pessoa física com CPF sem nome mostra o erro e não envia", async () => {
+    const user = userEvent.setup();
+    abrir();
+
+    await preencher(user, { documento: "52998224725" });
+    await user.click(solicitar());
+
+    expect(await screen.findByText("Informe o nome")).toBeInTheDocument();
+    expect(solicitarNotaFiscal).not.toHaveBeenCalled();
+  });
+
+  it("pessoa física sem CPF não exige o nome", async () => {
+    vi.mocked(solicitarNotaFiscal).mockResolvedValue(nota);
+    const user = userEvent.setup();
+    abrir();
+
+    await preencher(user);
+    await user.click(solicitar());
+
+    await screen.findByRole("heading", { name: "Nota fiscal solicitada" });
   });
 
   it("trocar o tipo de pessoa limpa o documento e o erro que ele tinha", async () => {
@@ -208,7 +256,7 @@ describe("NotaFiscalModal", () => {
     await user.click(solicitar());
 
     expect(await screen.findByRole("heading", { name: "Nota fiscal solicitada" })).toBeInTheDocument();
-    expect(solicitarNotaFiscal).toHaveBeenCalledWith({ token: "ABCD1234EF", valor: 15100, email: "maria@exemplo.com", documento: "" });
+    expect(solicitarNotaFiscal).toHaveBeenCalledWith({ token: "ABCD1234EF", valor: 15100, email: "maria@exemplo.com", documento: "", nome: "" });
     expect(handlers.onSolicitada).toHaveBeenCalledWith(nota);
     expect(screen.getByText("A empresa vai lançar a nota com os dados informados.")).toBeInTheDocument();
     expect(screen.getByText(/R\$\s15\.100,00/)).toBeInTheDocument();
@@ -220,7 +268,7 @@ describe("NotaFiscalModal", () => {
     const user = userEvent.setup();
     abrir();
 
-    await preencher(user, { documento: "52998224725" });
+    await preencher(user, { documento: "52998224725", nome: "Maria Souza" });
     await user.click(solicitar());
 
     const titulo = await screen.findByRole("heading", { name: "Nota fiscal solicitada" });
@@ -262,7 +310,7 @@ describe("NotaFiscalModal", () => {
     const user = userEvent.setup();
     abrir();
 
-    await preencher(user, { documento: "52998224725" });
+    await preencher(user, { documento: "52998224725", nome: "Maria Souza" });
     await user.click(solicitar());
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Muitas tentativas. Aguarde um minuto e tente de novo.");

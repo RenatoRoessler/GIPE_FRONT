@@ -4,6 +4,7 @@ import { isValidCnpjAlfanumerico } from "@/lib/documento";
 import { isValidEmail } from "@/lib/email";
 
 export const NOTA_EMAIL_MAX = 150;
+export const NOTA_NOME_MAX = 150;
 
 // O valor não faz parte do formulário: vem do recibo e o back exige que seja igual a ele.
 export const solicitarNotaSchema = z
@@ -17,9 +18,16 @@ export const solicitarNotaSchema = z
     // Desmarcado é pessoa física; marcado, pessoa jurídica.
     pessoaJuridica: z.boolean(),
     documento: z.string().trim(),
+    // Nome da pessoa (CPF) ou razão social (CNPJ): obrigatório sempre que houver documento.
+    nome: z.string().trim().max(NOTA_NOME_MAX, `Use no máximo ${NOTA_NOME_MAX} caracteres`),
   })
   .superRefine((values, ctx) => {
-    const { documento, pessoaJuridica } = values;
+    const { documento, pessoaJuridica, nome } = values;
+    if (pessoaJuridica || documento !== "") {
+      if (nome === "") {
+        ctx.addIssue({ code: "custom", path: ["nome"], message: pessoaJuridica ? "Informe a razão social" : "Informe o nome" });
+      }
+    }
     if (pessoaJuridica) {
       // Empresa: o CNPJ é obrigatório e precisa ser válido.
       if (documento === "") {

@@ -16,7 +16,7 @@ import { formatCPF } from "@/lib/cpf";
 import { formatCnpjAlfanumerico } from "@/lib/documento";
 import { formatBRL } from "@/lib/money";
 import { formatPlacaExibicao } from "@/lib/placa";
-import { NOTA_EMAIL_MAX, solicitarNotaSchema, type SolicitarNotaValues } from "@/lib/schemas/notaFiscal";
+import { NOTA_EMAIL_MAX, NOTA_NOME_MAX, solicitarNotaSchema, type SolicitarNotaValues } from "@/lib/schemas/notaFiscal";
 import type { NotaSolicitada } from "@/types/notaFiscal";
 import { Confirmacao, Form, ValorNota } from "./NotaFiscalModal.styles";
 
@@ -31,7 +31,7 @@ export interface NotaFiscalModalProps {
   onSolicitada: (nota: NotaSolicitada) => void;
 }
 
-const EMPTY_VALUES: SolicitarNotaValues = { email: "", pessoaJuridica: false, documento: "" };
+const EMPTY_VALUES: SolicitarNotaValues = { email: "", pessoaJuridica: false, documento: "", nome: "" };
 const CONTADOR_A_PARTIR_DE = 120;
 
 // [A CONFIRMAR] O back responde 400 para "já existe nota deste recibo"; sem código estruturado, a detecção é pela
@@ -58,7 +58,7 @@ export function NotaFiscalModal({ token, valor, placa, onClose, onSolicitada }: 
   const [confirmingClose, setConfirmingClose] = useState(false);
 
   const mutation = useMutation({
-    mutationFn: (values: SolicitarNotaValues) => solicitarNotaFiscal({ token, valor, email: values.email, documento: values.documento }),
+    mutationFn: (values: SolicitarNotaValues) => solicitarNotaFiscal({ token, valor, email: values.email, documento: values.documento, nome: values.nome }),
     onSuccess: (nota) => {
       setSolicitada(nota);
       onSolicitada(nota);
@@ -79,7 +79,8 @@ export function NotaFiscalModal({ token, valor, placa, onClose, onSolicitada }: 
   const emailLength = useStore(form.store, (state) => state.values.email.length);
   const emailPreenchido = useStore(form.store, (state) => state.values.email.trim() !== "");
   const pessoaJuridica = useStore(form.store, (state) => state.values.pessoaJuridica);
-  const hasChanges = useStore(form.store, ({ values }) => values.email !== "" || values.documento !== "" || values.pessoaJuridica);
+  const hasChanges = useStore(form.store, ({ values }) => values.email !== "" || values.documento !== "" || values.nome !== "" || values.pessoaJuridica);
+  const temDocumento = useStore(form.store, (state) => state.values.documento.trim() !== "");
 
   const isSending = mutation.isPending;
   const jaSolicitada = mutation.isError && isJaSolicitada(mutation.error);
@@ -191,6 +192,7 @@ export function NotaFiscalModal({ token, valor, placa, onClose, onSolicitada }: 
                     field.handleChange(checked);
                     // O documento digitado era do outro tipo de pessoa: recomeça vazio, sem erro antigo.
                     form.resetField("documento");
+                    form.resetField("nome");
                   }}
                 />
               )}
@@ -203,6 +205,17 @@ export function NotaFiscalModal({ token, valor, placa, onClose, onSolicitada }: 
                   inputMode={pessoaJuridica ? "text" : "numeric"}
                   format={pessoaJuridica ? formatCnpjAlfanumerico : formatCPF}
                   hint={pessoaJuridica ? "Obrigatório para pessoa jurídica." : "Opcional. Informe para constar na nota."}
+                  disabled={isSending || jaSolicitada}
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="nome">
+              {(field) => (
+                <field.TextField
+                  label={pessoaJuridica ? "Razão social" : "Nome"}
+                  autoComplete="off"
+                  maxLength={NOTA_NOME_MAX}
+                  hint={pessoaJuridica || temDocumento ? "Obrigatório para constar na nota." : "Informe junto com o CPF."}
                   disabled={isSending || jaSolicitada}
                 />
               )}

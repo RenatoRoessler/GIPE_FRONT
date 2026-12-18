@@ -18,6 +18,8 @@ export type SolicitarNotaPayload = {
   token: string;
   // CPF ou CNPJ, só com os caracteres do documento; ausente quando o cliente não informa.
   documento?: string;
+  // [A CONFIRMAR com o back] Nome (CPF) ou razão social (CNPJ); vai sempre que houver documento.
+  nome?: string;
   email: string;
   // Igual ao valor do recibo, até 2 casas.
   valor: number;

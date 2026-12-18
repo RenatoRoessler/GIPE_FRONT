@@ -96,6 +96,15 @@ describe("toSolicitarPayload", () => {
     });
   });
 
+  it("o nome (ou razão social) vai junto com o documento", () => {
+    const payload = toSolicitarPayload({ token: "T", documento: "529.982.247-25", nome: "  Maria Souza ", email: "a@b.co", valor: 10 });
+    expect(payload.nome).toBe("Maria Souza");
+  });
+
+  it("sem documento, o nome não vai no corpo", () => {
+    expect(toSolicitarPayload({ token: "T", documento: "", nome: "Maria", email: "a@b.co", valor: 10 })).not.toHaveProperty("nome");
+  });
+
   it("sem documento, o campo nem vai no corpo", () => {
     const payload = toSolicitarPayload({ token: "ABCD1234EF", documento: "", email: "maria@exemplo.com", valor: 10 });
     expect(payload).not.toHaveProperty("documento");

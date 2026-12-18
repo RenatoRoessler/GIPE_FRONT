@@ -48,19 +48,23 @@ export async function listNotasLancadas(periodo: PeriodoNotas): Promise<NotaFisc
   return paraLista(data).map(fromNotaResponse);
 }
 
+type SolicitarNotaInput = { token: string; documento: string; nome?: string; email: string; valor: number };
+
 // Corpo do POST: o documento só vai quando informado e só com os seus caracteres, sem máscara.
-export function toSolicitarPayload(input: { token: string; documento: string; email: string; valor: number }): SolicitarNotaPayload {
+export function toSolicitarPayload(input: SolicitarNotaInput): SolicitarNotaPayload {
   const documento = normalizeDocumento(input.documento);
+  const nome = input.nome?.trim() ?? "";
   return {
     token: input.token,
     ...(documento !== "" && { documento }),
+    ...(documento !== "" && nome !== "" && { nome }),
     email: input.email.trim(),
     valor: Math.round(input.valor * 100) / 100,
   };
 }
 
 // Público (sem login): o cliente pede a nota de uma saída paga; a solicitação fica pendente de lançamento na empresa.
-export async function solicitarNotaFiscal(input: { token: string; documento: string; email: string; valor: number }): Promise<NotaSolicitada> {
+export async function solicitarNotaFiscal(input: SolicitarNotaInput): Promise<NotaSolicitada> {
   const { data } = await api.post<NotaSolicitada>("/nota-fiscal/cliente/solicitar", toSolicitarPayload(input));
   return data;
 }
