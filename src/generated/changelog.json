@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.569",
+      "type": "feat",
+      "scope": "notas",
+      "title": "exige nome ou razão social ao informar CPF ou CNPJ na nota fiscal",
+      "description": "Ao pedir a nota fiscal, quem informa o CPF agora também precisa informar o nome, e quem marca pessoa jurídica precisa informar a razão social junto com o CNPJ. Sem CPF, o pedido continua podendo ser feito só com o e-mail.\n\nO nome segue no pedido da nota sempre que houver documento.",
+      "date": "2026-12-18T18:39:26-03:00"
+    },
+    {
       "version": "1.0.567",
       "type": "fix",
       "scope": "patio",
