@@ -13,10 +13,15 @@ describe("telaInicial", () => {
     expect(telaInicial(Administrador, false)).toBe("/patio");
   });
 
-  it("Gerente, Caixa e Manobrista abrem o Pátio em qualquer largura, porque não veem a Visão Geral", () => {
-    for (const perfil of [Gerente, Caixa, Manobrista]) {
-      expect(telaInicial(perfil, true)).toBe("/patio");
-      expect(telaInicial(perfil, false)).toBe("/patio");
+  it("o Gerente abre o Pátio em qualquer largura, porque não vê a Visão Geral", () => {
+    expect(telaInicial(Gerente, true)).toBe("/patio");
+    expect(telaInicial(Gerente, false)).toBe("/patio");
+  });
+
+  it("Caixa e Manobrista, que operam o portão, abrem o Balcão em qualquer largura", () => {
+    for (const perfil of [Caixa, Manobrista]) {
+      expect(telaInicial(perfil, true)).toBe("/balcao");
+      expect(telaInicial(perfil, false)).toBe("/balcao");
     }
   });
 
