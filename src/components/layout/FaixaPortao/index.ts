@@ -1,0 +1,1 @@
+export { FaixaPortao } from "./FaixaPortao";

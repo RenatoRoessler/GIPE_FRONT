@@ -34,3 +34,12 @@ export function MoonIcon(props: IconProps) {
     </IconBase>
   );
 }
+
+export function BuscaIcon(props: IconProps) {
+  return (
+    <IconBase aria-hidden="true" {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M20 20l-4.2-4.2" />
+    </IconBase>
+  );
+}

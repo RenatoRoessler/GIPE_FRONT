@@ -1,13 +1,17 @@
 "use client";
 
 import { useRef } from "react";
+import { FaixaPortao } from "@/components/layout/FaixaPortao";
 import { InstallPwaButton } from "@/components/layout/InstallPwaButton";
 import { Logo, type LogoHandle } from "@/components/ui/Logo";
 import { Text } from "@/components/ui/Text";
 import { useCurrentUser } from "@/contexts/CurrentUserContext";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { AREA, podeAcessar } from "@/lib/permissoes";
 import { useThemeMode } from "@/contexts/ThemeModeContext";
+import { useTheme } from "styled-components";
 import { UserMenu } from "@/components/layout/UserMenu";
-import { MoonIcon, SunIcon } from "./ThemeIcons";
+import { BuscaIcon, MoonIcon, SunIcon } from "./ThemeIcons";
 import {
   Bar,
   BrandLink,
@@ -17,10 +21,19 @@ import {
   Welcome,
 } from "./Header.styles";
 
-export function Header() {
+export interface HeaderProps {
+  // Abre a paleta de comandos (Ctrl+K). Sem ela, o botão de busca não aparece.
+  onAbrirBusca?: () => void;
+}
+
+export function Header({ onAbrirBusca }: HeaderProps = {}) {
   const { user, isLoading } = useCurrentUser();
   const { mode, toggleThemeMode } = useThemeMode();
   const logoRef = useRef<LogoHandle>(null);
+  const theme = useTheme();
+  // A faixa do portão só existe nas telas grandes (onde há o menu lateral) e para quem acessa o Pátio.
+  const telaGrande = useMediaQuery(`(min-width: ${theme.breakpoints.lg})`);
+  const comFaixa = telaGrande && podeAcessar(user?.perfil, AREA.Patio);
 
   return (
     <Bar>
@@ -39,8 +52,9 @@ export function Header() {
       >
         <Logo ref={logoRef} animated pararAoInteragir={false} align="start" size={28} />
       </BrandLink>
+      {comFaixa && <FaixaPortao />}
       <EndGroup>
-        <Welcome>
+        <Welcome $oculto={comFaixa}>
           {isLoading ? (
             <Skeleton />
           ) : (
@@ -50,6 +64,11 @@ export function Header() {
           )}
         </Welcome>
         <InstallPwaButton variant="icon" />
+        {onAbrirBusca && (
+          <ThemeToggleButton type="button" onClick={onAbrirBusca} aria-label="Buscar ou ir para (Ctrl+K)" title="Buscar ou ir para (Ctrl+K)">
+            <BuscaIcon />
+          </ThemeToggleButton>
+        )}
         <ThemeToggleButton
           type="button"
           onClick={toggleThemeMode}

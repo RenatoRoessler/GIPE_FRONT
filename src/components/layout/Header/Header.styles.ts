@@ -31,7 +31,8 @@ export const BrandLink = styled(NextLink)`
   }
 `;
 
-export const Welcome = styled.div`
+// Com a faixa do portão no cabeçalho o "Olá" sai: o espaço é do estado do dia.
+export const Welcome = styled.div<{ $oculto?: boolean }>`
   display: none;
   min-width: 0;
   white-space: nowrap;
@@ -39,7 +40,7 @@ export const Welcome = styled.div`
   text-overflow: ellipsis;
 
   @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
-    display: block;
+    display: ${({ $oculto }) => ($oculto ? "none" : "block")};
   }
 `;
 
