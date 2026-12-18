@@ -6,7 +6,7 @@ export const Layout = styled.div`
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: ${({ theme }) => theme.colors.surface};
 
   /* No celular a barra de navegação inferior é fixa: o fim da página ganha a folga dela (e a do teclado de toque, quando aberto). */

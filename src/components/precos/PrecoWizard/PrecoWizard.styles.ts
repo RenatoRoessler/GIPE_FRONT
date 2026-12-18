@@ -55,7 +55,7 @@ export const Lateral = styled.div`
     gap: ${({ theme }) => theme.space[3]}px;
     position: sticky;
     top: ${({ theme }) => theme.layout.stickyTop};
-    max-height: calc(100vh - ${({ theme }) => theme.layout.stickyTop} - ${({ theme }) => theme.space[3]}px);
+    max-height: calc(100dvh - ${({ theme }) => theme.layout.stickyTop} - ${({ theme }) => theme.space[3]}px);
     overflow-y: auto;
 
     /* O sticky do painel passa a ser o do wrapper. */

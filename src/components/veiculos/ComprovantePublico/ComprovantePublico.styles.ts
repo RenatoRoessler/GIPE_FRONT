@@ -11,7 +11,7 @@ export const Screen = styled.div<{ $giz?: boolean }>`
   flex: 1;
   display: flex;
   justify-content: center;
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: ${({ theme, $giz }) => ($giz ? theme.colors.background : theme.colors.surface)};
   color: ${({ theme }) => theme.colors.text};
 

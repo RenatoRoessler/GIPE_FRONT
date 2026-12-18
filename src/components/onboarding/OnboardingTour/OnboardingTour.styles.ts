@@ -55,7 +55,7 @@ export const Balao = styled.div<{ $centrado: boolean }>`
   flex-direction: column;
   gap: ${({ theme }) => theme.space[3]}px;
   width: min(380px, calc(100vw - ${({ theme }) => theme.space[4] * 2}px));
-  max-height: calc(100vh - ${({ theme }) => theme.space[4] * 2}px);
+  max-height: calc(100dvh - ${({ theme }) => theme.space[4] * 2}px);
   padding: ${({ theme }) => theme.space[4]}px;
   overflow-y: auto;
   border: 1px solid ${({ theme }) => theme.colors.border};
