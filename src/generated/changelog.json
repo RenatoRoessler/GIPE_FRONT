@@ -2,6 +2,62 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.577",
+      "type": "feat",
+      "scope": "patio",
+      "title": "aproveita telas largas com três cartões por linha",
+      "description": "A lista do Pátio passa a usar até 1600px de largura e mostra três cartões por linha a partir de 1280px.",
+      "date": "2026-12-18T19:38:58-03:00"
+    },
+    {
+      "version": "1.0.576",
+      "type": "feat",
+      "scope": "layout",
+      "title": "adiciona a busca rápida com Ctrl+K",
+      "description": "Em qualquer tela, Ctrl+K (ou o botão de busca) abre uma paleta para ir a uma tela, abrir Entrada ou Saída e achar um veículo do pátio pela placa. Só oferece o que o perfil pode abrir.",
+      "date": "2026-12-18T19:38:58-03:00"
+    },
+    {
+      "version": "1.0.575",
+      "type": "feat",
+      "scope": "listas",
+      "title": "abre o detalhe ao lado da lista em Faturas e Mensalistas",
+      "description": "Em telas largas, clicar numa fatura ou numa ficha de mensalista abre o detalhe num painel ao lado, sem sair da lista nem bloquear a tela. A fatura aberta fica no endereço da página. Em telas menores continua abrindo a página ou o modal de sempre.",
+      "date": "2026-12-18T19:38:58-03:00"
+    },
+    {
+      "version": "1.0.574",
+      "type": "feat",
+      "scope": "balcao",
+      "title": "cria o Balcão, a tela inicial de caixa e manobrista",
+      "description": "Mostra a placa e os botões de Entrada e Saída em tamanho grande, as vagas livres, o estado do caixa e o pátio ao vivo, com quem está há mais tempo primeiro. Caixa e manobrista passam a abrir o sistema nela.",
+      "date": "2026-12-18T19:38:58-03:00"
+    },
+    {
+      "version": "1.0.573",
+      "type": "feat",
+      "scope": "menu",
+      "title": "reorganiza o menu em Operação, Dinheiro, Clientes e Cadastros",
+      "description": "Os itens passam a ser agrupados pelo que a pessoa está fazendo, em vez de oito itens misturados em Configurações. O menu lateral fica expandido, com os nomes, em telas largas, e deixa de ter Entrada e Saída, que agora ficam na faixa do portão. As permissões continuam as mesmas.",
+      "date": "2026-12-18T19:38:57-03:00"
+    },
+    {
+      "version": "1.0.572",
+      "type": "feat",
+      "scope": "layout",
+      "title": "adiciona a faixa do portão no cabeçalho",
+      "description": "Nas telas grandes, o cabeçalho passa a ter o campo de placa, o botão Entrada, o botão Saída e o estado do dia (vagas livres e caixa), no lugar do \"Olá\". Com a placa de um veículo que está no pátio, o Enter leva direto à saída; com outra placa, à entrada já preenchida. Inclui o botão de busca do cabeçalho.",
+      "date": "2026-12-18T19:38:57-03:00"
+    },
+    {
+      "version": "1.0.571",
+      "type": "feat",
+      "scope": "veiculos",
+      "title": "abre a entrada já com a placa digitada e a saída direta",
+      "description": "A entrada pode ser aberta com uma placa preenchida e consultada no cadastro, e a saída pode ser aberta direto para um veículo que está no pátio. É a base da faixa do portão, que deixa o operador digitar a placa uma vez só.",
+      "date": "2026-12-18T19:38:57-03:00"
+    },
+    {
       "version": "1.0.569",
       "type": "feat",
       "scope": "notas",
