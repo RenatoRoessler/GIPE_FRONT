@@ -13,7 +13,7 @@ export const Dia = styled.span<{ $ativo: boolean; $conflito: boolean }>`
   width: 22px;
   height: 22px;
   border-radius: ${({ theme }) => theme.radii.sm};
-  font-size: 11px;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   font-weight: ${({ theme }) => theme.fontWeights.bold};
   background-color: ${({ theme, $ativo, $conflito }) => ($conflito ? theme.colors.cautionSoft : $ativo ? theme.colors.primarySofter : theme.colors.surfaceMuted)};
   color: ${({ theme, $ativo, $conflito }) => ($conflito ? theme.colors.caution : $ativo ? theme.colors.accent : theme.colors.textMuted)};

@@ -41,10 +41,8 @@ export const viewport: Viewport = {
   ],
   // Necessário para env(safe-area-inset-*) valer no iOS: a barra inferior usa o recuo da barra de gestos.
   viewportFit: "cover",
-  // Desativa o zoom por pinça e por toque duplo.
+  // O zoom por pinça fica liberado (quem tem baixa visão precisa ampliar); o toque duplo não dá zoom (ver `touch-action` no tema).
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

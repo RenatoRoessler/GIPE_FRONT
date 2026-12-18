@@ -59,7 +59,7 @@ export const Pilula = styled.li<{ $fora: boolean }>`
   border-radius: 6px;
   background-color: ${({ theme, $fora }) => ($fora ? theme.colors.dangerSoft : theme.colors.surfaceMuted)};
   color: ${({ theme, $fora }) => ($fora ? theme.colors.danger : fg2)};
-  font-size: 11px;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   font-weight: 700;
   text-decoration: ${({ $fora }) => ($fora ? "line-through" : "none")};
 `;
@@ -75,7 +75,7 @@ export const PrecoCelular = styled.div`
   small {
     display: block;
     color: ${({ theme }) => theme.colors.textMuted};
-    font-size: 11px;
+    font-size: ${({ theme }) => theme.fontSizes.xs};
     font-weight: 600;
   }
 `;

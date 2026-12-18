@@ -49,7 +49,7 @@ export const Tipo = styled.span<{ $tipo: FiltroTipo }>`
   padding: 2px ${({ theme }) => theme.space[2]}px;
   border-radius: ${({ theme }) => theme.radii.sm};
   box-shadow: inset 0 0 0 1px ${({ theme, $tipo }) => corDoTipo(theme, $tipo)};
-  font-size: 11px;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   font-weight: ${({ theme }) => theme.fontWeights.extrabold};
   letter-spacing: 0.04em;
   text-transform: uppercase;

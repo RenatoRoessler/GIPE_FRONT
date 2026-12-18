@@ -18,7 +18,7 @@ export const amarelo = css`${({ theme }) => theme.colors.primary}`;
 export const Eyebrow = styled.span`
   color: ${({ theme }) => theme.colors.textMuted};
   font-family: ${({ theme }) => theme.fontFamilies.mono};
-  font-size: 11px;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   font-weight: 500;
   letter-spacing: 1.5px;
   text-transform: uppercase;
