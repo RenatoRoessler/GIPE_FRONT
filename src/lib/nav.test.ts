@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lightTheme, darkTheme } from "@/styles/theme";
-import { agruparItens, BARRA_FIXA, dividirItensDaBarra, GRUPOS_NAV, isMaisAtivo, isNavAction, isNavActive, isNavItemActive, montarBarraFixa, NAV_ITEMS, navItemKey, navItemsPermitidos, navItemsPorPrioridade, ordenarPeloMenu } from "./nav";
+import { agruparItens, BARRA_FIXA, dividirItensDaBarra, GRUPOS_NAV, isMaisAtivo, isNavAction, isNavActive, isNavItemActive, montarBarraFixa, NAV_ITEMS, navItemKey, navItemsPermitidos, navItemsPorPrioridade, ordenarPeloMenu, tituloDaTela } from "./nav";
 
 describe("NAV_ITEMS", () => {
   it("o Pátio é um link do grupo Operação, o primeiro do grupo, seguido da Entrada e da Saída", () => {
@@ -8,7 +8,9 @@ describe("NAV_ITEMS", () => {
 
     expect(NAV_ITEMS.find((item) => item.label === "Pátio")).toEqual({ label: "Pátio", shortLabel: "Pátio", href: "/patio", icon: "yard", area: "patio", grupo: "operacao" });
     expect(rotulos.slice(rotulos.indexOf("Pátio"), rotulos.indexOf("Pátio") + 3)).toEqual(["Pátio", "Entrada de Veículos", "Saída de Veículos"]);
-    expect(NAV_ITEMS.filter((item) => item.grupo === "operacao")[0].label).toBe("Pátio");
+    // O Balcão, só de Caixa e Manobrista, abre o grupo; para os demais perfis o Pátio é o primeiro.
+    expect(NAV_ITEMS.filter((item) => item.grupo === "operacao")[0].label).toBe("Balcão");
+    expect(navItemsPermitidos(1).filter((item) => item.grupo === "operacao")[0].label).toBe("Pátio");
   });
 
   it("a Visão Geral abre o menu, fora de qualquer grupo, e leva ao /dashboard", () => {
@@ -59,9 +61,10 @@ describe("NAV_ITEMS", () => {
     expect(NAV_ITEMS.find((item) => item.label === "Serviços")).toBeUndefined();
   });
 
-  it("mantém os vinte itens (um por tela), na ordem do menu", () => {
+  it("mantém os vinte e um itens (um por tela), na ordem do menu", () => {
     expect(NAV_ITEMS.map((item) => item.label)).toEqual([
       "Visão Geral",
+      "Balcão",
       "Pátio",
       "Entrada de Veículos",
       "Saída de Veículos",
@@ -102,13 +105,13 @@ describe("NAV_ITEMS", () => {
     expect(semRepeticao).toEqual(["operacao", "dinheiro", "clientes", "cadastros"]);
   });
 
-  it("Entrada e Saída são ações (abrem modal); os outros dezoito são links", () => {
+  it("Entrada e Saída são ações (abrem modal); os outros dezenove são links", () => {
     const acoes = NAV_ITEMS.filter(isNavAction);
     expect(acoes.map((item) => [item.label, item.acao, item.icon])).toEqual([
       ["Entrada de Veículos", "entrada", "vehicleIn"],
       ["Saída de Veículos", "saida", "vehicleOut"],
     ]);
-    expect(NAV_ITEMS.filter((item) => !isNavAction(item))).toHaveLength(18);
+    expect(NAV_ITEMS.filter((item) => !isNavAction(item))).toHaveLength(19);
   });
 
   it("não repete chave nem ícone", () => {
@@ -196,7 +199,7 @@ describe("navItemsPermitidos", () => {
   const rotulos = (perfil: Parameters<typeof navItemsPermitidos>[0]) => navItemsPermitidos(perfil).map((item) => item.label);
 
   it("o Administrador vê tudo, menos a fila de serviços e o Carimbo e o pátio da conveniada", () => {
-    expect(navItemsPermitidos(1)).toEqual(NAV_ITEMS.filter((item) => !["Fila de serviços", "Carimbar ticket", "Pátio da conveniada"].includes(item.label)));
+    expect(navItemsPermitidos(1)).toEqual(NAV_ITEMS.filter((item) => !["Balcão", "Fila de serviços", "Carimbar ticket", "Pátio da conveniada"].includes(item.label)));
     expect(rotulos(1)).toContain("Catálogo de serviços");
     expect(rotulos(1)).not.toContain("Fila de serviços");
     expect(rotulos(1)).not.toContain("Carimbar ticket");
@@ -222,7 +225,7 @@ describe("navItemsPermitidos", () => {
   });
 
   it("o Caixa e o Manobrista só veem o dia a dia do pátio e do caixa, com a fila de serviços", () => {
-    const esperado = ["Pátio", "Entrada de Veículos", "Saída de Veículos", "Conferência de pátio", "Fila de serviços", "Caixa"];
+    const esperado = ["Balcão", "Pátio", "Entrada de Veículos", "Saída de Veículos", "Conferência de pátio", "Fila de serviços", "Caixa"];
     expect(rotulos(4)).toEqual(esperado);
     expect(rotulos(3)).toEqual(esperado);
   });
@@ -278,13 +281,13 @@ describe("navItemsPorPrioridade", () => {
   });
 
   it("só traz o que o perfil pode abrir", () => {
-    expect(rotulos(4)).toEqual(["Pátio", "Entrada", "Saída", "Caixa", "Conferência", "Fila"]);
+    expect(rotulos(4)).toEqual(["Pátio", "Entrada", "Saída", "Caixa", "Balcão", "Conferência", "Fila"]);
     expect(rotulos(8)).toEqual(["Financeiro", "Faturas", "Notas"]);
     expect(rotulos(null)).toEqual([]);
   });
 
   it("tem os mesmos itens do menu, só em outra ordem", () => {
-    const doMenu = NAV_ITEMS.filter((item) => !["Fila de serviços", "Carimbar ticket", "Pátio da conveniada"].includes(item.label));
+    const doMenu = NAV_ITEMS.filter((item) => !["Balcão", "Fila de serviços", "Carimbar ticket", "Pátio da conveniada"].includes(item.label));
     expect(navItemsPorPrioridade(1)).toHaveLength(doMenu.length);
     expect(new Set(navItemsPorPrioridade(1).map(navItemKey))).toEqual(new Set(doMenu.map(navItemKey)));
   });
@@ -336,7 +339,7 @@ describe("dividirItensDaBarra", () => {
 
   it("perfil com poucos itens: em tela estreita o que sobra vai para o Mais, em tela larga cabe tudo", () => {
     const operador = navItemsPorPrioridade(4);
-    expect(dividirItensDaBarra(operador, 5).excedentes.map((item) => item.shortLabel)).toEqual(["Conferência", "Fila"]);
+    expect(dividirItensDaBarra(operador, 5).excedentes.map((item) => item.shortLabel)).toEqual(["Balcão", "Conferência", "Fila"]);
     expect(dividirItensDaBarra(operador, 8).excedentes).toEqual([]);
     // O Financeiro tem quatro itens: cabem nos espaços mínimos, sem Mais, em qualquer largura.
     const financeiro = navItemsPorPrioridade(8);
@@ -406,6 +409,22 @@ describe("montarBarraFixa", () => {
     expect(barra?.excedentes.map((item) => item.shortLabel)).not.toContain("Entrada");
   });
 
+  it("Caixa e Manobrista têm o Balcão na primeira posição, no lugar do Pátio, que vai para o Mais", () => {
+    for (const perfil of [3, 4] as const) {
+      const barra = montarBarraFixa(perfil);
+
+      expect(barra?.itens.map((item) => item.shortLabel)).toEqual(["Balcão", "Caixa", "Entrada", "Saída"]);
+      expect(barra?.excedentes.map((item) => item.shortLabel)).toContain("Pátio");
+      expect(barra?.excedentes.map((item) => item.shortLabel)).not.toContain("Balcão");
+    }
+  });
+
+  it("os demais perfis operacionais seguem com o Pátio na primeira posição", () => {
+    for (const perfil of [1, 2] as const) {
+      expect(montarBarraFixa(perfil)?.itens.map((item) => item.shortLabel)).toEqual(["Pátio", "Caixa", "Entrada", "Saída"]);
+    }
+  });
+
   it("perfil da conveniada, que não tem o pátio, e perfil desconhecido usam a barra adaptativa", () => {
     expect(montarBarraFixa(5)).toBeNull();
     expect(montarBarraFixa(7)).toBeNull();
@@ -436,7 +455,7 @@ describe("agruparItens", () => {
 
   it("grupo sem item permitido não aparece", () => {
     expect(rotulos(4)).toEqual([
-      ["Operação", ["Pátio", "Entrada de Veículos", "Saída de Veículos", "Conferência de pátio", "Fila de serviços"]],
+      ["Operação", ["Balcão", "Pátio", "Entrada de Veículos", "Saída de Veículos", "Conferência de pátio", "Fila de serviços"]],
       ["Dinheiro", ["Caixa"]],
     ]);
     expect(rotulos(8)).toEqual([["Dinheiro", ["Financeiro", "Faturas", "Notas Fiscais"]]]);
@@ -484,5 +503,21 @@ describe("dividirItensDaBarra: o que cabe nos espaços não ganha Mais", () => {
   it("em tela larga, itens a mais que os espaços deixam um espaço para o Mais", () => {
     expect(dividirItensDaBarra(itensDe(10), 9)).toEqual({ visiveis: itensDe(8), excedentes: [8, 9] });
     expect(dividirItensDaBarra(itensDe(9), 9)).toEqual({ visiveis: itensDe(9), excedentes: [] });
+  });
+});
+
+describe("tituloDaTela", () => {
+  it("devolve o nome do item do menu da tela atual, também nas rotas filhas", () => {
+    expect(tituloDaTela("/balcao")).toBe("Balcão");
+    expect(tituloDaTela("/faturas")).toBe("Faturas");
+    expect(tituloDaTela("/faturas/12")).toBe("Faturas");
+    expect(tituloDaTela("/dashboard")).toBe("Visão Geral");
+  });
+
+  it("sem item para a rota (conta, acesso negado) ou sem rota, não há título", () => {
+    expect(tituloDaTela("/usuario/editar")).toBeNull();
+    expect(tituloDaTela("/rota-que-nao-existe")).toBeNull();
+    expect(tituloDaTela(null)).toBeNull();
+    expect(tituloDaTela(undefined)).toBeNull();
   });
 });

@@ -17,7 +17,7 @@ describe("montarItens", () => {
   it("sem busca traz as ações e as telas do perfil, nessa ordem", () => {
     const itens = montarItens(4, "");
 
-    expect(itens.map((item) => item.grupo)).toEqual(["Ações", "Ações", "Telas", "Telas", "Telas", "Telas"]);
+    expect(itens.map((item) => item.grupo)).toEqual(["Ações", "Ações", "Telas", "Telas", "Telas", "Telas", "Telas"]);
     expect(rotulos(itens).slice(0, 2)).toEqual(["Entrada de veículo", "Saída de veículo"]);
     expect(rotulos(itens)).toContain("Caixa");
   });

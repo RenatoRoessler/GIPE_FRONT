@@ -110,7 +110,7 @@ describe("SideNav: grupos", () => {
     sessao.atual = { user: { name: "Beto", perfil: 4 }, isLoading: false };
     renderWithTheme(<SideNav />);
 
-    expect(nomesDoGrupo("Operação")).toEqual(["Pátio", "Conferência de pátio", "Fila de serviços"]);
+    expect(nomesDoGrupo("Operação")).toEqual(["Balcão", "Pátio", "Conferência de pátio", "Fila de serviços"]);
     expect(nomesDoGrupo("Dinheiro")).toEqual(["Caixa"]);
     expect(screen.queryByText("Cadastros")).not.toBeInTheDocument();
   });

@@ -9,6 +9,10 @@ export const CONTEUDO_MODULOS: Record<string, ConteudoModulo> = {
     texto:
       "Mostra como está o negócio: o faturamento do dia, da semana ou do mês comparado ao período anterior, de onde vem o dinheiro e como foi recebido, o pátio agora e as pendências que pedem sua atenção. As setas levam a períodos anteriores.",
   },
+  "/balcao": {
+    texto:
+      "É a tela de quem opera o portão: digite a placa e toque em Entrada ou Saída. Mostra as vagas livres, se o caixa está aberto e os veículos que estão há mais tempo no pátio.",
+  },
   "/patio": {
     texto:
       "Lista os veículos que estão no pátio neste momento, do que chegou há menos tempo ao mais antigo. Dá para buscar por placa, abrir o ticket, corrigir o prisma e ver onde a chave foi guardada.",

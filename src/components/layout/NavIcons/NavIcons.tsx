@@ -212,6 +212,17 @@ function CatalogIcon(props: IconProps) {
   );
 }
 
+// Balcão: a cancela do portão, com a haste e as listras.
+function CounterIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 20V7h3v13" />
+      <path d="M7 10h13v3H7" />
+      <path d="M12 10l2 3M16 10l2 3" />
+    </IconBase>
+  );
+}
+
 const ICONS: Record<NavIconId, (props: IconProps) => React.JSX.Element> = {
   dashboard: DashboardIcon,
   pricing: PricingIcon,
@@ -233,6 +244,7 @@ const ICONS: Record<NavIconId, (props: IconProps) => React.JSX.Element> = {
   bill: BillIcon,
   services: ServicesIcon,
   catalog: CatalogIcon,
+  counter: CounterIcon,
 };
 
 export function NavIcon({ id, ...props }: { id: NavIconId } & IconProps) {

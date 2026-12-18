@@ -12,6 +12,7 @@ const TODOS: PerfilUsuario[] = [Administrador, Gerente, Caixa, Manobrista, Finan
 const PERMITIDOS: Record<Area, PerfilUsuario[]> = {
   [AREA.Inicio]: [Administrador],
   [AREA.Patio]: [Administrador, Gerente, Caixa, Manobrista],
+  [AREA.Balcao]: [Caixa, Manobrista],
   [AREA.Caixa]: [Administrador, Gerente, Caixa, Manobrista],
   [AREA.CaixaSangria]: [Administrador, Gerente, Caixa],
   [AREA.CaixaHistorico]: [Administrador, Gerente],

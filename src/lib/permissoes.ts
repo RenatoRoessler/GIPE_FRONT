@@ -4,6 +4,8 @@ export const AREA = {
   Inicio: "inicio",
   // Entrada e saída de veículos fazem parte do pátio.
   Patio: "patio",
+  // Balcão: a home de quem opera o portão no celular (Caixa e Manobrista); é a primeira aba da barra inferior deles.
+  Balcao: "balcao",
   // Abrir e fechar caixa, caixa atual, turnos, passagem de turno e movimentos.
   Caixa: "caixa",
   CaixaSangria: "caixa.sangria",
@@ -57,6 +59,7 @@ export const PERMISSOES_PADRAO: Record<Area, readonly PerfilUsuario[]> = {
   // pode liberá-la a outros perfis. Quem não a acessa abre na primeira tela que pode usar (ver `telaInicial`).
   [AREA.Inicio]: [Administrador],
   [AREA.Patio]: [Administrador, Gerente, Caixa, Manobrista],
+  [AREA.Balcao]: [Caixa, Manobrista],
   [AREA.Caixa]: [Administrador, Gerente, Caixa, Manobrista],
   [AREA.CaixaSangria]: [Administrador, Gerente, Caixa],
   [AREA.CaixaHistorico]: [Administrador, Gerente],
@@ -95,8 +98,7 @@ const AREA_POR_ROTA: readonly (readonly [string, Area])[] = [
   ["/dashboard", AREA.Inicio],
   ["/implantacao", AREA.Implantacao],
   ["/patio", AREA.Patio],
-  // Balcão: a home de quem opera o portão (Caixa e Manobrista); é do Pátio.
-  ["/balcao", AREA.Patio],
+  ["/balcao", AREA.Balcao],
   ["/conferencia-patio", AREA.Patio],
   ["/caixa", AREA.Caixa],
   // Histórico de caixas fechados e extrato: só Administrador e Gerente, ao contrário do restante do caixa.

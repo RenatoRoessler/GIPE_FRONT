@@ -65,6 +65,35 @@ describe("BottomNav: itens da barra", () => {
     expect(nomesDaBarra()).toEqual(["Pátio", "Caixa", "Entrada", "Saída", "Mais"]);
   });
 
+  it("Caixa e Manobrista têm o Balcão na primeira posição, e o Pátio fica no Mais", async () => {
+    sessao.atual = { user: { name: "Beto", perfil: 4 }, isLoading: false };
+    const { user } = await abrir();
+
+    expect(nomesDaBarra()).toEqual(["Balcão", "Caixa", "Entrada", "Saída", "Mais"]);
+    expect(itensDoPainel()).toContain("Pátio");
+    await user.keyboard("{Escape}");
+  });
+
+  it("a aba do Balcão fica marcada na tela dele, e a Entrada vira aba comum para não repetir o botão grande da tela", () => {
+    sessao.atual = { user: { name: "Beto", perfil: 4 }, isLoading: false };
+    pathname = "/balcao";
+    renderWithTheme(<BottomNav />);
+
+    const barraPrincipal = screen.getByRole("navigation", { name: "Navegação principal" });
+    expect(within(barraPrincipal).getByRole("link", { name: "Balcão" })).toHaveAttribute("aria-current", "page");
+    // Aba comum: o botão é "Entrada" como as outras, sem o círculo de destaque.
+    expect(barraPrincipal.querySelector("button[aria-haspopup='dialog'] svg path[d='M12 5v14M5 12h14']")).toBeNull();
+  });
+
+  it("fora do Balcão a Entrada segue com o círculo de destaque (sinal de +)", () => {
+    sessao.atual = { user: { name: "Beto", perfil: 4 }, isLoading: false };
+    pathname = "/caixa";
+    renderWithTheme(<BottomNav />);
+
+    const barraPrincipal = screen.getByRole("navigation", { name: "Navegação principal" });
+    expect(barraPrincipal.querySelector("button[aria-haspopup='dialog'] svg path[d='M12 5v14M5 12h14']")).not.toBeNull();
+  });
+
   it("a ordem e as cinco posições são as mesmas em tela larga: o resto vai para o Mais", () => {
     barra.capacidade = 14;
     renderWithTheme(<BottomNav />);

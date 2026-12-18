@@ -1,7 +1,7 @@
 import { AREA, podeAcessar, type Area } from "@/lib/permissoes";
 import type { PerfilUsuario } from "@/types/usuario";
 
-export type NavIconId = "dashboard" | "pricing" | "users" | "members" | "vehicleIn" | "vehicleOut" | "yard" | "cashier" | "company" | "settings" | "invoice" | "finance" | "keys" | "agreement" | "stamp" | "checklist" | "stampedYard" | "bill" | "services" | "catalog";
+export type NavIconId = "dashboard" | "pricing" | "users" | "members" | "vehicleIn" | "vehicleOut" | "yard" | "cashier" | "company" | "settings" | "invoice" | "finance" | "keys" | "agreement" | "stamp" | "checklist" | "stampedYard" | "bill" | "services" | "catalog" | "counter";
 
 // Ações do menu que abrem um modal por cima da tela atual, em vez de levar a uma página.
 export type NavAction = "entrada" | "saida";
@@ -51,6 +51,7 @@ export type GrupoNavId = (typeof GRUPOS_NAV)[number]["id"];
 // Clientes e Cadastros e, no fim, os itens da conveniada (também sem grupo, mas de um perfil que não vê a Visão Geral).
 export const NAV_ITEMS: NavItem[] = [
   { label: "Visão Geral", shortLabel: "Visão Geral", href: "/dashboard", icon: "dashboard", area: AREA.Inicio },
+  { label: "Balcão", shortLabel: "Balcão", href: "/balcao", icon: "counter", area: AREA.Balcao, grupo: "operacao" },
   { label: "Pátio", shortLabel: "Pátio", href: "/patio", icon: "yard", area: AREA.Patio, grupo: "operacao" },
   { label: "Entrada de Veículos", shortLabel: "Entrada", acao: "entrada", icon: "vehicleIn", area: AREA.Patio, grupo: "operacao" },
   { label: "Saída de Veículos", shortLabel: "Saída", acao: "saida", icon: "vehicleOut", area: AREA.Patio, grupo: "operacao" },
@@ -95,6 +96,13 @@ export function isNavItemActive(pathname: string, href: string) {
   return href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+// Nome da tela atual no menu (para o cabeçalho do celular): o item cujo endereço casa com a rota; sem item, nada.
+export function tituloDaTela(pathname: string | null | undefined): string | null {
+  if (!pathname) return null;
+  const item = NAV_ITEMS.find((candidato) => !isNavAction(candidato) && isNavItemActive(pathname, candidato.href));
+  return item ? item.label : null;
+}
+
 // Itens de ação não são telas: nunca ficam marcados como "página atual".
 export function isNavActive(pathname: string, item: NavItem) {
   return isNavAction(item) ? false : isNavItemActive(pathname, item.href);
@@ -120,12 +128,18 @@ export function navItemsPorPrioridade(perfil: PerfilUsuario | null | undefined):
 // São os mesmos itens de BAR_PRIORITY, só que na ordem da barra.
 export const BARRA_FIXA = ["/patio", "/caixa", "entrada", "saida"];
 
+// Quem acessa o Balcão (Caixa e Manobrista) o tem na primeira posição, no lugar do Pátio, que passa para o "Mais".
+export function chavesDaBarra(permitidos: NavItem[]): string[] {
+  const temBalcao = permitidos.some((item) => navItemKey(item) === "/balcao");
+  return temBalcao ? ["/balcao", ...BARRA_FIXA.slice(1)] : BARRA_FIXA;
+}
+
 // Monta a barra de posições fixas, com os quatro itens e o que sobra para o "Mais" (na ordem do menu).
 // Devolve `null` se o perfil não tem algum dos quatro (conveniadas, por exemplo): ele usa a barra adaptativa.
 export function montarBarraFixa(perfil: PerfilUsuario | null | undefined): { itens: NavItem[]; excedentes: NavItem[] } | null {
   const permitidos = navItemsPermitidos(perfil);
   const itens: NavItem[] = [];
-  for (const chave of BARRA_FIXA) {
+  for (const chave of chavesDaBarra(permitidos)) {
     const item = permitidos.find((candidato) => navItemKey(candidato) === chave);
     if (!item) return null;
     itens.push(item);

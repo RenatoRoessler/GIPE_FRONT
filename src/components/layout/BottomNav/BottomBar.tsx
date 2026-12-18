@@ -53,7 +53,8 @@ export const BottomBar = ({ entradaEmDestaque = false, itens, temMais, maisAtivo
         {!carregando &&
           itens.map((item) => {
             if (isNavAction(item)) {
-              if (entradaEmDestaque && item.acao === "entrada") {
+              // No Balcão a Entrada já é um botão grande na própria tela: a barra a mostra como aba comum, sem repetir o círculo amarelo.
+              if (entradaEmDestaque && item.acao === "entrada" && pathname !== "/balcao") {
                 return <EntradaButton key={navItemKey(item)} label={item.shortLabel} tourId={navItemKey(item)} onClick={() => onAction(item.acao)} />;
               }
               return (
