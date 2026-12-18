@@ -2,6 +2,54 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.585",
+      "type": "feat",
+      "scope": "layout",
+      "title": "libera espaço de tela no celular",
+      "description": "O cabeçalho sai da frente ao rolar para baixo e volta ao rolar para cima. Mostra o nome da tela atual ao lado do logo, e o tema passa para o menu do avatar (o instalar já estava lá). A barra de resumo do cadastro de preços some com qualquer teclado na tela, inclusive o do sistema.",
+      "date": "2026-12-18T20:07:28-03:00"
+    },
+    {
+      "version": "1.0.584",
+      "type": "feat",
+      "scope": "listas",
+      "title": "mostra Conveniadas e Usuários em cartões também em tablet",
+      "description": "A tabela só virava cartões até 480px e, entre 481 e 767px, rolava para o lado escondendo as ações. Conveniadas e Usuários passam a virar cartões até 767px, como as demais listas.",
+      "date": "2026-12-18T20:07:28-03:00"
+    },
+    {
+      "version": "1.0.583",
+      "type": "feat",
+      "scope": "balcao",
+      "title": "põe o Balcão como primeira aba da barra do celular",
+      "description": "Para caixa e manobrista, o Balcão passa a ser a primeira aba da barra inferior, no lugar do Pátio, que vai para o \"Mais\". Antes só se voltava a ele tocando no logo. Na tela do Balcão a Entrada da barra vira aba comum, para não repetir o botão grande da própria tela. Inclui o título da tela atual para o cabeçalho.",
+      "date": "2026-12-18T20:07:28-03:00"
+    },
+    {
+      "version": "1.0.582",
+      "type": "fix",
+      "scope": "acessibilidade",
+      "title": "libera o zoom e ajusta tamanhos de toque e de texto no celular",
+      "description": "Quem precisa ampliar a tela agora consegue usar a pinça; o zoom por toque duplo continua desligado. O avatar e os botões do cabeçalho passam a ter 44px, e os textos de 11px passam a 12px. A cor da barra do navegador passa a seguir o tema escolhido dentro do app, e não o do sistema.",
+      "date": "2026-12-18T20:07:28-03:00"
+    },
+    {
+      "version": "1.0.581",
+      "type": "fix",
+      "scope": "layout",
+      "title": "usa a altura dinâmica da tela no celular",
+      "description": "A página, o tour e o comprovante usavam 100vh, que no Safari do iPhone conta a tela sem a barra do navegador e faz o conteúdo passar do que cabe. Passam a usar 100dvh.",
+      "date": "2026-12-18T20:07:28-03:00"
+    },
+    {
+      "version": "1.0.580",
+      "type": "fix",
+      "scope": "balcao",
+      "title": "usa o teclado de placa do Murel no celular",
+      "description": "O campo de placa do Balcão e da faixa do portão abria o teclado do sistema, com sugestões e autocorreção, no lugar do teclado próprio do app. Agora ele usa o teclado do Murel, e o Balcão não pega foco sozinho em aparelho de toque (o teclado cobriria a tela ao abrir). No computador o campo continua abrindo focado.",
+      "date": "2026-12-18T20:07:27-03:00"
+    },
+    {
       "version": "1.0.577",
       "type": "feat",
       "scope": "patio",
