@@ -13,7 +13,7 @@ export const Conteudo = styled.div`
   flex-direction: column;
   gap: ${({ theme }) => theme.space[4]}px;
   width: 100%;
-  max-width: ${({ theme }) => theme.layout.contentMaxWidth};
+  max-width: ${({ theme }) => theme.layout.listMaxWidth};
   margin: 0 auto;
 `;
 
@@ -407,6 +407,11 @@ export const Grade = styled.ul<{ $atualizando: boolean }>`
   ${desktop} {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: ${({ theme }) => theme.space[3]}px;
+  }
+
+  /* Telas largas: três cartões por linha, aproveitando o monitor. */
+  @media (min-width: ${({ theme }) => theme.breakpoints.xl}) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   @media (min-width: ${({ theme }) => theme.breakpoints.lg}) {
