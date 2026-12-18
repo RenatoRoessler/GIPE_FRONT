@@ -5,6 +5,9 @@ export const LISTA_URL = "/faturas";
 // O detalhe de uma fatura recém-emitida leva `emitida=1`, para mostrar o aviso de emissão uma vez.
 export const EMITIDA_PARAM = "emitida";
 
+// Fatura aberta no painel ao lado da lista (telas largas): `?fatura=12`, junto dos filtros.
+export const PAINEL_PARAM = "fatura";
+
 export function faturaUrl(id: number, emitida = false): string {
   return emitida ? `${LISTA_URL}/${id}?${EMITIDA_PARAM}=1` : `${LISTA_URL}/${id}`;
 }
@@ -52,6 +55,19 @@ export function filtrosUrl(filtros: FaturaFiltros): string {
   }
   const consulta = parametros.toString();
   return consulta ? `${LISTA_URL}?${consulta}` : LISTA_URL;
+}
+
+export function painelId(parametros: LeitorDeParametros): number | null {
+  return inteiroPositivo(parametros.get(PAINEL_PARAM));
+}
+
+// A lista com os filtros de sempre e, se houver, a fatura aberta no painel.
+export function listaComPainelUrl(filtros: FaturaFiltros, aberta: number | null): string {
+  const base = filtrosUrl(filtros);
+  if (aberta === null) {
+    return base;
+  }
+  return `${base}${base.includes("?") ? "&" : "?"}${PAINEL_PARAM}=${aberta}`;
 }
 
 export const SEM_FILTROS: FaturaFiltros = { empresaConveniadaId: null, situacao: null, pagina: 1 };

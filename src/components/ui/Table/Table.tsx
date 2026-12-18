@@ -23,10 +23,12 @@ export function TableBody(props: ComponentPropsWithoutRef<"tbody">) {
 
 export interface TableRowProps extends ComponentPropsWithoutRef<"tr"> {
   clickable?: boolean;
+  // Linha cujo detalhe está aberto ao lado da lista: marcada com fundo e barra, e `aria-current` para o leitor de tela.
+  selected?: boolean;
 }
 
-export function TableRow({ clickable = false, ...props }: TableRowProps) {
-  return <StyledTableRow $clickable={clickable} {...props} />;
+export function TableRow({ clickable = false, selected = false, ...props }: TableRowProps) {
+  return <StyledTableRow $clickable={clickable} $selected={selected} aria-current={selected ? "true" : undefined} {...props} />;
 }
 
 export interface TableCellProps {

@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useConveniadas } from "@/components/conveniadas/useConveniadas";
 import { Button } from "@/components/ui/Button";
+import { ListaDetalhe, PainelDetalhe, useDetalheLateral } from "@/components/ui/ListaDetalhe";
 import { Text } from "@/components/ui/Text";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import type { FaturaFiltros } from "@/types/fatura";
@@ -12,14 +13,18 @@ import { Header, Page } from "../Faturas.styles";
 import { EmitirFlutuante, PaginaComFab } from "../FaturasMobile.styles";
 import { FaturasLista } from "../FaturasLista";
 import { FiltrosFaturas } from "../FiltrosFaturas";
-import { faturaUrl, filtrosUrl, parseFiltros, SEM_FILTROS } from "../url";
+import { FaturaDetalhe } from "../FaturaDetalhe";
+import { faturaUrl, filtrosUrl, listaComPainelUrl, painelId, parseFiltros, SEM_FILTROS } from "../url";
 import { useFaturas } from "../useFaturas";
 
 export function FaturasPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const celular = useIsMobile();
+  const lateral = useDetalheLateral();
   const filtros = useMemo(() => parseFiltros(searchParams), [searchParams]);
+  // Telas largas: a fatura aberta mora na URL (`?fatura=12`), então o endereço pode ser compartilhado e o voltar funciona.
+  const aberta = lateral ? painelId(searchParams) : null;
   const conveniadas = useConveniadas("todos");
   // Mesma consulta da lista (mesma chave): só para saber se o estado vazio já oferece o botão de emitir.
   const faturas = useFaturas(filtros);
@@ -49,11 +54,24 @@ export function FaturasPage() {
         )}
       </Header>
       <FiltrosFaturas filtros={filtros} conveniadas={conveniadas.data ?? []} onChange={aplicar} />
-      <FaturasLista
-        filtros={filtros}
-        onPaginaChange={(pagina) => aplicar({ ...filtros, pagina })}
-        onEmitir={() => setEmitindo(true)}
-        onLimparFiltros={() => aplicar(SEM_FILTROS)}
+      <ListaDetalhe
+        lista={
+          <FaturasLista
+            filtros={filtros}
+            onPaginaChange={(pagina) => aplicar({ ...filtros, pagina })}
+            onEmitir={() => setEmitindo(true)}
+            onLimparFiltros={() => aplicar(SEM_FILTROS)}
+            onSelecionar={lateral ? (id) => router.replace(listaComPainelUrl(filtros, id), { scroll: false }) : undefined}
+            selecionadaId={aberta}
+          />
+        }
+        detalhe={
+          aberta === null ? null : (
+            <PainelDetalhe titulo="Detalhe da fatura" onFechar={() => router.replace(listaComPainelUrl(filtros, null), { scroll: false })}>
+              <FaturaDetalhe id={aberta} embutido />
+            </PainelDetalhe>
+          )
+        }
       />
       {comFlutuante && (
         <EmitirFlutuante type="button" onClick={() => setEmitindo(true)}>

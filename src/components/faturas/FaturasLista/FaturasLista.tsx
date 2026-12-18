@@ -35,9 +35,12 @@ export interface FaturasListaProps {
   onPaginaChange: (pagina: number) => void;
   onEmitir: () => void;
   onLimparFiltros: () => void;
+  // Telas largas: a fatura aparece num painel ao lado, em vez de abrir a página dela.
+  onSelecionar?: (id: number) => void;
+  selecionadaId?: number | null;
 }
 
-export function FaturasLista({ filtros, onPaginaChange, onEmitir, onLimparFiltros }: FaturasListaProps) {
+export function FaturasLista({ filtros, onPaginaChange, onEmitir, onLimparFiltros, onSelecionar, selecionadaId = null }: FaturasListaProps) {
   const router = useRouter();
   const celular = useIsMobile();
   // Hoje (AAAA-MM-DD) calculado uma vez; os cartões comparam o vencimento com ele.
@@ -46,8 +49,18 @@ export function FaturasLista({ filtros, onPaginaChange, onEmitir, onLimparFiltro
   const comFiltro = filtros.empresaConveniadaId !== null || filtros.situacao !== null;
 
   // O clique na linha leva ao detalhe; o clique no próprio link já navega e não pode navegar duas vezes.
-  function abrir(evento: MouseEvent<HTMLTableRowElement>, id: number) {
-    if ((evento.target as HTMLElement).closest("a")) {
+  function abrir(evento: MouseEvent<HTMLElement>, id: number) {
+    const link = (evento.target as HTMLElement).closest("a");
+    if (onSelecionar) {
+      // Ctrl/Cmd/Shift + clique no número continua abrindo a página (nova aba); o resto abre o painel.
+      if (link && (evento.metaKey || evento.ctrlKey || evento.shiftKey)) {
+        return;
+      }
+      evento.preventDefault();
+      onSelecionar(id);
+      return;
+    }
+    if (link) {
       return;
     }
     router.push(faturaUrl(id));
@@ -156,7 +169,7 @@ export function FaturasLista({ filtros, onPaginaChange, onEmitir, onLimparFiltro
           </TableHead>
           <TableBody>
             {data.items.map((fatura) => (
-              <TableRow key={fatura.convenioFaturaId} clickable onClick={(evento) => abrir(evento, fatura.convenioFaturaId)}>
+              <TableRow key={fatura.convenioFaturaId} clickable selected={fatura.convenioFaturaId === selecionadaId} onClick={(evento) => abrir(evento, fatura.convenioFaturaId)}>
                 <TableCell data-label="Fatura">
                   <NumeroLink as={NextLink} href={faturaUrl(fatura.convenioFaturaId)} aria-label={`Fatura ${numeroFatura(fatura)}`}>
                     {numeroFatura(fatura)}

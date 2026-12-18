@@ -33,9 +33,11 @@ export const StyledTableBody = styled.tbody`
   }
 `;
 
-export const StyledTableRow = styled.tr<{ $clickable: boolean }>`
+export const StyledTableRow = styled.tr<{ $clickable: boolean; $selected?: boolean }>`
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
   cursor: ${({ $clickable }) => ($clickable ? "pointer" : "default")};
+  background-color: ${({ $selected, theme }) => ($selected ? theme.colors.primarySoft : "transparent")};
+  box-shadow: ${({ $selected, theme }) => ($selected ? `inset 3px 0 0 ${theme.colors.accent}` : "none")};
 
   &:hover {
     background-color: ${({ $clickable, theme }) => ($clickable ? theme.colors.primarySoft : "transparent")};

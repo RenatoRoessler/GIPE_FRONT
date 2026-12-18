@@ -14,14 +14,15 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: (key: string) => params[key] ?? null }),
 }));
 vi.mock("@/lib/api/services/fatura", () => ({
+  getFatura: vi.fn(),
   emitirFatura: vi.fn(),
   listFaturas: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 20, totalRecords: 0, totalPages: 0 }),
 }));
 vi.mock("@/lib/api/services/conveniada", () => ({ listConveniadas: vi.fn() }));
 
 import { listConveniadas } from "@/lib/api/services/conveniada";
-import { emitirFatura, listFaturas } from "@/lib/api/services/fatura";
-import { fatura } from "../fixtures";
+import { emitirFatura, getFatura, listFaturas } from "@/lib/api/services/fatura";
+import { detalhe, fatura } from "../fixtures";
 import { FaturasPage } from "./FaturasPage";
 
 // jsdom não implementa <dialog>.
@@ -170,5 +171,56 @@ describe("FaturasPage no celular", () => {
 
     await screen.findByText("Nenhuma fatura encontrada com esses filtros.");
     expect(screen.getByRole("button", { name: "Emitir fatura" })).toBeInTheDocument();
+  });
+});
+
+// Tela larga: `min-width` casa (menu lateral e painel ao lado); `max-width` não (nada de celular).
+function telaLarga() {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({ matches: query.includes("min-width"), media: query, addEventListener: () => {}, removeEventListener: () => {} })),
+  );
+}
+
+describe("FaturasPage em tela larga: lista com painel de detalhe", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.mocked(listFaturas).mockResolvedValue(VAZIO);
+  });
+
+  it("clicar numa linha abre a fatura no painel (na URL), sem trocar de página", async () => {
+    telaLarga();
+    vi.mocked(listFaturas).mockResolvedValue({ items: [fatura()], page: 1, pageSize: 20, totalRecords: 1, totalPages: 1 });
+    const user = userEvent.setup();
+    renderWithProviders(<FaturasPage />);
+
+    await user.click(await screen.findByText("Auto Peças Sul"));
+    expect(replace).toHaveBeenCalledWith("/faturas?fatura=12", { scroll: false });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("com ?fatura= na URL mostra o painel com o detalhe, a lista continua e a linha fica marcada", async () => {
+    telaLarga();
+    params = { fatura: "12" };
+    vi.mocked(listFaturas).mockResolvedValue({ items: [fatura()], page: 1, pageSize: 20, totalRecords: 1, totalPages: 1 });
+    vi.mocked(getFatura).mockResolvedValue(detalhe());
+    renderWithProviders(<FaturasPage />);
+
+    const painel = await screen.findByRole("complementary", { name: "Detalhe da fatura" });
+    expect(await within(painel).findByRole("heading", { name: /Fatura/ })).toBeInTheDocument();
+    expect(within(painel).queryByRole("button", { name: /Voltar para faturas/ })).not.toBeInTheDocument();
+    expect(getFatura).toHaveBeenCalledWith(12);
+    expect((await screen.findByText("#12")).closest("tr")).toHaveAttribute("aria-current", "true");
+  });
+
+  it("fechar o painel tira a fatura da URL e mantém os filtros", async () => {
+    telaLarga();
+    params = { fatura: "12", situacao: "paga" };
+    vi.mocked(getFatura).mockResolvedValue(detalhe());
+    const user = userEvent.setup();
+    renderWithProviders(<FaturasPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Fechar detalhe" }));
+    expect(replace).toHaveBeenCalledWith("/faturas?situacao=paga", { scroll: false });
   });
 });

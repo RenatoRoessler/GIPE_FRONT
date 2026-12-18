@@ -1,6 +1,6 @@
 "use client";
 
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 
 // Mesmo padrão visual das listas de Empresas conveniadas e Mensalistas; a Table já vira cartões no celular.
 export const Page = styled.div`
@@ -110,15 +110,27 @@ export const Form = styled.form`
 `;
 
 // Detalhe: o extrato (herói) e o ciclo lado a lado a partir de `lg`; abaixo, as saídas.
-export const DetalheGrid = styled.div`
+// Detalhe dentro do painel ao lado da lista: uma coluna, sem a moldura de página.
+export const Embutido = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.space[4]}px;
+`;
+
+export const DetalheGrid = styled.div<{ $empilhado?: boolean }>`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: ${({ theme }) => theme.space[4]}px;
 
-  @media (min-width: ${({ theme }) => theme.breakpoints.lg}) {
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
-    align-items: start;
-  }
+  /* Empilhado (no painel ao lado da lista) fica numa coluna só, em qualquer largura. */
+  ${({ $empilhado, theme }) =>
+    !$empilhado &&
+    css`
+      @media (min-width: ${theme.breakpoints.lg}) {
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+        align-items: start;
+      }
+    `}
 `;
 
 export const Cartao = styled.section`

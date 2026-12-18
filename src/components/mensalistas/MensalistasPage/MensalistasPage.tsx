@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { ListaDetalhe, useDetalheLateral } from "@/components/ui/ListaDetalhe";
 import { Tabs } from "@/components/ui/Tabs";
 import { Text } from "@/components/ui/Text";
 import { Toast } from "@/components/ui/Toast";
@@ -30,6 +31,7 @@ export function MensalistasPage() {
   const searchParams = useSearchParams();
   const aba = parseAba(searchParams.get("aba"), { temPagina: searchParams.get("pagina") !== null });
   const [modal, setModal] = useState<ModalState>(null);
+  const lateral = useDetalheLateral();
   const { toast, showToast, dismissToast } = useToast();
 
   function changeAba(next: string) {
@@ -51,32 +53,48 @@ export function MensalistasPage() {
           </NovoNoCabecalho>
         )}
       </Header>
-      <Tabs tabs={[...ABAS]} value={aba} onChange={changeAba} aria-label="Seções de mensalistas">
-        {aba === "tipos" ? (
-          <TiposList
-            onNovo={() => setModal({ kind: "tipo" })}
-            onEditar={(tipo) => setModal({ kind: "tipo", tipo })}
-          />
-        ) : aba === "agenda" ? (
-          <AgendaView
-            onNovo={() => setModal({ kind: "mensalista" })}
-            onVerFicha={(mensalista) => setModal({ kind: "ficha", mensalista })}
-            onReceberPagamento={(mensalista, situacao) => setModal({ kind: "pagamento", mensalista, situacao })}
-            onVerLista={() => changeAba("lista")}
-            onToast={showToast}
-            bloqueado={modal !== null}
-          />
-        ) : (
-          <MensalistasList
-            onNovo={() => setModal({ kind: "mensalista" })}
-            onEditar={(mensalista) => setModal({ kind: "mensalista", mensalista })}
-            onVerFicha={(mensalista) => setModal({ kind: "ficha", mensalista })}
-            onReceberPagamento={(mensalista, situacao) => setModal({ kind: "pagamento", mensalista, situacao })}
-            onToast={showToast}
-            onCriarTipo={() => changeAba("tipos")}
-          />
-        )}
-      </Tabs>
+      <ListaDetalhe
+        detalhe={
+          lateral && modal?.kind === "ficha" ? (
+            <MensalistaFichaModal
+              modo="painel"
+              mensalista={modal.mensalista}
+              onClose={closeModal}
+              onEditar={(mensalista) => setModal({ kind: "mensalista", mensalista })}
+              onReceberPagamento={(mensalista, situacao) => setModal({ kind: "pagamento", mensalista, situacao })}
+              onToast={showToast}
+            />
+          ) : null
+        }
+        lista={
+          <Tabs tabs={[...ABAS]} value={aba} onChange={changeAba} aria-label="Seções de mensalistas">
+            {aba === "tipos" ? (
+              <TiposList
+                onNovo={() => setModal({ kind: "tipo" })}
+                onEditar={(tipo) => setModal({ kind: "tipo", tipo })}
+              />
+            ) : aba === "agenda" ? (
+              <AgendaView
+                onNovo={() => setModal({ kind: "mensalista" })}
+                onVerFicha={(mensalista) => setModal({ kind: "ficha", mensalista })}
+                onReceberPagamento={(mensalista, situacao) => setModal({ kind: "pagamento", mensalista, situacao })}
+                onVerLista={() => changeAba("lista")}
+                onToast={showToast}
+                bloqueado={modal !== null}
+              />
+            ) : (
+              <MensalistasList
+                onNovo={() => setModal({ kind: "mensalista" })}
+                onEditar={(mensalista) => setModal({ kind: "mensalista", mensalista })}
+                onVerFicha={(mensalista) => setModal({ kind: "ficha", mensalista })}
+                onReceberPagamento={(mensalista, situacao) => setModal({ kind: "pagamento", mensalista, situacao })}
+                onToast={showToast}
+                onCriarTipo={() => changeAba("tipos")}
+              />
+            )}
+          </Tabs>
+        }
+      />
 
       {modal?.kind === "mensalista" && (
         <MensalistaModal
@@ -89,7 +107,7 @@ export function MensalistasPage() {
           }}
         />
       )}
-      {modal?.kind === "ficha" && (
+      {!lateral && modal?.kind === "ficha" && (
         <MensalistaFichaModal
           mensalista={modal.mensalista}
           onClose={closeModal}

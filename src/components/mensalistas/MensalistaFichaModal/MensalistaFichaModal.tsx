@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { formatDate } from "@/components/caixa/format";
 import { Button } from "@/components/ui/Button";
+import { PainelDetalhe } from "@/components/ui/ListaDetalhe";
 import { Modal } from "@/components/ui/Modal";
 import { PlateDisplay } from "@/components/ui/PlateDisplay";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -42,6 +43,8 @@ export interface MensalistaFichaModalProps {
   // Troca a ficha pelo modal de pagamento, levando a situação já derivada.
   onReceberPagamento: (mensalista: Mensalista, situacao: SituacaoMensalista) => void;
   onToast: (message: string, variant?: ToastVariant) => void;
+  // Em tela larga a ficha fica num painel ao lado da lista, sem bloquear a tela; senão, é um modal.
+  modo?: "modal" | "painel";
 }
 
 // O que o operador deve entender sobre o contrato e o que falta para o mensalista ficar ativo.
@@ -85,6 +88,7 @@ export function MensalistaFichaModal({
   onEditar,
   onReceberPagamento,
   onToast,
+  modo = "modal",
 }: MensalistaFichaModalProps) {
   const pagamentoAjudaId = useId();
   const dependeDoContrato = precisaDoContrato(mensalista);
@@ -111,47 +115,43 @@ export function MensalistaFichaModal({
   ].join(" · ");
   const juridica = mensalista.tipoPessoa === TIPO_PESSOA.Juridica;
 
-  return (
-    <Modal
-      open
-      title={mensalista.nome}
-      onClose={onClose}
-      size="lg"
-      footer={
-        <>
-          {acaoDeContrato && (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={reenviando}
-              onClick={() => reenviar(mensalista.mensalistaId)}
-            >
-              {reenviando ? "Reenviando…" : acaoDeContrato === "Reenviar" ? "Reenviar contrato" : "Enviar contrato"}
-            </Button>
-          )}
-          {/* Só com contrato aceito: aguardando o pagamento ou já ativo. */}
-          {(situacao.kind === "aguardando-pagamento" || situacao.kind === "ativo") && (
-            <BotaoAcessoApp mensalistaId={mensalista.mensalistaId} onToast={onToast} />
-          )}
-          <Button type="button" variant="secondary" onClick={() => onEditar(mensalista)}>
-            Editar
-          </Button>
-          {/* aria-disabled (e não disabled) mantém o botão focável, e o motivo é lido pelo leitor de tela. */}
-          <Button
-            type="button"
-            aria-disabled={pagamento.pode ? undefined : true}
-            aria-describedby={pagamento.pode ? undefined : pagamentoAjudaId}
-            onClick={() => {
-              if (pagamento.pode) {
-                onReceberPagamento(mensalista, situacao);
-              }
-            }}
-          >
-            Registrar pagamento
-          </Button>
-        </>
-      }
-    >
+  const rodape = (
+    <>
+      {acaoDeContrato && (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={reenviando}
+          onClick={() => reenviar(mensalista.mensalistaId)}
+        >
+          {reenviando ? "Reenviando…" : acaoDeContrato === "Reenviar" ? "Reenviar contrato" : "Enviar contrato"}
+        </Button>
+      )}
+      {/* Só com contrato aceito: aguardando o pagamento ou já ativo. */}
+      {(situacao.kind === "aguardando-pagamento" || situacao.kind === "ativo") && (
+        <BotaoAcessoApp mensalistaId={mensalista.mensalistaId} onToast={onToast} />
+      )}
+      <Button type="button" variant="secondary" onClick={() => onEditar(mensalista)}>
+        Editar
+      </Button>
+      {/* aria-disabled (e não disabled) mantém o botão focável, e o motivo é lido pelo leitor de tela. */}
+      <Button
+        type="button"
+        aria-disabled={pagamento.pode ? undefined : true}
+        aria-describedby={pagamento.pode ? undefined : pagamentoAjudaId}
+        onClick={() => {
+          if (pagamento.pode) {
+            onReceberPagamento(mensalista, situacao);
+          }
+        }}
+      >
+        Registrar pagamento
+      </Button>
+    </>
+  );
+
+  const corpo = (
+    <>
       <Summary>{resumo}</Summary>
 
       <Section aria-label="Contrato">
@@ -217,6 +217,20 @@ export function MensalistaFichaModal({
           </VeiculoList>
         )}
       </Section>
+    </>
+  );
+
+  if (modo === "painel") {
+    return (
+      <PainelDetalhe titulo={mensalista.nome} onFechar={onClose} rodape={rodape}>
+        {corpo}
+      </PainelDetalhe>
+    );
+  }
+
+  return (
+    <Modal open title={mensalista.nome} onClose={onClose} size="lg" footer={rodape}>
+      {corpo}
     </Modal>
   );
 }

@@ -22,7 +22,7 @@ import { SITUACAO_FATURA } from "@/types/fatura";
 import { AcoesFatura } from "../AcoesFatura";
 import { CancelarFaturaDialog } from "../CancelarFaturaDialog";
 import { CicloFatura } from "../CicloFatura";
-import { Apoio, Cartao, CartaoTitulo, DetalheGrid, ErrorArea, Page, SkeletonRows, TituloLinha, ValorHeroi } from "../Faturas.styles";
+import { Apoio, Cartao, CartaoTitulo, DetalheGrid, Embutido, ErrorArea, Page, SkeletonRows, TituloLinha, ValorHeroi } from "../Faturas.styles";
 import { MENSAGEM_CANCELAMENTO, MENSAGEM_PAGAMENTO, mensagemEmissao, numeroFatura, quantidadeSaidas, resumoCiclo } from "../format";
 import { ItensFatura } from "../ItensFatura";
 import { ObservacaoFatura } from "../ObservacaoFatura";
@@ -35,11 +35,14 @@ import { avisoVencimento } from "../vencimento";
 
 export interface FaturaDetalheProps {
   id: number;
+  // Dentro do painel ao lado da lista: sem "Voltar" nem moldura de página, e numa coluna só.
+  embutido?: boolean;
 }
 
 type Modal = "pagar" | "cancelar" | null;
 
-export function FaturaDetalhe({ id }: FaturaDetalheProps) {
+export function FaturaDetalhe({ id, embutido = false }: FaturaDetalheProps) {
+  const Moldura = embutido ? Embutido : Page;
   const router = useRouter();
   const searchParams = useSearchParams();
   const emitida = searchParams.get(EMITIDA_PARAM) === "1";
@@ -69,31 +72,31 @@ export function FaturaDetalhe({ id }: FaturaDetalheProps) {
     }
   }
 
-  const botaoVoltar = <BackButton onClick={voltar}>Voltar para faturas</BackButton>;
+  const botaoVoltar = embutido ? null : <BackButton onClick={voltar}>Voltar para faturas</BackButton>;
 
   if (isError) {
     if (error instanceof ApiError && error.kind === "not_found") {
       return (
-        <Page>
+        <Moldura>
           {botaoVoltar}
-          <Text variant="heading" as="h1">
+          <Text variant="heading" as={embutido ? "h3" : "h1"}>
             Fatura não encontrada
           </Text>
-          <Link href={LISTA_URL}>Ver todas as faturas</Link>
-        </Page>
+          {!embutido && <Link href={LISTA_URL}>Ver todas as faturas</Link>}
+        </Moldura>
       );
     }
     // 403 não melhora ao tentar de novo: mostra só o aviso de permissão.
     if (isForbiddenError(error)) {
       return (
-        <Page>
+        <Moldura>
           {botaoVoltar}
           <ErroSemPermissao />
-        </Page>
+        </Moldura>
       );
     }
     return (
-      <Page>
+      <Moldura>
         {botaoVoltar}
         <ErrorArea>
           <ErrorBanner role="alert">Não foi possível carregar a fatura. {error.message}</ErrorBanner>
@@ -101,13 +104,13 @@ export function FaturaDetalhe({ id }: FaturaDetalheProps) {
             Tentar novamente
           </Button>
         </ErrorArea>
-      </Page>
+      </Moldura>
     );
   }
 
   if (isPending) {
     return (
-      <Page>
+      <Moldura>
         {botaoVoltar}
         <div role="status" aria-label="Carregando fatura">
           <SkeletonRows>
@@ -118,7 +121,7 @@ export function FaturaDetalhe({ id }: FaturaDetalheProps) {
             ))}
           </SkeletonRows>
         </div>
-      </Page>
+      </Moldura>
     );
   }
 
@@ -132,7 +135,7 @@ export function FaturaDetalhe({ id }: FaturaDetalheProps) {
   const heroi = (
     <Cartao aria-labelledby="fatura-titulo">
       <TituloLinha>
-        <Text variant="heading" as="h1" id="fatura-titulo">
+        <Text variant="heading" as={embutido ? "h3" : "h1"} id="fatura-titulo">
           Fatura {numeroFatura(fatura)}
         </Text>
         <StatusBadge tone={tomSituacao(fatura.situacao)}>{rotuloSituacao(fatura.situacao)}</StatusBadge>
@@ -156,7 +159,7 @@ export function FaturaDetalhe({ id }: FaturaDetalheProps) {
   );
 
   return (
-    <Page>
+    <Moldura>
       {botaoVoltar}
       {celular ? (
         <>
@@ -168,7 +171,7 @@ export function FaturaDetalhe({ id }: FaturaDetalheProps) {
           </Accordion>
         </>
       ) : (
-        <DetalheGrid>
+        <DetalheGrid $empilhado={embutido}>
           {heroi}
           <Cartao aria-labelledby="ciclo-titulo">
             <CartaoTitulo id="ciclo-titulo">Ciclo da fatura</CartaoTitulo>
@@ -202,6 +205,6 @@ export function FaturaDetalhe({ id }: FaturaDetalheProps) {
         />
       )}
       {toast && <Toast message={toast.message} variant={toast.variant} onDismiss={dismissToast} />}
-    </Page>
+    </Moldura>
   );
 }

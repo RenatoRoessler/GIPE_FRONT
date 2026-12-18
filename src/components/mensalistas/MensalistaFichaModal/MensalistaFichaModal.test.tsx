@@ -161,3 +161,25 @@ describe("MensalistaFichaModal", () => {
     expect(handlers.onEditar).toHaveBeenCalledWith(maria);
   });
 });
+
+describe("MensalistaFichaModal: modo painel (tela larga)", () => {
+  it("mostra a ficha num painel ao lado, sem abrir um diálogo que bloqueie a lista", async () => {
+    renderWithProviders(<MensalistaFichaModal mensalista={maria} modo="painel" {...handlers} />);
+
+    expect(screen.getByRole("complementary", { name: "Maria Souza" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Pagamento" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Veículos" })).toBeInTheDocument();
+  });
+
+  it("tem as mesmas ações no rodapé do painel e o botão de fechar chama onClose", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<MensalistaFichaModal mensalista={maria} modo="painel" {...handlers} />);
+
+    await user.click(screen.getByRole("button", { name: "Editar" }));
+    expect(handlers.onEditar).toHaveBeenCalledWith(maria);
+
+    await user.click(screen.getByRole("button", { name: "Fechar detalhe" }));
+    expect(handlers.onClose).toHaveBeenCalledTimes(1);
+  });
+});
