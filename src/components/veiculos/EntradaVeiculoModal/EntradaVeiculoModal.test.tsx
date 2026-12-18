@@ -258,6 +258,22 @@ describe("EntradaVeiculoModal", () => {
     expect(screen.getByText(/Cor no cadastro: cinza claro/)).toBeInTheDocument();
   });
 
+  it("com a placa vinda da faixa do portão, abre com ela preenchida e já consulta o cadastro", async () => {
+    vi.mocked(consultarPlaca).mockResolvedValue({
+      placa: "QWE4R56",
+      encontrado: true,
+      origem: "x",
+      modelo: "ONIX",
+      cor: "Vermelho",
+      categoria: 2,
+    });
+    renderWithProviders(<EntradaVeiculoModal {...handlers} placaInicial="qwe-4r56" />);
+
+    expect(screen.getByLabelText("Placa")).toHaveValue("QWE4R56");
+    await waitFor(() => expect(consultarPlaca).toHaveBeenCalledWith("QWE4R56", expect.anything()));
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Vermelho" })).toBeChecked());
+  });
+
   it("placa sem cadastro avisa que o modelo e a categoria são com o operador", async () => {
     vi.mocked(consultarPlaca).mockResolvedValue({ placa: "ABC1D23", encontrado: false, origem: "x" } as never);
     const user = userEvent.setup();

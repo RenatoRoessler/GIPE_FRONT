@@ -9,12 +9,15 @@ vi.mock("../EntradaVeiculoModal", () => ({
     onClose,
     onSuccess,
     onDarSaida,
+    placaInicial,
   }: {
     onClose: () => void;
     onSuccess: (message: string) => void;
     onDarSaida: (busca: { tipo: "placa"; valor: string }) => void;
+    placaInicial?: string;
   }) => (
     <div role="dialog" aria-label="Modal de entrada">
+      {placaInicial && <span>entrada com {placaInicial}</span>}
       <button type="button" onClick={() => onDarSaida({ tipo: "placa", valor: "ABC1D23" })}>
         dar saída da placa
       </button>
@@ -52,9 +55,15 @@ vi.mock("../SaidaVeiculoModal", () => ({
 import { useVeiculoModais, VeiculoModaisProvider } from ".";
 
 function Gatilhos() {
-  const { abrirEntrada, abrirSaida } = useVeiculoModais();
+  const { abrirEntrada, abrirSaida, abrirEntradaComPlaca, abrirSaidaDireta } = useVeiculoModais();
   return (
     <>
+      <button type="button" onClick={() => abrirEntradaComPlaca("QWE4R56")}>
+        abrir entrada com placa
+      </button>
+      <button type="button" onClick={() => abrirSaidaDireta({ tipo: "placa", valor: "HZB5188" })}>
+        abrir saída direta
+      </button>
       <button type="button" onClick={abrirEntrada}>
         abrir entrada
       </button>
@@ -126,6 +135,27 @@ describe("VeiculoModaisProvider", () => {
 
     expect(screen.getByRole("dialog", { name: "Modal de saída" })).toBeInTheDocument();
     expect(screen.queryByText(/saída direta de/)).not.toBeInTheDocument();
+  });
+
+  it("abre a entrada já com a placa da faixa do portão, e a entrada seguinte, pelo menu, vem em branco", async () => {
+    const user = userEvent.setup();
+    renderHost();
+
+    await user.click(screen.getByRole("button", { name: "abrir entrada com placa" }));
+    expect(screen.getByText("entrada com QWE4R56")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "fechar entrada" }));
+    await user.click(screen.getByRole("button", { name: "abrir entrada" }));
+    expect(screen.queryByText(/^entrada com/)).not.toBeInTheDocument();
+  });
+
+  it("abre a saída direta de um veículo do pátio escolhido na faixa do portão", async () => {
+    const user = userEvent.setup();
+    renderHost();
+
+    await user.click(screen.getByRole("button", { name: "abrir saída direta" }));
+    expect(screen.getByRole("dialog", { name: "Modal de saída" })).toBeInTheDocument();
+    expect(screen.getByText("saída direta de HZB5188")).toBeInTheDocument();
   });
 
   it("permite abrir o outro modal depois de fechar o primeiro", async () => {

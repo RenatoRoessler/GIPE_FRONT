@@ -47,9 +47,11 @@ export interface EntradaVeiculoModalProps {
   onSuccess: (message: string) => void;
   // Placa que já está no pátio: o botão principal leva direto à confirmação da saída dela.
   onDarSaida: (busca: SaidaBusca) => void;
+  // Placa já digitada fora do modal (faixa do portão): entra preenchida e consultada, como se tivesse saído do campo.
+  placaInicial?: string;
 }
 
-export function EntradaVeiculoModal({ onClose, onSuccess, onDarSaida }: EntradaVeiculoModalProps) {
+export function EntradaVeiculoModal({ onClose, onSuccess, onDarSaida, placaInicial }: EntradaVeiculoModalProps) {
   const formId = useId();
   // Com um teclado na tela o formulário ganha o espaço do rodapé: os botões voltam quando ele fecha.
   const tecladoAberto = useTecladoAberto();
@@ -98,7 +100,7 @@ export function EntradaVeiculoModal({ onClose, onSuccess, onDarSaida }: EntradaV
   });
 
   const form = useAppForm({
-    defaultValues: { placa: "", categoria: "", modelo: "", cor: "", prisma: "" } as EntradaVeiculoValues,
+    defaultValues: { placa: normalizePlaca(placaInicial ?? ""), categoria: "", modelo: "", cor: "", prisma: "" } as EntradaVeiculoValues,
     validators: {
       onChange: ({ value }) => {
         const result = schema.safeParse(value);
@@ -176,6 +178,15 @@ export function EntradaVeiculoModal({ onClose, onSuccess, onDarSaida }: EntradaV
   }, [modelos]);
 
   const isSending = mutation.isPending;
+
+  // Placa vinda da faixa do portão: consulta o cadastro uma vez, ao abrir, para preencher modelo, cor e categoria.
+  useEffect(() => {
+    if (placaInicial) {
+      void handlePlacaBlur(placaInicial);
+    }
+    // Só ao abrir: depois disso a consulta é pelo campo, ao sair dele.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function handleConcluir() {
     onSuccess("Entrada registrada.");
