@@ -29,7 +29,8 @@ export const TableArea = styled.div`
   border-radius: ${({ theme }) => theme.radii.md};
   overflow-x: auto;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+  /* Abaixo de md a tabela vira cartões (ver cartoesAte da Table): sem moldura e sem rolagem lateral. */
+  @media (max-width: calc(${({ theme }) => theme.breakpoints.md} - 1px)) {
     border: none;
     border-radius: 0;
     overflow-x: visible;

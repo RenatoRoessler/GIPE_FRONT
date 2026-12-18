@@ -76,7 +76,7 @@ export function UsuariosList({ onNovo, onEditar }: UsuariosListProps) {
 
   return (
     <TableArea>
-      <Table>
+      <Table cartoesAte="md">
         <TableHead>
           <TableRow>
             <TableCell head>Nome</TableCell>

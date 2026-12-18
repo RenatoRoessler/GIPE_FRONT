@@ -30,6 +30,13 @@ export const TableArea = styled.div<{ $refreshing: boolean }>`
   overflow-x: auto;
   opacity: ${({ $refreshing }) => ($refreshing ? 0.6 : 1)};
   transition: opacity 0.15s ease;
+
+  /* Abaixo de md a tabela vira cartões (ver cartoesAte da Table): sem moldura e sem rolagem lateral. */
+  @media (max-width: calc(${({ theme }) => theme.breakpoints.md} - 1px)) {
+    border: none;
+    border-radius: 0;
+    overflow-x: visible;
+  }
 `;
 
 export const Primary = styled.span`

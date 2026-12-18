@@ -2,21 +2,28 @@
 
 import styled from "styled-components";
 
-export const StyledTable = styled.table`
+// Até onde a tabela vira cartões: `sm` (480px, o padrão) ou `md` (767px), para as listas largas, que no tablet em retrato
+// só rolariam para o lado.
+export type TableCorte = "sm" | "md";
+
+const abaixoDoCorte = ({ theme, $corte }: { theme: { breakpoints: { sm: string; md: string } }; $corte: TableCorte }) =>
+  `@media (max-width: ${$corte === "md" ? `${parseInt(theme.breakpoints.md, 10) - 1}px` : theme.breakpoints.sm})`;
+
+export const StyledTable = styled.table<{ $corte: TableCorte }>`
   width: 100%;
   border-collapse: collapse;
   font-size: ${({ theme }) => theme.fontSizes.sm};
   color: ${({ theme }) => theme.colors.text};
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+  ${abaixoDoCorte} {
     display: block;
   }
 `;
 
-export const StyledTableHead = styled.thead`
+export const StyledTableHead = styled.thead<{ $corte: TableCorte }>`
   background-color: ${({ theme }) => theme.colors.surface};
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+  ${abaixoDoCorte} {
     /* Em cartões os rótulos vêm de data-label; o cabeçalho sai da tela mas segue para leitores de tela. */
     position: absolute;
     width: 1px;
@@ -27,13 +34,13 @@ export const StyledTableHead = styled.thead`
   }
 `;
 
-export const StyledTableBody = styled.tbody`
-  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+export const StyledTableBody = styled.tbody<{ $corte: TableCorte }>`
+  ${abaixoDoCorte} {
     display: block;
   }
 `;
 
-export const StyledTableRow = styled.tr<{ $clickable: boolean; $selected?: boolean }>`
+export const StyledTableRow = styled.tr<{ $clickable: boolean; $selected?: boolean; $corte: TableCorte }>`
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
   cursor: ${({ $clickable }) => ($clickable ? "pointer" : "default")};
   background-color: ${({ $selected, theme }) => ($selected ? theme.colors.primarySoft : "transparent")};
@@ -43,13 +50,13 @@ export const StyledTableRow = styled.tr<{ $clickable: boolean; $selected?: boole
     background-color: ${({ $clickable, theme }) => ($clickable ? theme.colors.primarySoft : "transparent")};
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+  ${abaixoDoCorte} {
     display: block;
     padding: ${({ theme }) => theme.space[3]}px 0;
   }
 `;
 
-export const StyledTableCell = styled.td<{ $align: "left" | "right"; $numeric: boolean }>`
+export const StyledTableCell = styled.td<{ $align: "left" | "right"; $numeric: boolean; $corte: TableCorte }>`
   padding: ${({ theme }) => theme.space[3]}px;
   text-align: ${({ $align }) => $align};
   vertical-align: middle;
@@ -64,7 +71,7 @@ export const StyledTableCell = styled.td<{ $align: "left" | "right"; $numeric: b
     white-space: nowrap;
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+  ${abaixoDoCorte} {
     display: flex;
     justify-content: space-between;
     gap: ${({ theme }) => theme.space[3]}px;

@@ -123,7 +123,7 @@ export function ConveniadasList({
 
   return (
     <TableArea $refreshing={isPlaceholderData} aria-busy={isPlaceholderData}>
-      <Table>
+      <Table cartoesAte="md">
         <TableHead>
           <TableRow>
             <TableCell head>Empresa</TableCell>
