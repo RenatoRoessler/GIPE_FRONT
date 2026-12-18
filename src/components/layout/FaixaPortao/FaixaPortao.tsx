@@ -2,10 +2,12 @@
 
 import { useCaixaAberto } from "@/components/caixa/useCaixa";
 import { useVagasPatio } from "@/components/patio/useVagasPatio";
+import { useTecladoCampo } from "@/components/teclado";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useCurrentUser } from "@/contexts/CurrentUserContext";
 import { AREA, podeAcessar } from "@/lib/permissoes";
+import { TECLADO_PLACA } from "@/lib/teclado/tipos";
 import { Acoes, CampoPlaca, Estado, EstadoLink, Faixa } from "./FaixaPortao.styles";
 import { usePortao } from "./usePortao";
 
@@ -26,6 +28,8 @@ export function FaixaPortao() {
   const vagas = useVagasPatio();
   const veCaixa = podeAcessar(user?.perfil, AREA.Caixa);
   const caixa = useCaixaAberto({ enabled: veCaixa });
+  // Tablet em tela grande também é aparelho de toque: lá a placa usa o teclado do Murel, e não o do sistema.
+  const tecladoProps = useTecladoCampo(TECLADO_PLACA);
 
   return (
     <Faixa>
@@ -41,6 +45,7 @@ export function FaixaPortao() {
           autoCapitalize="characters"
           spellCheck={false}
           maxLength={8}
+          {...tecladoProps}
         />
         {/* Botão padrão do formulário: o Enter decide entre entrada e saída; o botão Entrada abre sempre a entrada. */}
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />

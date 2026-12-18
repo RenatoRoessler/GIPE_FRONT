@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import type { PatioVeiculo } from "@/types/patio";
 
@@ -58,6 +58,10 @@ beforeEach(() => {
 });
 
 describe("BalcaoPage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("mostra a placa, Entrada e Saída, as vagas livres e o caixa", () => {
     renderWithProviders(<BalcaoPage />);
 
@@ -130,5 +134,22 @@ describe("BalcaoPage", () => {
     renderWithProviders(<BalcaoPage />);
 
     expect(screen.queryByRole("link", { name: /Caixa/ })).not.toBeInTheDocument();
+  });
+
+  it("em aparelho de toque a placa usa o teclado do Murel e o campo não pega foco sozinho", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({ matches: query.includes("pointer: coarse"), media: query, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+    renderWithProviders(<BalcaoPage />);
+
+    expect(screen.getByLabelText("Placa")).toHaveAttribute("inputmode", "none");
+    expect(screen.getByLabelText("Placa")).not.toHaveFocus();
+  });
+
+  it("no computador o campo já abre com o foco, para digitar a placa direto", () => {
+    renderWithProviders(<BalcaoPage />);
+
+    expect(screen.getByLabelText("Placa")).toHaveFocus();
   });
 });

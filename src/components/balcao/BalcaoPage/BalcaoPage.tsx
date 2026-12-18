@@ -1,6 +1,7 @@
 "use client";
 
 import { useCaixaAberto } from "@/components/caixa/useCaixa";
+import { MEDIA_TOQUE, useTecladoCampo } from "@/components/teclado/useTecladoCampo";
 import { usePortao } from "@/components/layout/FaixaPortao/usePortao";
 import { PatioCard } from "@/components/patio/PatioView/PatioCard";
 import { resumoVagas } from "@/components/layout/FaixaPortao/FaixaPortao";
@@ -10,7 +11,9 @@ import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useCurrentUser } from "@/contexts/CurrentUserContext";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { AREA, podeAcessar } from "@/lib/permissoes";
+import { TECLADO_PLACA } from "@/lib/teclado/tipos";
 import type { PatioFiltros } from "@/types/patio";
 import {
   Acoes,
@@ -49,6 +52,9 @@ export function BalcaoPage() {
   const vagas = useVagasPatio();
   const veCaixa = podeAcessar(user?.perfil, AREA.Caixa);
   const caixa = useCaixaAberto({ enabled: veCaixa });
+  // No celular a placa usa o teclado do Murel (que abre ao tocar no campo); focar sozinho o abriria por cima da tela inteira.
+  const toque = useMediaQuery(MEDIA_TOQUE);
+  const tecladoProps = useTecladoCampo(TECLADO_PLACA);
 
   const veiculos = patio.data ?? [];
   const maisAntigos = [...veiculos].sort((a, b) => b.minutosPermanencia - a.minutosPermanencia || a.placa.localeCompare(b.placa, "pt-BR")).slice(0, BALCAO_LIMITE);
@@ -75,7 +81,8 @@ export function BalcaoPage() {
               autoCapitalize="characters"
               spellCheck={false}
               maxLength={8}
-              autoFocus
+              autoFocus={!toque}
+              {...tecladoProps}
             />
             {invalida && <Erro id="balcao-placa-erro">Informe a placa completa, com 7 caracteres.</Erro>}
             <Acoes>
