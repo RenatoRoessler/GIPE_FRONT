@@ -42,7 +42,7 @@ Sistema de gestão operacional para estacionamentos com controle granular de pre
 
 ## Brand Commitments
 
-Nenhuma marca, paleta ou identidade visual definida ainda — greenfield total. A skill `claude-design`/impeccable tem liberdade para propor um mundo visual moderno e ousado do zero.
+Identidade **Murel** já implantada (ver `docs/specs/identidade-murel/design.md` e `src/styles/theme.ts`): asfalto `#0E1729`, giz `#F4F1E8` e amarelo faixa `#FFC20E`; Plus Jakarta Sans para texto e JetBrains Mono para placas, horários, valores e códigos. O amarelo marca **uma ação primária por tela**. Sem gradiente, vidro ou brilho. Redesenhos de layout herdam este mundo visual: mudam estrutura e composição, não paleta nem fontes.
 
 ## Evidence on Hand
 
