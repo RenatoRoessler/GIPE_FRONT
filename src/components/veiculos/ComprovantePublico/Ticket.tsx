@@ -84,6 +84,8 @@ export function Ticket({ comprovante, pagamento, pago, agoraServidorMs }: Ticket
   const faixaEmMs = parseApiDate(faixa?.dataHora)?.getTime();
   const minutosAteFaixa = faixaEmMs === undefined ? null : Math.max(0, Math.ceil((faixaEmMs - agoraServidorMs) / 60_000));
   const diferencaPrevista = faixa ? faixa.valor - valorPago : null;
+  // Antes do Pix existir não há "cobre até"; o valor vale até o minuto anterior à próxima faixa.
+  const limiteEstimado = faixaEmMs === undefined ? null : formatTime(new Date(faixaEmMs - 60_000).toISOString());
 
   // O PDF é gerado no aparelho (sem chamada extra à API); o QR dele aponta para esta mesma página. Depois de
   // pago, o PDF é o recibo do Pix.
@@ -178,12 +180,18 @@ export function Ticket({ comprovante, pagamento, pago, agoraServidorMs }: Ticket
                     <Texto>
                       {limite ? (
                         <>
-                          Pague agora e saia até <strong>{limite}</strong> sem pagar mais nada. Se passar desse horário, você paga só a diferença.
+                          Este valor cobre sua permanência até as <strong>{limite}</strong>. Se sair depois, você paga a diferença na saída.
                         </>
                       ) : cobreAte === null ? (
-                        "Pague agora e saia sem pagar mais nada."
+                        limiteEstimado ? (
+                          <>
+                            Este valor cobre sua permanência até as <strong>{limiteEstimado}</strong>. Se sair depois, você paga a diferença na saída.
+                          </>
+                        ) : (
+                          "Este valor cobre sua permanência até agora. Se o valor mudar até a saída, você paga a diferença."
+                        )
                       ) : (
-                        "Pague agora e saia sem fila. Se passar do tempo coberto, você paga só a diferença."
+                        "Este valor cobre sua permanência no tempo pago. Se sair depois, você paga a diferença na saída."
                       )}
                     </Texto>
                   </>
@@ -253,7 +261,7 @@ export function Ticket({ comprovante, pagamento, pago, agoraServidorMs }: Ticket
                       {pagamento.erro === "indisponivel" ? "Pix indisponível no momento. Você pode pagar na saída." : "Não foi possível gerar o Pix. Tente novamente."}
                     </ActionError>
                   )}
-                  <Texto>Seu primeiro pagamento já foi descontado. Pague a diferença e saia sem pagar mais nada.</Texto>
+                  <Texto>Seu primeiro pagamento já foi descontado. Pague só a diferença para cobrir o tempo adicional.</Texto>
                 </>
               )}
             </>
