@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.588",
+      "type": "feat",
+      "scope": "ticket",
+      "title": "explica até quando o valor do ticket digital vale",
+      "description": "Troca \"Pague agora e saia sem pagar mais nada\" por um texto que informa\naté que horas o valor cobre a permanência e que, se o cliente sair\ndepois, a diferença é paga na saída. Antes do Pix existir, o horário é\nestimado como 1 minuto antes da próxima faixa. Os demais avisos do\nticket seguem o mesmo tom, sem prometer que não haverá nova cobrança.",
+      "date": "2026-12-21T16:50:36-03:00"
+    },
+    {
       "version": "1.0.585",
       "type": "feat",
       "scope": "layout",
