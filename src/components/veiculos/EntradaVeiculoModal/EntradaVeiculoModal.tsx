@@ -40,6 +40,8 @@ import { ModeloField } from "../ModeloField";
 import { useModelos } from "../useModelos";
 import { usePlacaLookup } from "../usePlacaLookup";
 import { Confirmacao, Form, Pendencia } from "./EntradaVeiculoModal.styles";
+import type { RecebimentoResumo } from "@/types/recebimentoAntecipado";
+import { RecebimentoAntecipadoStep, RecebimentoConfirmado } from "../RecebimentoAntecipado";
 import { CATEGORIA_OPTIONS, CATEGORIAS, listaEmPortugues, mensagensDoErro, placaHint } from "./entradaVeiculo";
 
 export interface EntradaVeiculoModalProps {
@@ -61,6 +63,11 @@ export function EntradaVeiculoModal({ onClose, onSuccess, onDarSaida, placaInici
   const [entrada, setEntrada] = useState<EntradaRegistrada | null>(null);
   const [etapaGancho, setEtapaGancho] = useState(true);
   const irParaRecibo = useCallback(() => setEtapaGancho(false), []);
+  // Cobrança antecipada, depois do comprovante: fechada, em andamento ou já recebida (o resumo vai para a confirmação).
+  const [recebimento, setRecebimento] = useState<"fechado" | "cobrando" | RecebimentoResumo>("fechado");
+  const [enviandoRecebimento, setEnviandoRecebimento] = useState(false);
+  const cobrando = recebimento === "cobrando";
+  const recebido = typeof recebimento === "object";
 
   // O que a consulta da placa preencheu (e que ainda não foi mexido): sai junto quando a placa muda.
   const autoPreenchido = useRef<{ modelo?: string; cor?: string; categoria?: string }>({});
@@ -194,6 +201,10 @@ export function EntradaVeiculoModal({ onClose, onSuccess, onDarSaida, placaInici
   }
 
   function handleClose() {
+    // O recebimento está sendo enviado: sair agora esconderia o resultado.
+    if (enviandoRecebimento) {
+      return;
+    }
     // A entrada já foi registrada: fechar o comprovante não descarta nada.
     if (entrada) {
       handleConcluir();
@@ -332,8 +343,8 @@ export function EntradaVeiculoModal({ onClose, onSuccess, onDarSaida, placaInici
   return (
     <Modal
       open
-      title={entrada && etapaGancho ? "Quadro de chaves" : "Registrar entrada"}
-      size={entrada && !etapaGancho ? "lg" : "md"}
+      title={entrada && etapaGancho ? "Quadro de chaves" : cobrando || recebido ? "Cobrar antecipado" : "Registrar entrada"}
+      size={entrada && !etapaGancho && !cobrando && !recebido ? "lg" : "md"}
       onClose={handleClose}
       closeOnBackdrop={false}
       footer={
@@ -379,8 +390,22 @@ export function EntradaVeiculoModal({ onClose, onSuccess, onDarSaida, placaInici
             onPular={irParaRecibo}
           />
         </>
+      ) : entrada && cobrando ? (
+        <RecebimentoAntecipadoStep
+          entrada={entrada}
+          onVoltar={() => setRecebimento("fechado")}
+          onRecebido={setRecebimento}
+          onEnviandoChange={setEnviandoRecebimento}
+        />
+      ) : entrada && recebido ? (
+        <RecebimentoConfirmado recebimento={recebimento} onConcluir={handleConcluir} />
       ) : entrada ? (
-        <ReciboEntradaStep entrada={entrada} onConcluir={handleConcluir} />
+        <ReciboEntradaStep
+          entrada={entrada}
+          onConcluir={handleConcluir}
+          // Mensalista não paga na entrada: não há o que receber antes.
+          onReceberAntecipado={entrada.mensalista ? undefined : () => setRecebimento("cobrando")}
+        />
       ) : (
         <>
           {mutation.isError && (

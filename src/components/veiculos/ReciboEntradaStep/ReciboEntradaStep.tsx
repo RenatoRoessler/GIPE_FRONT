@@ -15,9 +15,11 @@ import type { ReciboEntradaData } from "./ReciboEntradaConteudo";
 export interface ReciboEntradaStepProps {
   entrada: EntradaRegistrada;
   onConcluir: () => void;
+  // Quando informado, oferece o botão "Receber Antecipado" antes de "Concluir".
+  onReceberAntecipado?: () => void;
 }
 
-export function ReciboEntradaStep({ entrada, onConcluir }: ReciboEntradaStepProps) {
+export function ReciboEntradaStep({ entrada, onConcluir, onReceberAntecipado }: ReciboEntradaStepProps) {
   // Mesma consulta do recibo de saída (cacheada). Se falhar, o comprovante sai sem os dados da empresa.
   const { data: empresa } = useQuery({
     queryKey: EMPRESA_QUERY_KEY,
@@ -64,6 +66,11 @@ export function ReciboEntradaStep({ entrada, onConcluir }: ReciboEntradaStepProp
       </Success>
       <ComprovanteEntradaDigital data={data} />
       <Actions>
+        {onReceberAntecipado && (
+          <Button type="button" onClick={onReceberAntecipado}>
+            Receber Antecipado
+          </Button>
+        )}
         <Button type="button" variant="secondary" onClick={onConcluir}>
           Concluir
         </Button>

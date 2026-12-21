@@ -23,6 +23,10 @@ vi.mock("@/lib/api/services/veiculo", () => ({ consultarPlaca: vi.fn(), listMode
 vi.mock("@/lib/api/services/quadroChaves", () => ({ listQuadros: vi.fn().mockResolvedValue([]), escolherQuadroChave: vi.fn() }));
 vi.mock("@/lib/api/services/configuracao", () => ({ getConfiguracao: vi.fn(), updateConfiguracao: vi.fn() }));
 vi.mock("@/lib/api/services/empresa", () => ({ getEmpresa: vi.fn().mockRejectedValue(new Error("sem empresa")) }));
+vi.mock("@/lib/api/services/recebimentoAntecipado", () => ({
+  consultarTabelaAntecipado: vi.fn(),
+  registrarPagamentoAntecipado: vi.fn(),
+}));
 
 // O leitor em si é testado à parte: aqui ele só devolve uma placa lida.
 vi.mock("../LeitorPlacaModal", () => ({
@@ -55,6 +59,8 @@ vi.mock("../LeitorPlacaModal", () => ({
 import { getConfiguracao } from "@/lib/api/services/configuracao";
 import { consultarSaida, listPatio, registrarEntrada } from "@/lib/api/services/patio";
 import { escolherQuadroChave, listQuadros } from "@/lib/api/services/quadroChaves";
+import { getEmpresa } from "@/lib/api/services/empresa";
+import { consultarTabelaAntecipado, registrarPagamentoAntecipado } from "@/lib/api/services/recebimentoAntecipado";
 import { consultarPlaca } from "@/lib/api/services/veiculo";
 import { EntradaVeiculoModal } from "./EntradaVeiculoModal";
 
@@ -936,5 +942,104 @@ describe("EntradaVeiculoModal: nomes acessíveis das categorias", () => {
       expect(radio).toHaveAccessibleName();
       expect(radio).not.toHaveAccessibleName(/^\d+$/);
     }
+  });
+});
+
+describe("EntradaVeiculoModal: recebimento antecipado", () => {
+  const tabela = {
+    patioId: 10,
+    descricao: null,
+    faixas: [
+      { minutos: 60, valor: 5, diaria: false, horaLimite: "11:06", proximoDia: false },
+      { minutos: 120, valor: 10, diaria: false, horaLimite: "12:06", proximoDia: false },
+    ],
+  };
+
+  async function registrar(mensalista = false) {
+    vi.mocked(registrarEntrada).mockResolvedValue({ ...registrada, mensalista });
+    const user = userEvent.setup();
+    renderModal();
+    await preencher(user);
+    await user.click(screen.getByRole("button", { name: "Registrar entrada" }));
+    await screen.findByText("Entrada registrada");
+    return user;
+  }
+
+  beforeEach(() => {
+    vi.mocked(registrarEntrada).mockReset();
+    vi.mocked(listQuadros).mockReset().mockResolvedValue([]);
+    vi.mocked(getEmpresa)
+      .mockReset()
+      .mockResolvedValue({ payments: { dinheiro: true, pix: true, cartaoCredito: true, cartaoDebito: true } } as Awaited<ReturnType<typeof getEmpresa>>);
+    vi.mocked(consultarTabelaAntecipado).mockReset().mockResolvedValue(tabela);
+    vi.mocked(registrarPagamentoAntecipado).mockReset().mockResolvedValue(undefined);
+    handlers.onClose.mockReset();
+    handlers.onSuccess.mockReset();
+  });
+
+  it("o comprovante oferece Receber Antecipado e Concluir", async () => {
+    await registrar();
+    expect(screen.getByRole("button", { name: "Receber Antecipado" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Concluir" })).toBeInTheDocument();
+  });
+
+  it("mensalista não paga na entrada: sem o botão", async () => {
+    await registrar(true);
+    expect(screen.queryByRole("button", { name: "Receber Antecipado" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Concluir" })).toBeInTheDocument();
+  });
+
+  it("comprovante, cobrança, confirmação e concluir", async () => {
+    const user = await registrar();
+    await user.click(screen.getByRole("button", { name: "Receber Antecipado" }));
+
+    expect(await screen.findByRole("group", { name: "Por quanto tempo?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Cobrar antecipado" })).toBeInTheDocument();
+    expect(consultarTabelaAntecipado).toHaveBeenCalledWith(10, "2026-10-17T10:06:06.2094", expect.any(AbortSignal));
+
+    await user.click(await screen.findByRole("button", { name: /^Receber R\$/ }));
+    expect(await screen.findByText("Recebimento registrado")).toBeInTheDocument();
+    expect(registrarPagamentoAntecipado).toHaveBeenCalledWith(10, { valor: 10, formaPagamento: 2 });
+    expect(screen.getByText("Pode sair até 12:06")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Concluir" }));
+    expect(handlers.onSuccess).toHaveBeenCalledWith("Entrada registrada.");
+    expect(handlers.onClose).toHaveBeenCalled();
+  });
+
+  it("voltar da cobrança leva ao comprovante sem registrar pagamento", async () => {
+    const user = await registrar();
+    await user.click(screen.getByRole("button", { name: "Receber Antecipado" }));
+    await user.click(await screen.findByRole("button", { name: "Voltar" }));
+
+    expect(await screen.findByRole("button", { name: "Receber Antecipado" })).toBeInTheDocument();
+    expect(registrarPagamentoAntecipado).not.toHaveBeenCalled();
+    expect(handlers.onClose).not.toHaveBeenCalled();
+  });
+
+  it("enquanto o recebimento é enviado, fechar o modal não faz nada", async () => {
+    let concluir: () => void = () => {};
+    vi.mocked(registrarPagamentoAntecipado).mockReturnValue(new Promise<void>((resolve) => (concluir = resolve)));
+    const user = await registrar();
+    await user.click(screen.getByRole("button", { name: "Receber Antecipado" }));
+    await user.click(await screen.findByRole("button", { name: /^Receber R\$/ }));
+    await screen.findByRole("button", { name: "Registrando recebimento…" });
+
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(handlers.onClose).not.toHaveBeenCalled();
+
+    concluir();
+    expect(await screen.findByText("Recebimento registrado")).toBeInTheDocument();
+  });
+
+  it("fechar na confirmação conclui a entrada já registrada", async () => {
+    const user = await registrar();
+    await user.click(screen.getByRole("button", { name: "Receber Antecipado" }));
+    await user.click(await screen.findByRole("button", { name: /^Receber R\$/ }));
+    await screen.findByText("Recebimento registrado");
+
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(handlers.onSuccess).toHaveBeenCalledWith("Entrada registrada.");
+    expect(handlers.onClose).toHaveBeenCalled();
   });
 });

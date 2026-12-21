@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import type { EntradaRegistrada } from "@/types/veiculo";
@@ -38,5 +39,24 @@ describe("ReciboEntradaStep", () => {
     expect(within(tela).getByText("FLP3C88")).toBeInTheDocument();
     expect(within(tela).getByRole("img", { name: "QR Code do ticket 7" })).toBeInTheDocument();
     expect(await within(tela).findByText("Estacionamento Central")).toBeInTheDocument();
+  });
+
+  it("sem a prop não oferece Receber Antecipado", () => {
+    renderWithProviders(<ReciboEntradaStep entrada={entrada} onConcluir={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Receber Antecipado" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Concluir" })).toBeInTheDocument();
+  });
+
+  it("com a prop oferece Receber Antecipado antes de Concluir e chama a ação ao tocar", async () => {
+    const onReceberAntecipado = vi.fn();
+    const onConcluir = vi.fn();
+    renderWithProviders(<ReciboEntradaStep entrada={entrada} onConcluir={onConcluir} onReceberAntecipado={onReceberAntecipado} />);
+
+    const botoes = screen.getAllByRole("button").map((botao) => botao.textContent);
+    expect(botoes.indexOf("Receber Antecipado")).toBeLessThan(botoes.indexOf("Concluir"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Receber Antecipado" }));
+    expect(onReceberAntecipado).toHaveBeenCalledTimes(1);
+    expect(onConcluir).not.toHaveBeenCalled();
   });
 });
