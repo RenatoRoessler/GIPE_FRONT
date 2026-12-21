@@ -2,6 +2,14 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.593",
+      "type": "feat",
+      "scope": "entrada",
+      "title": "permite receber o valor antecipado ao registrar a entrada",
+      "description": "Depois de registrar a entrada, o comprovante passa a ter o botão \"Receber\nAntecipado\". Ele abre a cobrança no mesmo modal: o operador escolhe o\nperíodo (1h, 2h, 3h, diária...) entre as faixas da tabela de preço do\npátio, vê até que horas o cliente pode sair e escolhe a forma de pagamento\naceita pela empresa. O botão diz o valor e a forma (\"Receber R$ 10,00 no\nPix\"). Se o cliente passar do horário, paga só a diferença na saída.\n\n- Os valores e horários vêm do servidor; a tela não calcula preço.\n- O envio trava a tela e o fechamento do modal, para não cobrar duas vezes.\n- Em caso de erro, as escolhas ficam e dá para tentar de novo; nada é dado\n  como pago sem a confirmação do servidor.\n- Mensalista não vê o botão, pois não paga na entrada.\n- Depois de receber, o pátio e o caixa são atualizados.",
+      "date": "2026-12-21T20:05:07-03:00"
+    },
+    {
       "version": "1.0.588",
       "type": "feat",
       "scope": "ticket",
