@@ -53,6 +53,7 @@ export const Tile = styled.label<{
   $disabled: boolean;
   $hasError: boolean;
   $withIcon?: boolean;
+  $withSublabel?: boolean;
   $card?: boolean;
   $highlight?: boolean;
   $inline?: boolean;
@@ -95,6 +96,16 @@ export const Tile = styled.label<{
         background-color: ${theme.colors.text};
         color: ${theme.colors.background};
       `}
+    `}
+
+  /* Com segunda linha (período e valor) o tile é mais baixo que o de ícone, para caber 4 por linha no celular. */
+  ${({ $withSublabel, theme }) =>
+    $withSublabel &&
+    css`
+      min-height: ${theme.layout.touchTarget};
+      gap: ${theme.space[1]}px;
+      padding: ${theme.space[2]}px ${theme.space[1]}px;
+      border-radius: ${theme.radii.md};
     `}
 
   /* Compacto (só no celular): mantém o ícone, com fonte, ícone e altura menores para o nome caber. */
@@ -164,6 +175,13 @@ export const RadioInput = styled.input`
 `;
 
 // A seleção também é dita pela marca, não só pela cor.
+export const Sublabel = styled.span`
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  font-weight: ${({ theme }) => theme.fontWeights.regular};
+  line-height: 1.2;
+  white-space: nowrap;
+`;
+
 export const IconSlot = styled.span`
   display: flex;
   color: inherit;

@@ -150,4 +150,23 @@ describe("OptionGroup: variante inline", () => {
     renderWithTheme(<OptionGroup legend="Forma" options={options} value="2" onChange={() => {}} />);
     expect(screen.getByTestId("icone-dinheiro")).toBeInTheDocument();
   });
+  it("mostra o sublabel como segunda linha do tile e mantém o nome acessível", () => {
+    const periodos = [
+      { value: "60", label: "1h", sublabel: "R$ 5,00", ariaLabel: "1 hora, R$ 5,00, pode sair até 18:20" },
+      { value: "120", label: "2h", sublabel: "R$ 10,00" },
+    ];
+    const onChange = vi.fn();
+    renderWithTheme(<OptionGroup legend="Por quanto tempo?" options={periodos} value="120" onChange={onChange} columns={4} />);
+
+    expect(screen.getByText("R$ 5,00")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "1 hora, R$ 5,00, pode sair até 18:20" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /2h/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: /1 hora/ }));
+    expect(onChange).toHaveBeenCalledWith("60");
+  });
+
+  it("sem sublabel não renderiza segunda linha", () => {
+    renderWithTheme(<OptionGroup legend="Forma" options={[{ value: "a", label: "Pix" }]} value="a" onChange={() => {}} />);
+    expect(screen.getByRole("radio", { name: "Pix" })).toBeChecked();
+  });
 });

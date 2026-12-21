@@ -14,6 +14,7 @@ import {
   Mark,
   Options,
   RadioInput,
+  Sublabel,
   Tile,
 } from "./OptionGroup.styles";
 
@@ -22,6 +23,8 @@ export interface OptionGroupOption {
   label: string;
   // Ícone decorativo (o rótulo continua sendo o nome acessível); com ícone o tile fica em coluna.
   icon?: ReactNode;
+  // Só na variante "tile": segunda linha do tile (ex.: o valor sob o nome do período). Com ela o tile fica em coluna, sem a marca do rádio.
+  sublabel?: string;
   // Só na variante "card": valor em destaque, conteúdo abaixo do nome e selo de texto sobre a borda.
   aside?: ReactNode;
   detail?: ReactNode;
@@ -69,17 +72,19 @@ export function OptionGroup({
   return (
     <Fieldset disabled={disabled} aria-invalid={Boolean(error)}>
       <Legend>{legend}</Legend>
-      <Options $withIcon={!card && options.some((option) => Boolean(option.icon))} $columns={columns} $mobileColumns={mobileColumns} $card={card} $inline={inline}>
+      <Options $withIcon={!card && options.some((option) => Boolean(option.icon) || Boolean(option.sublabel))} $columns={columns} $mobileColumns={mobileColumns} $card={card} $inline={inline}>
         {options.map((option) => {
           const checked = option.value === value;
           const withIcon = !card && !inline && Boolean(option.icon);
+          const withSublabel = !card && !inline && Boolean(option.sublabel);
           return (
             <Tile
               key={option.value}
               $checked={checked}
               $disabled={disabled || Boolean(option.disabled)}
               $hasError={Boolean(error)}
-              $withIcon={withIcon}
+              $withIcon={withIcon || withSublabel}
+              $withSublabel={withSublabel}
               $card={card}
               $inline={inline}
               $highlight={card && Boolean(option.badge)}
@@ -94,7 +99,7 @@ export function OptionGroup({
                 aria-label={option.ariaLabel}
                 onChange={() => onChange(option.value)}
               />
-              <Mark $checked={checked} $withIcon={withIcon} $card={card} aria-hidden="true" />
+              <Mark $checked={checked} $withIcon={withIcon || withSublabel} $card={card} aria-hidden="true" />
               {card ? (
                 <>
                   {option.badge && <Badge>{option.badge}</Badge>}
@@ -108,6 +113,7 @@ export function OptionGroup({
                 <>
                   {option.icon && <IconSlot aria-hidden="true">{option.icon}</IconSlot>}
                   {option.label}
+                  {withSublabel && <Sublabel>{option.sublabel}</Sublabel>}
                 </>
               )}
             </Tile>
