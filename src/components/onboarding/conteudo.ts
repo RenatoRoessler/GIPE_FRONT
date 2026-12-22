@@ -50,7 +50,7 @@ export const CONTEUDO_MODULOS: Record<string, ConteudoModulo> = {
       "Cuida da cobrança das empresas conveniadas. Junta as saídas ainda não cobradas em uma fatura com vencimento, acompanha as emitidas e registra o pagamento ou o cancelamento.",
   },
   "/notas-fiscais": {
-    texto: "Mostra as notas fiscais emitidas pelas saídas, para você consultar e acompanhar a situação de cada uma.",
+    texto: "Reúne os pedidos de nota fiscal dos clientes. Emita a nota no portal e lance aqui o número dela; dá para completar o CPF/CNPJ, corrigir, desfazer o lançamento ou descartar um pedido.",
   },
   "/minha-empresa": {
     texto:

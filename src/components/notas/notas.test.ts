@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { NotaFiscal } from "@/types/notaFiscal";
 import { ABAS, abaUrl, parseAba } from "./aba";
-import { colunasVisiveis, ordenarLancadas, ordenarPendentes, resumirNotas, textoResumo } from "./notas";
+import { casaBusca, ehAtrasada, filtrarPendentes, ordenarLancadas, ordenarPendentes, periodoDoFiltro, podeDesfazer, possivelDuplicada, resumirNotas, rotuloIdade, textoCopiar, textoResumo, tituloNota } from "./notas";
 
 function nota(extra: Partial<NotaFiscal> = {}): NotaFiscal {
   return {
@@ -10,8 +10,17 @@ function nota(extra: Partial<NotaFiscal> = {}): NotaFiscal {
     dataSolicitacao: null,
     dataLancamento: null,
     documento: null,
+    nome: null,
     email: null,
     placa: null,
+    servico: null,
+    descricaoFormaPagamento: null,
+    numeroNfse: null,
+    chaveAcesso: null,
+    codigoVerificacao: null,
+    dataEmissaoNfse: null,
+    possuiPdf: false,
+    nfseEmissaoGuid: null,
     ...extra,
   };
 }
@@ -59,28 +68,92 @@ describe("resumirNotas", () => {
   });
 });
 
-describe("colunasVisiveis", () => {
-  it("só mostra a coluna que algum registro preenche", () => {
-    expect(colunasVisiveis([nota({ email: "a@b.co" }), nota({ valor: 10 })], "pendentes")).toEqual({
-      cliente: true,
-      placa: false,
-      valor: true,
-      lancamento: false,
-    });
+const HOJE = new Date(2026, 11, 22, 15, 0);
+
+describe("idade e atraso", () => {
+  it("conta dias de calendário, não horas", () => {
+    expect(rotuloIdade(nota({ dataSolicitacao: "2026-12-22T00:01:00" }), HOJE)).toBe("hoje");
+    expect(rotuloIdade(nota({ dataSolicitacao: "2026-12-21T23:59:00" }), HOJE)).toBe("ontem");
+    expect(rotuloIdade(nota({ dataSolicitacao: "2026-12-18T10:12:02" }), HOJE)).toBe("há 4 dias");
+    expect(rotuloIdade(nota(), HOJE)).toBeNull();
   });
 
-  it("o documento sozinho também mostra a coluna do cliente", () => {
-    expect(colunasVisiveis([nota({ documento: "52998224725" })], "pendentes").cliente).toBe(true);
+  it("atrasada é 2 dias ou mais", () => {
+    expect(ehAtrasada(nota({ dataSolicitacao: "2026-12-21T10:00:00" }), HOJE)).toBe(false);
+    expect(ehAtrasada(nota({ dataSolicitacao: "2026-12-20T23:00:00" }), HOJE)).toBe(true);
+  });
+});
+
+describe("busca e filtros", () => {
+  const maria = nota({ notaFiscalId: 1, nome: "Maria Conceição", documento: "52998224725", placa: "HZB5188", servico: "Lavagem", email: "m@x.co", dataSolicitacao: "2026-12-18T10:00:00" });
+  const joao = nota({ notaFiscalId: 2, email: "joao@x.co", servico: "Estacionamento", dataSolicitacao: "2026-12-22T09:00:00", numeroNfse: "1042" });
+
+  it("ignora caixa e acento e olha placa, nome, e-mail, serviço e número", () => {
+    expect(casaBusca(maria, "conceicao")).toBe(true);
+    expect(casaBusca(maria, "hzb")).toBe(true);
+    expect(casaBusca(maria, "LAVAGEM")).toBe(true);
+    expect(casaBusca(joao, "1042")).toBe(true);
+    expect(casaBusca(joao, "maria")).toBe(false);
   });
 
-  it("a data do lançamento só aparece nas lançadas", () => {
-    const notas = [nota({ dataLancamento: "2026-10-10T10:00:00" })];
-    expect(colunasVisiveis(notas, "pendentes").lancamento).toBe(false);
-    expect(colunasVisiveis(notas, "lancadas").lancamento).toBe(true);
+  it("documento casa pelos dígitos, mesmo digitado com máscara", () => {
+    expect(casaBusca(maria, "529.982")).toBe(true);
+    expect(casaBusca(maria, "982.247")).toBe(true);
+    expect(casaBusca(maria, "529.983")).toBe(false);
   });
 
-  it("sem nenhum dado, nenhuma coluna opcional aparece", () => {
-    expect(colunasVisiveis([nota()], "lancadas")).toEqual({ cliente: false, placa: false, valor: false, lancamento: false });
+  it("filtros das pendentes", () => {
+    const lista = [maria, joao];
+    expect(filtrarPendentes(lista, "todas", "", HOJE)).toHaveLength(2);
+    expect(filtrarPendentes(lista, "sem-documento", "", HOJE)).toEqual([joao]);
+    expect(filtrarPendentes(lista, "atrasadas", "", HOJE)).toEqual([maria]);
+    expect(filtrarPendentes(lista, "todas", "joao", HOJE)).toEqual([joao]);
+  });
+
+  it("atalhos de período das lançadas", () => {
+    expect(periodoDoFiltro("mes", HOJE)).toEqual({ de: "2026-12-01", ate: "2026-12-22" });
+    expect(periodoDoFiltro("mes-passado", HOJE)).toEqual({ de: "2026-11-01", ate: "2026-11-30" });
+  });
+});
+
+describe("possivelDuplicada", () => {
+  const base = { email: "a@x.co", placa: "ABC1D23", valor: 95, dataSolicitacao: "2026-12-22T10:12:00" };
+
+  it("mesmo cliente, placa e valor com minutos de diferença", () => {
+    const a = nota({ ...base, notaFiscalId: 1 });
+    const b = nota({ ...base, notaFiscalId: 2, dataSolicitacao: "2026-12-22T10:15:00" });
+    expect(possivelDuplicada(a, [a, b])).toBe(true);
+    expect(possivelDuplicada(b, [a, b])).toBe(true);
+  });
+
+  it("não é duplicada com muito tempo, outro valor, outra placa ou nota já lançada", () => {
+    const a = nota({ ...base, notaFiscalId: 1 });
+    expect(possivelDuplicada(a, [a, nota({ ...base, notaFiscalId: 2, dataSolicitacao: "2026-12-22T11:12:00" })])).toBe(false);
+    expect(possivelDuplicada(a, [a, nota({ ...base, notaFiscalId: 2, valor: 96 })])).toBe(false);
+    expect(possivelDuplicada(a, [a, nota({ ...base, notaFiscalId: 2, placa: null })])).toBe(false);
+    expect(possivelDuplicada(a, [a, nota({ ...base, notaFiscalId: 2, dataLancamento: "2026-12-22T10:14:00" })])).toBe(false);
+  });
+});
+
+describe("podeDesfazer, tituloNota e textoCopiar", () => {
+  it("só lançamento manual volta a Pendente", () => {
+    expect(podeDesfazer(nota({ dataLancamento: "2026-12-22T10:00:00" }))).toBe(true);
+    expect(podeDesfazer(nota({ dataLancamento: "2026-12-22T10:00:00", nfseEmissaoGuid: "g" }))).toBe(false);
+    expect(podeDesfazer(nota())).toBe(false);
+  });
+
+  it("título com placa e serviço, ou só o que houver", () => {
+    expect(tituloNota(nota({ placa: "HZB5188", servico: "Lavagem" }))).toBe("HZB-5188 · Lavagem");
+    expect(tituloNota(nota({ servico: "Mensalidade" }))).toBe("Mensalidade");
+    expect(tituloNota(nota())).toBe("Pedido de nota");
+  });
+
+  it("texto para emitir usa o nome e documento do formulário", () => {
+    const texto = textoCopiar(nota({ email: "m@x.co", servico: "Lavagem", valor: 95 }), "Maria", "52998224725");
+    expect(texto).toContain("Tomador: Maria");
+    expect(texto).toContain("CPF/CNPJ: 529.982.247-25");
+    expect(texto).toContain("E-mail: m@x.co");
+    expect(textoCopiar(nota(), "", "")).toContain("Tomador: não informado");
   });
 });
 

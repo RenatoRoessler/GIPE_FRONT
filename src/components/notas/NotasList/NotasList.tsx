@@ -1,20 +1,17 @@
 "use client";
 
-import { formatDateTime } from "@/components/caixa/format";
 import { ListError } from "@/components/mensalistas/ListError";
-import { EmptyState, Primary, SkeletonRows } from "@/components/mensalistas/Mensalistas.styles";
+import { EmptyState } from "@/components/mensalistas/Mensalistas.styles";
+import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/Table";
 import { Text } from "@/components/ui/Text";
-import { formatDocumentoAuto } from "@/lib/documento";
 import { formatBRL } from "@/lib/money";
-import { formatPlacaExibicao } from "@/lib/placa";
 import type { NotaFiscal } from "@/types/notaFiscal";
-import { colunasVisiveis, ordenarNotas, resumirNotas, textoResumo, type TipoLista } from "../notas";
-import { Conteudo, Dica, NotaRow, NotasTabela, Resumo } from "../Notas.styles";
+import { NotaCard } from "../NotaCard";
+import { ordenarNotas, possivelDuplicada, resumirNotas, textoResumo, type TipoLista } from "../notas";
+import { Conteudo, Dica, Grade, Resumo } from "../Notas.styles";
 
-const SKELETON_ROWS = 6;
-const SEM_DADO = "—";
+const SKELETON_CARDS = 6;
 
 export interface NotasListProps {
   tipo: TipoLista;
@@ -25,9 +22,18 @@ export interface NotasListProps {
   error: Error | null;
   isFetching: boolean;
   onRetry: () => void;
+  // Notas que passam na busca e no filtro; vazio com `data` cheio é "nada encontrado".
+  visiveis: NotaFiscal[];
+  // Há busca ou filtro ativo.
+  filtrando: boolean;
+  onLimparFiltros: () => void;
+  hoje: Date;
+  onLancar: (nota: NotaFiscal) => void;
+  onDetalhes: (nota: NotaFiscal) => void;
+  onEditar: (nota: NotaFiscal) => void;
 }
 
-export function NotasList({ tipo, data, isPending, isError, error, isFetching, onRetry }: NotasListProps) {
+export function NotasList({ tipo, data, isPending, isError, error, isFetching, onRetry, visiveis, filtrando, onLimparFiltros, hoje, onLancar, onDetalhes, onEditar }: NotasListProps) {
   const rotuloLista = tipo === "pendentes" ? "as notas pendentes" : "as notas lançadas";
 
   if (isError && error) {
@@ -36,83 +42,61 @@ export function NotasList({ tipo, data, isPending, isError, error, isFetching, o
 
   if (isPending || !data) {
     return (
-      <NotasTabela $refreshing={false} role="status" aria-label="Carregando notas">
-        <SkeletonRows>
-          {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-            <Skeleton key={index} height="20px" />
-          ))}
-        </SkeletonRows>
-      </NotasTabela>
+      <Grade role="status" aria-label="Carregando notas">
+        {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+          <Skeleton key={index} height="188px" />
+        ))}
+      </Grade>
     );
   }
 
-  if (data.length === 0) {
+  if (data.length === 0 && !filtrando) {
     return (
       <EmptyState>
-        <Text variant="muted">{tipo === "pendentes" ? "Nenhuma nota pendente." : "Nenhuma nota lançada neste período."}</Text>
-        {tipo === "lancadas" && <Dica>Tente ampliar o período.</Dica>}
+        <Text variant="muted">{tipo === "pendentes" ? "Tudo em dia" : "Nenhuma nota lançada neste período"}</Text>
+        <Dica>{tipo === "pendentes" ? "Não há notas aguardando lançamento." : "Escolha outro período."}</Dica>
       </EmptyState>
     );
   }
 
-  const notas = ordenarNotas(data, tipo);
+  if (visiveis.length === 0) {
+    return (
+      <EmptyState>
+        <Text variant="muted">Nada encontrado</Text>
+        <Dica>Confira a busca ou limpe os filtros.</Dica>
+        <Button type="button" variant="secondary" onClick={onLimparFiltros}>
+          Limpar filtros
+        </Button>
+      </EmptyState>
+    );
+  }
+
+  const notas = ordenarNotas(visiveis, tipo);
   const resumo = resumirNotas(notas);
-  const colunas = colunasVisiveis(notas, tipo);
 
   return (
     <Conteudo>
       <Resumo role="status">
-        <span>{textoResumo(resumo, tipo)}</span>
-        {colunas.valor && (
-          <>
-            <span aria-hidden="true">·</span>
-            <strong>{formatBRL(resumo.total)}</strong>
-          </>
-        )}
+        <strong>{formatBRL(resumo.total)}</strong>
+        <span>
+          {textoResumo(resumo, tipo)}
+          {tipo === "pendentes" ? ", mais antigas primeiro" : ""}
+        </span>
       </Resumo>
-      <NotasTabela $refreshing={isFetching}>
-        <Table aria-label={tipo === "pendentes" ? "Notas fiscais pendentes" : "Notas fiscais lançadas"}>
-          <TableHead>
-            <TableRow>
-              <TableCell head>Solicitada em</TableCell>
-              {colunas.cliente && <TableCell head>Cliente</TableCell>}
-              {colunas.placa && <TableCell head>Saída</TableCell>}
-              {colunas.lancamento && <TableCell head>Lançada em</TableCell>}
-              {colunas.valor && (
-                <TableCell head align="right">
-                  Valor
-                </TableCell>
-              )}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {notas.map((nota, indice) => (
-              <NotaRow key={nota.notaFiscalId ?? `sem-id-${indice}`}>
-                <TableCell data-label="Solicitada em" numeric>
-                  {nota.dataSolicitacao ? formatDateTime(nota.dataSolicitacao) : SEM_DADO}
-                </TableCell>
-                {colunas.cliente && (
-                  <TableCell data-label="Cliente">
-                    <Primary>{nota.email ?? SEM_DADO}</Primary>
-                    {nota.documento && <div>{formatDocumentoAuto(nota.documento)}</div>}
-                  </TableCell>
-                )}
-                {colunas.placa && <TableCell data-label="Saída">{nota.placa ? formatPlacaExibicao(nota.placa) : SEM_DADO}</TableCell>}
-                {colunas.lancamento && (
-                  <TableCell data-label="Lançada em" numeric>
-                    {nota.dataLancamento ? formatDateTime(nota.dataLancamento) : SEM_DADO}
-                  </TableCell>
-                )}
-                {colunas.valor && (
-                  <TableCell data-label="Valor" align="right" numeric>
-                    {nota.valor !== null ? formatBRL(nota.valor) : SEM_DADO}
-                  </TableCell>
-                )}
-              </NotaRow>
-            ))}
-          </TableBody>
-        </Table>
-      </NotasTabela>
+      <Grade $refreshing={isFetching}>
+        {notas.map((nota, indice) => (
+          <NotaCard
+            key={nota.notaFiscalId ?? `sem-id-${indice}`}
+            nota={nota}
+            tipo={tipo}
+            hoje={hoje}
+            duplicada={tipo === "pendentes" && possivelDuplicada(nota, data)}
+            onLancar={onLancar}
+            onDetalhes={onDetalhes}
+            onEditar={onEditar}
+          />
+        ))}
+      </Grade>
     </Conteudo>
   );
 }

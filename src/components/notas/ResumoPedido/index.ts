@@ -1,0 +1,1 @@
+export { ResumoPedido } from "./ResumoPedido";
