@@ -4,42 +4,124 @@ vi.mock("../client", () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn() }
 
 import { api } from "../client";
 import { ApiError } from "../errors";
-import { fromNotaResponse, listNotasLancadas, listNotasPendentes, getConfiguracaoNota, salvarConfiguracaoNota, solicitarNotaFiscal, toSolicitarPayload } from "./notaFiscal";
+import { descartarNota, desfazerLancamento, editarLancamento, fromNotaResponse, getNota, lancarNota, listNotasLancadas, restaurarNota, toLancamentoFormData, listNotasPendentes, getConfiguracaoNota, salvarConfiguracaoNota, solicitarNotaFiscal, toSolicitarPayload } from "./notaFiscal";
+
+const VAZIA = {
+  notaFiscalId: null,
+  valor: null,
+  dataSolicitacao: null,
+  dataLancamento: null,
+  documento: null,
+  nome: null,
+  email: null,
+  placa: null,
+  servico: null,
+  descricaoFormaPagamento: null,
+  numeroNfse: null,
+  chaveAcesso: null,
+  codigoVerificacao: null,
+  dataEmissaoNfse: null,
+  possuiPdf: false,
+  nfseEmissaoGuid: null,
+};
 
 describe("fromNotaResponse", () => {
   it("lê os campos conhecidos", () => {
     expect(
       fromNotaResponse({
         notaFiscalId: 7,
-        valor: 15100,
+        valor: 151,
         dataSolicitacao: "2026-10-22T12:00:00",
         dataLancamento: "2026-10-23T09:00:00",
         documento: "52998224725",
+        nome: "Maria",
         email: "maria@exemplo.com",
         placa: "HZB5188",
+        servico: "Estacionamento",
+        descricaoFormaPagamento: "Pix",
+        numeroNfse: "1042",
+        codigoVerificacao: "A7K2",
+        possuiPdf: true,
       }),
     ).toEqual({
+      ...VAZIA,
       notaFiscalId: 7,
-      valor: 15100,
+      valor: 151,
       dataSolicitacao: "2026-10-22T12:00:00",
       dataLancamento: "2026-10-23T09:00:00",
       documento: "52998224725",
+      nome: "Maria",
       email: "maria@exemplo.com",
       placa: "HZB5188",
+      servico: "Estacionamento",
+      descricaoFormaPagamento: "Pix",
+      numeroNfse: "1042",
+      codigoVerificacao: "A7K2",
+      possuiPdf: true,
     });
   });
 
   it("campos ausentes, vazios ou de tipo errado viram nulo, nunca o texto \"null\"", () => {
-    const nota = fromNotaResponse({ notaFiscalId: "7", valor: "10", email: "  ", documento: null });
-    expect(nota).toEqual({
-      notaFiscalId: null,
-      valor: null,
-      dataSolicitacao: null,
-      dataLancamento: null,
-      documento: null,
-      email: null,
-      placa: null,
+    expect(fromNotaResponse({ notaFiscalId: "7", valor: "10", email: "  ", documento: null })).toEqual(VAZIA);
+  });
+});
+
+describe("detalhe e ações do pedido", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const lancamento = {
+    numero: " 1042 ",
+    dataEmissao: "2026-12-18",
+    nome: "",
+    documento: "529.982.247-25",
+    codigoVerificacao: "",
+    chaveAcesso: "",
+    pdf: null,
+  };
+
+  it("getNota lê o pedido e o histórico", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { pedido: { notaFiscalId: 3, valor: 65 }, historico: [{ tipo: 1, descricao: "Nota solicitada", responsavel: "Cliente", data: "2026-12-18T18:39:13" }, null] },
     });
+    const detalhe = await getNota(3);
+
+    expect(api.get).toHaveBeenCalledWith("/nota-fiscal/3");
+    expect(detalhe.pedido.valor).toBe(65);
+    expect(detalhe.historico).toEqual([{ tipo: 1, descricao: "Nota solicitada", numeroNfse: null, motivo: null, responsavel: "Cliente", data: "2026-12-18T18:39:13" }]);
+  });
+
+  it("toLancamentoFormData omite campos vazios, tira a máscara do documento e fixa a hora", () => {
+    const form = toLancamentoFormData(lancamento);
+    expect([...form.keys()].sort()).toEqual(["DataEmissao", "Documento", "NumeroNfse"]);
+    expect(form.get("NumeroNfse")).toBe("1042");
+    expect(form.get("Documento")).toBe("52998224725");
+    expect(form.get("DataEmissao")).toBe("2026-12-18T12:00:00");
+  });
+
+  it("toLancamentoFormData anexa o PDF", () => {
+    const pdf = new File(["x"], "nota.pdf", { type: "application/pdf" });
+    expect(toLancamentoFormData({ ...lancamento, pdf }).get("Pdf")).toBeInstanceOf(File);
+  });
+
+  it("lançar e editar usam POST e PUT em /lancamento com multipart", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: {} });
+    vi.mocked(api.put).mockResolvedValue({ data: {} });
+    await lancarNota(3, lancamento);
+    await editarLancamento(3, lancamento);
+
+    expect(api.post).toHaveBeenCalledWith("/nota-fiscal/3/lancamento", expect.any(FormData));
+    expect(api.put).toHaveBeenCalledWith("/nota-fiscal/3/lancamento", expect.any(FormData));
+  });
+
+  it("desfazer manda o motivo; descartar e restaurar não têm corpo", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: {} });
+    await desfazerLancamento(3, "  Número errado ");
+    await descartarNota(3);
+    await restaurarNota(3);
+
+    expect(api.post).toHaveBeenNthCalledWith(1, "/nota-fiscal/3/desfazer-lancamento", { motivo: "Número errado" });
+    expect(api.post).toHaveBeenNthCalledWith(2, "/nota-fiscal/3/descartar");
+    expect(api.post).toHaveBeenNthCalledWith(3, "/nota-fiscal/3/restaurar");
   });
 });
 
@@ -152,9 +234,53 @@ describe("salvarConfiguracaoNota", () => {
 });
 
 describe("getConfiguracaoNota", () => {
-  it("lê a configuração e deixa nulo o que a API não descobriu", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { configurada: false, padraoNfse: null, regimeTributario: null, codigoMunicipioIbge: "3550308" } });
-    expect(await getConfiguracaoNota()).toEqual({ configurada: false, padraoNfse: null, regimeTributario: null, codigoMunicipioIbge: "3550308" });
+  it("lê a configuração completa", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        configurada: true,
+        cnpj: "33233645000123",
+        razaoSocial: "Empresa de Teste",
+        padraoNfse: 1,
+        modoEmissao: 2,
+        ambiente: 1,
+        regimeTributario: 3,
+        codigoMunicipioIbge: 4204202,
+        inscricaoMunicipal: "123",
+        codigoTributacaoNacional: "110101",
+        codigoTributacaoMunicipal: null,
+        codigoNbs: "123456789",
+        aliquotaIss: 2.5,
+        issRetido: true,
+        discriminacaoPadrao: "Serviço de estacionamento",
+        serie: "1",
+        emissaoAutomatica: false,
+        possuiCertificado: true,
+        certificadoValidade: "2027-01-01T00:00:00",
+        camposSugeridos: ["regimeTributario", 7],
+      },
+    });
+    const config = await getConfiguracaoNota();
+
     expect(api.get).toHaveBeenCalledWith("/nota-fiscal/configuracao");
+    expect(config).toMatchObject({
+      configurada: true,
+      razaoSocial: "Empresa de Teste",
+      padraoNfse: 1,
+      modoEmissao: 2,
+      ambiente: 1,
+      regimeTributario: 3,
+      codigoMunicipioIbge: "4204202",
+      codigoNbs: "123456789",
+      aliquotaIss: 2.5,
+      issRetido: true,
+      possuiCertificado: true,
+      camposSugeridos: ["regimeTributario"],
+    });
+  });
+
+  it("deixa nulo o que a API não descobriu", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { configurada: false, padraoNfse: null, regimeTributario: null, codigoMunicipioIbge: "3550308" } });
+    const config = await getConfiguracaoNota();
+    expect(config).toMatchObject({ configurada: false, padraoNfse: null, regimeTributario: null, codigoMunicipioIbge: "3550308", aliquotaIss: null, issRetido: false, camposSugeridos: [] });
   });
 });

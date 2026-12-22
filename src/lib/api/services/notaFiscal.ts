@@ -1,6 +1,6 @@
 import { normalizeDocumento } from "@/lib/documento";
 import { formatDataApi } from "@/lib/periodoNotas";
-import type { ConfiguracaoNota, ConfiguracaoNotaPayload, NotaFiscal, NotaSolicitada, PeriodoNotas, SolicitarNotaPayload } from "@/types/notaFiscal";
+import type { ConfiguracaoNota, ConfiguracaoNotaPayload, DetalheNota, HistoricoNota, LancamentoPayload, NotaFiscal, NotaSolicitada, PeriodoNotas, SolicitarNotaPayload } from "@/types/notaFiscal";
 import { api } from "../client";
 
 function texto(valor: unknown): string | null {
@@ -11,7 +11,7 @@ function numero(valor: unknown): number | null {
   return typeof valor === "number" && Number.isFinite(valor) ? valor : null;
 }
 
-// Leitura tolerante: o contrato das listas ainda não foi confirmado. Campo ausente vira nulo, nunca "null" em texto.
+// Leitura tolerante: campo ausente vira nulo, nunca "null" em texto.
 export function fromNotaResponse(dto: Record<string, unknown>): NotaFiscal {
   return {
     notaFiscalId: numero(dto.notaFiscalId),
@@ -19,8 +19,28 @@ export function fromNotaResponse(dto: Record<string, unknown>): NotaFiscal {
     dataSolicitacao: texto(dto.dataSolicitacao),
     dataLancamento: texto(dto.dataLancamento),
     documento: texto(dto.documento),
+    nome: texto(dto.nome),
     email: texto(dto.email),
     placa: texto(dto.placa),
+    servico: texto(dto.servico),
+    descricaoFormaPagamento: texto(dto.descricaoFormaPagamento),
+    numeroNfse: texto(dto.numeroNfse),
+    chaveAcesso: texto(dto.chaveAcesso),
+    codigoVerificacao: texto(dto.codigoVerificacao),
+    dataEmissaoNfse: texto(dto.dataEmissaoNfse),
+    possuiPdf: dto.possuiPdf === true,
+    nfseEmissaoGuid: texto(dto.nfseEmissaoGuid),
+  };
+}
+
+export function fromHistoricoResponse(dto: Record<string, unknown>): HistoricoNota {
+  return {
+    tipo: numero(dto.tipo),
+    descricao: texto(dto.descricao) ?? "",
+    numeroNfse: texto(dto.numeroNfse),
+    motivo: texto(dto.motivo),
+    responsavel: texto(dto.responsavel),
+    data: texto(dto.data),
   };
 }
 
@@ -46,6 +66,53 @@ export async function listNotasLancadas(periodo: PeriodoNotas): Promise<NotaFisc
     params: { dataInicio: formatDataApi(periodo.de), dataFim: formatDataApi(periodo.ate) },
   });
   return paraLista(data).map(fromNotaResponse);
+}
+
+// Detalhe do pedido com o histórico (mais recente primeiro fica por conta da tela). Exige login.
+export async function getNota(notaFiscalId: number): Promise<DetalheNota> {
+  const { data } = await api.get<Record<string, unknown>>(`/nota-fiscal/${notaFiscalId}`);
+  const pedido = data?.pedido && typeof data.pedido === "object" ? (data.pedido as Record<string, unknown>) : {};
+  return { pedido: fromNotaResponse(pedido), historico: paraLista(data?.historico).map(fromHistoricoResponse) };
+}
+
+// Corpo multipart do lançamento: campos vazios ficam de fora, o documento vai sem máscara e a data ao meio-dia
+// (o fuso não pode virar o dia anterior). Nunca grava nada em log.
+export function toLancamentoFormData(input: LancamentoPayload): FormData {
+  const form = new FormData();
+  const adicionar = (campo: string, valor: string) => {
+    if (valor.trim() !== "") form.append(campo, valor.trim());
+  };
+  adicionar("NumeroNfse", input.numero);
+  adicionar("DataEmissao", input.dataEmissao ? `${input.dataEmissao}T12:00:00` : "");
+  adicionar("Nome", input.nome);
+  adicionar("Documento", normalizeDocumento(input.documento));
+  adicionar("CodigoVerificacao", input.codigoVerificacao);
+  adicionar("ChaveAcesso", input.chaveAcesso);
+  if (input.pdf) form.append("Pdf", input.pdf);
+  return form;
+}
+
+// Lança a nota emitida no portal para o pedido do cliente. Exige login.
+export async function lancarNota(notaFiscalId: number, input: LancamentoPayload): Promise<void> {
+  await api.post(`/nota-fiscal/${notaFiscalId}/lancamento`, toLancamentoFormData(input));
+}
+
+// Corrige os dados de um lançamento manual. Exige login.
+export async function editarLancamento(notaFiscalId: number, input: LancamentoPayload): Promise<void> {
+  await api.put(`/nota-fiscal/${notaFiscalId}/lancamento`, toLancamentoFormData(input));
+}
+
+// A nota volta para Pendentes e o histórico é mantido. Não cancela a nota no portal.
+export async function desfazerLancamento(notaFiscalId: number, motivo: string): Promise<void> {
+  await api.post(`/nota-fiscal/${notaFiscalId}/desfazer-lancamento`, { motivo: motivo.trim() });
+}
+
+export async function descartarNota(notaFiscalId: number): Promise<void> {
+  await api.post(`/nota-fiscal/${notaFiscalId}/descartar`);
+}
+
+export async function restaurarNota(notaFiscalId: number): Promise<void> {
+  await api.post(`/nota-fiscal/${notaFiscalId}/restaurar`);
 }
 
 type SolicitarNotaInput = { token: string; documento: string; nome?: string; email: string; valor: number };
@@ -77,10 +144,29 @@ export async function salvarConfiguracaoNota(payload: ConfiguracaoNotaPayload): 
 // Não grava nada. Sem configuração salva, traz sugestões montadas pelo CNPJ e pelo CEP (consulta externa, pode demorar).
 export async function getConfiguracaoNota(): Promise<ConfiguracaoNota> {
   const { data } = await api.get<Record<string, unknown>>("/nota-fiscal/configuracao");
+  const dto = data ?? {};
+  // Código IBGE pode vir como número ou como texto.
+  const municipio = texto(dto.codigoMunicipioIbge) ?? (numero(dto.codigoMunicipioIbge) !== null ? String(dto.codigoMunicipioIbge) : null);
   return {
-    configurada: data?.configurada === true,
-    padraoNfse: numero(data?.padraoNfse),
-    regimeTributario: numero(data?.regimeTributario),
-    codigoMunicipioIbge: texto(data?.codigoMunicipioIbge) ?? (numero(data?.codigoMunicipioIbge) !== null ? String(data?.codigoMunicipioIbge) : null),
+    configurada: dto.configurada === true,
+    cnpj: texto(dto.cnpj),
+    razaoSocial: texto(dto.razaoSocial),
+    padraoNfse: numero(dto.padraoNfse),
+    modoEmissao: numero(dto.modoEmissao),
+    ambiente: numero(dto.ambiente),
+    regimeTributario: numero(dto.regimeTributario),
+    codigoMunicipioIbge: municipio,
+    inscricaoMunicipal: texto(dto.inscricaoMunicipal),
+    codigoTributacaoNacional: texto(dto.codigoTributacaoNacional),
+    codigoTributacaoMunicipal: texto(dto.codigoTributacaoMunicipal),
+    codigoNbs: texto(dto.codigoNbs),
+    aliquotaIss: numero(dto.aliquotaIss),
+    issRetido: dto.issRetido === true,
+    discriminacaoPadrao: texto(dto.discriminacaoPadrao),
+    serie: texto(dto.serie),
+    emissaoAutomatica: dto.emissaoAutomatica === true,
+    possuiCertificado: dto.possuiCertificado === true,
+    certificadoValidade: texto(dto.certificadoValidade),
+    camposSugeridos: Array.isArray(dto.camposSugeridos) ? dto.camposSugeridos.filter((campo): campo is string => typeof campo === "string") : [],
   };
 }
