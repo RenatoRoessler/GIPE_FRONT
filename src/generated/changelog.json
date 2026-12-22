@@ -2,6 +2,38 @@
   "complete": true,
   "entries": [
     {
+      "version": "1.0.599",
+      "type": "feat",
+      "scope": "empresa",
+      "title": "adiciona o grupo Nota fiscal na edição da empresa",
+      "description": "Em Minha empresa, o novo grupo permite ver e alterar como a empresa emite a\nnota de serviço: padrão, ambiente, regime, município, códigos de tributação,\nNBS, inscrição, alíquota do ISS, ISS retido e discriminação. Consulta o back\nsó ao abrir e tem salvar próprio, pois o endpoint é exclusivo do\nadministrador.",
+      "date": "2026-12-22T18:05:24-03:00"
+    },
+    {
+      "version": "1.0.598",
+      "type": "feat",
+      "scope": "notas",
+      "title": "refaz a tela de notas fiscais com lançamento pelo sistema",
+      "description": "A tela passa de tabela de consulta para cards com busca, filtros e resumo.\nAgora dá para lançar a nota emitida no portal (com PDF opcional), editar o\nlançamento, ver o histórico, desfazer o lançamento com motivo e descartar\npedidos, com aviso e opção de desfazer. O pedido mostra placa, serviço e\nforma de pagamento e sinaliza falta de CPF/CNPJ e possível duplicada.",
+      "date": "2026-12-22T18:05:24-03:00"
+    },
+    {
+      "version": "1.0.597",
+      "type": "feat",
+      "scope": "ui",
+      "title": "adiciona filtros em pílula, campo de arquivo e aviso com ação",
+      "description": "Cria os componentes Chips e ArquivoCampo, o tom de atenção do StatusBadge e\na ação opcional (ex.: Desfazer) no Toast, sem alterar os usos atuais.",
+      "date": "2026-12-22T18:05:24-03:00"
+    },
+    {
+      "version": "1.0.596",
+      "type": "feat",
+      "scope": "nota-fiscal",
+      "title": "amplia tipos e serviços com lançamento e configuração",
+      "description": "Passa a ler placa, serviço, forma de pagamento e dados da nota nas listas e\nadiciona detalhe com histórico, lançar, editar, desfazer, descartar e\nrestaurar pedidos. A configuração fiscal passa a ler e enviar todos os\ncampos que o back aceita.",
+      "date": "2026-12-22T18:05:24-03:00"
+    },
+    {
       "version": "1.0.593",
       "type": "feat",
       "scope": "entrada",
