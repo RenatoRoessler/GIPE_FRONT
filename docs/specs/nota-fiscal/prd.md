@@ -21,7 +21,7 @@ O cliente (ou o operador, por ele) solicita a nota fiscal de uma saída paga na 
 - RF7: Erros do modal são ditos com clareza: dados inválidos (campo a campo), nota já solicitada para o recibo, excesso de tentativas (limite de 10 por minuto por endereço), recibo não encontrado ou não pago, e falha de rede, com opção de tentar de novo.
 - RF8: Nova tela **"Notas Fiscais"** no menu, com duas abas: **Pendentes** (solicitações aguardando lançamento) e **Lançadas** (já lançadas), esta com filtro de período que começa no mês atual.
 - RF9: Cada nota listada mostra, no mínimo: valor, data da solicitação e dados de quem a solicitou (documento e e-mail), além de a que saída ela se refere. As colunas exatas dependem do que a consulta devolve **[A DEFINIR]**.
-- RF10: A tela de notas é só de consulta: o lançamento da nota continua sendo feito fora do sistema.
+- RF10: ~~A tela de notas é só de consulta.~~ **Substituído** por `docs/specs/nota-fiscal-refactor/`: a tela agora lança, edita, desfaz o lançamento e descarta pedidos.
 - RF11: Estados da tela: carregando, vazio ("Nenhuma nota pendente", "Nenhuma nota lançada neste período"), erro com "Tentar novamente".
 - RF12: O acesso segue a regra das telas administrativas (as mesmas de Preços e Usuários): quem não tem permissão abre a tela e recebe o aviso "Você não tem permissão para acessar esta página", sem ver nenhuma nota. O menu hoje não esconde itens por perfil, então o item aparece para todos.
 
