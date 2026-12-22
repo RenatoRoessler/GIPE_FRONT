@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
-import { ToastVariant, ToastWrapper } from "./Toast.styles";
+import { ToastAction, ToastVariant, ToastWrapper } from "./Toast.styles";
 
 export interface ToastProps {
   message: string;
   variant?: ToastVariant;
   onDismiss: () => void;
   duration?: number;
+  // Ação opcional no aviso (ex.: "Desfazer"); fechar o aviso depois dela fica por conta de quem chama.
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 export function Toast({
@@ -15,6 +18,8 @@ export function Toast({
   variant = "success",
   onDismiss,
   duration = 2000,
+  actionLabel,
+  onAction,
 }: ToastProps) {
   useEffect(() => {
     const timer = setTimeout(onDismiss, duration);
@@ -24,6 +29,11 @@ export function Toast({
   return (
     <ToastWrapper role="status" $variant={variant}>
       {message}
+      {actionLabel && onAction && (
+        <ToastAction type="button" onClick={onAction}>
+          {actionLabel}
+        </ToastAction>
+      )}
     </ToastWrapper>
   );
 }

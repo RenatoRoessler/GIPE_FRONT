@@ -50,3 +50,23 @@ export const ToastWrapper = styled.div<{ $variant: ToastVariant }>`
     max-width: 360px;
   }
 `;
+
+// Ação do aviso: texto sublinhado sobre o fundo escuro, com alvo de toque mínimo.
+export const ToastAction = styled.button`
+  min-height: ${({ theme }) => theme.layout.touchTarget};
+  margin: -${({ theme }) => theme.space[2]}px -${({ theme }) => theme.space[2]}px -${({ theme }) => theme.space[2]}px 0;
+  padding: 0 ${({ theme }) => theme.space[3]}px;
+  border: none;
+  border-radius: ${({ theme }) => theme.radii.full};
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: ${({ theme }) => theme.fontWeights.bold};
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.focus};
+    outline-offset: -2px;
+  }
+`;
