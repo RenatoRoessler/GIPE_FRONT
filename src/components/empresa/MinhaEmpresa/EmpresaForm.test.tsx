@@ -118,6 +118,13 @@ describe("EmpresaForm: acesso a Adicionar empresa", () => {
   });
 });
 
+describe("EmpresaForm: grupo Nota fiscal", () => {
+  it("aparece fechado, depois de Pagamentos", async () => {
+    await renderForm();
+    expect(screen.getByRole("button", { name: /^Nota fiscal/ })).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
 describe("EmpresaForm: cartaz do ticket", () => {
   it.each([
     ["Administrador", 1],

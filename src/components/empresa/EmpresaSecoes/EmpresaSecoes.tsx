@@ -2,6 +2,7 @@
 
 import { BusinessHoursStepFields } from "@/components/adesao/BusinessHoursStepFields";
 import { CompanyStepFields } from "@/components/adesao/CompanyStepFields";
+import { NotaFiscalGrupo } from "@/components/empresa/NotaFiscalSecao";
 import { PagamentosFields } from "@/components/empresa/PagamentosFields";
 import type { EmpresaForms } from "@/components/empresa/useEmpresaForms";
 import { Accordion, AccordionItem } from "@/components/ui/Accordion";
@@ -59,10 +60,12 @@ export interface EmpresaSecoesProps {
   disabled?: boolean;
   // CNPJ não muda depois que a empresa existe; no cadastro de uma empresa nova ele é editável.
   lockCnpj?: boolean;
+  // Mostra o grupo de nota fiscal (só na edição de uma empresa que já existe).
+  notaFiscal?: boolean;
 }
 
-// As três seções da empresa em acordeão (dados, funcionamento e pagamentos), com o resumo de cada uma no título.
-export function EmpresaSecoes({ forms, disabled = false, lockCnpj = false }: EmpresaSecoesProps) {
+// As seções da empresa em acordeão (dados, funcionamento, pagamentos e, na edição, nota fiscal), com o resumo de cada uma no título.
+export function EmpresaSecoes({ forms, disabled = false, lockCnpj = false, notaFiscal = false }: EmpresaSecoesProps) {
   const { open, setOpen, companyForm, hoursForm, paymentsForm } = forms;
 
   return (
@@ -97,6 +100,7 @@ export function EmpresaSecoes({ forms, disabled = false, lockCnpj = false }: Emp
       >
         <PagamentosFields form={paymentsForm} disabled={disabled} />
       </AccordionItem>
+      {notaFiscal && <NotaFiscalGrupo id="empresa-nota-fiscal" />}
     </Accordion>
   );
 }

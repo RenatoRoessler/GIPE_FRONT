@@ -58,6 +58,11 @@ const criar = () =>
   screen.getByRole("button", { name: /^Criar empresa|^Criando/ });
 
 describe("NovaEmpresa: abertura", () => {
+  it("não tem o grupo Nota fiscal (a empresa ainda não existe)", () => {
+    renderWithProviders(<NovaEmpresa />);
+    expect(screen.queryByRole("button", { name: /^Nota fiscal/ })).not.toBeInTheDocument();
+  });
+
   it("abre com o título, as três seções abertas e os campos em branco", () => {
     renderWithProviders(<NovaEmpresa />);
 

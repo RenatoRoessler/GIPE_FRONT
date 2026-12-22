@@ -81,7 +81,7 @@ export function EmpresaForm({ initial }: EmpresaFormProps) {
       {mutation.isError && <ErrorBanner role="alert">{mutation.error.message}</ErrorBanner>}
 
       <CadastroCorpo ref={sectionsRef}>
-        <EmpresaSecoes forms={forms} disabled={isSaving} lockCnpj />
+        <EmpresaSecoes forms={forms} disabled={isSaving} lockCnpj notaFiscal />
 
         <PainelCadastro
           secoes={painel.secoes}
